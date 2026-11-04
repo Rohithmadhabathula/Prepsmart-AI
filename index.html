@@ -1,0 +1,1970 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PrepSmart AI | Next-Gen Interview, PPT & Career Suite</title>
+    <!-- Google Fonts: Outfit & Inter & Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome 6 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="styles.css">
+    <!-- PptxGenJS for Native MS PowerPoint .pptx Deck Generation -->
+    <script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
+</head>
+<body class="app-body">
+    <!-- Background Animated Glow Blobs -->
+    <div class="blob-container">
+        <div class="glow-blob blob-purple"></div>
+        <div class="glow-blob blob-blue"></div>
+        <div class="glow-blob blob-emerald"></div>
+    </div>
+
+    <!-- Navigation Bar -->
+    <nav class="top-nav glass-panel" id="main-nav">
+        <div class="nav-brand" onclick="navigateTo('dashboard')">
+            <div class="brand-logo prepsmart-brand-logo-wrap">
+                <svg class="prepsmart-brand-svg" viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <defs>
+                        <linearGradient id="psGlowGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#818cf8"/>
+                            <stop offset="50%" stop-color="#6366f1"/>
+                            <stop offset="100%" stop-color="#06b6d4"/>
+                        </linearGradient>
+                        <radialGradient id="psCoreGlow" cx="50%" cy="50%" r="50%">
+                            <stop offset="0%" stop-color="rgba(99, 102, 241, 0.45)"/>
+                            <stop offset="100%" stop-color="rgba(15, 23, 42, 0)"/>
+                        </radialGradient>
+                    </defs>
+                    <rect x="2" y="2" width="40" height="40" rx="12" fill="url(#psCoreGlow)"/>
+                    <rect x="4" y="4" width="36" height="36" rx="10" fill="#0b0f19" stroke="url(#psGlowGrad)" stroke-width="2"/>
+                    <path d="M14 31V13H24C27.3137 13 30 15.6863 30 19C30 22.3137 27.3137 25 24 25H14" stroke="url(#psGlowGrad)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+                    <line x1="24" y1="19" x2="28" y2="15" stroke="#38bdf8" stroke-width="1.8" stroke-linecap="round"/>
+                    <line x1="24" y1="19" x2="28" y2="23" stroke="#c084fc" stroke-width="1.8" stroke-linecap="round"/>
+                    <circle cx="14" cy="13" r="2.2" fill="#818cf8"/>
+                    <circle cx="14" cy="25" r="2.2" fill="#6366f1"/>
+                    <circle cx="14" cy="31" r="2.2" fill="#06b6d4"/>
+                    <circle cx="24" cy="19" r="2.5" fill="#38bdf8"/>
+                    <circle cx="28" cy="15" r="2" fill="#ec4899"/>
+                    <circle cx="28" cy="23" r="2" fill="#a855f7"/>
+                </svg>
+            </div>
+            <div class="brand-text">
+                <span class="brand-name">PrepSmart <span class="brand-badge"><i class="fa-solid fa-sparkles"></i> AI</span></span>
+                <span class="brand-sub">Career & Exam Intelligence</span>
+            </div>
+        </div>
+
+        <div class="nav-links" id="nav-links-container" style="display: none;">
+            <button class="nav-btn active" data-view="dashboard" onclick="navigateTo('dashboard')">
+                <i class="fa-solid fa-gauge-high"></i> Dashboard
+            </button>
+            <button class="nav-btn" data-view="ppt" onclick="navigateTo('ppt')">
+                <i class="fa-solid fa-file-powerpoint"></i> AI PPT
+            </button>
+            <button class="nav-btn" data-view="interview" onclick="navigateTo('interview')">
+                <i class="fa-solid fa-headset"></i> Voice Interview
+            </button>
+            <button class="nav-btn" data-view="gd" onclick="navigateTo('gd')">
+                <i class="fa-solid fa-users-viewfinder"></i> GD Simulator
+            </button>
+            <button class="nav-btn" data-view="jam" onclick="navigateTo('jam')">
+                <i class="fa-solid fa-stopwatch-20"></i> JAM 60s
+            </button>
+            <button class="nav-btn" data-view="resume" onclick="navigateTo('resume')">
+                <i class="fa-solid fa-file-shield"></i> ATS Optimizer
+            </button>
+            <button class="nav-btn" data-view="jobs" onclick="navigateTo('jobs')">
+                <i class="fa-solid fa-briefcase"></i> Job Matcher
+            </button>
+        </div>
+
+        <div class="nav-actions">
+            <button class="btn-icon" id="voice-settings-btn" title="Voice & Speech Settings" onclick="openVoiceSettingsModal()">
+                <i class="fa-solid fa-sliders"></i>
+                <span class="voice-badge-indicator" id="voice-indicator-badge">IN</span>
+            </button>
+
+            <!-- User Profile Pill in Top-Right Corner (Hidden on login/logout) -->
+            <div class="user-pill" id="user-pill" onclick="toggleUserProfileMenu()" title="Click to view profile & switch account" style="display: none;">
+                <div class="user-avatar" id="nav-user-avatar">R</div>
+                <div class="user-meta">
+                    <span class="user-name-txt" id="nav-user-name">Rohith Madhabathula</span>
+                    <span class="user-role-txt" id="nav-user-domain">Lead Technical Architect</span>
+                </div>
+                <div class="user-status-dot online" id="nav-user-status-dot"></div>
+                <button class="logout-icon-btn" id="nav-logout-btn" title="Sign Out" onclick="event.stopPropagation(); handleLogout();">
+                    <i class="fa-solid fa-arrow-right-from-bracket" id="nav-logout-icon"></i>
+                </button>
+            </div>
+
+            <!-- Profile Dropdown Card in Top-Right Corner -->
+            <div class="user-profile-dropdown glass-panel" id="user-profile-dropdown" style="display: none;">
+                <div class="profile-dropdown-header">
+                    <div class="dropdown-avatar" id="dd-user-avatar">R</div>
+                    <div class="dropdown-user-details">
+                        <h4 id="dd-user-name">Rohith Madhabathula</h4>
+                        <span class="dropdown-user-email" id="dd-user-email">rohithmadhabathula001@gmail.com</span>
+                        <span class="dropdown-track-pill" id="dd-user-track">Software & Cloud Architect</span>
+                    </div>
+                </div>
+
+                <div class="profile-dropdown-stats">
+                    <div class="dd-stat-box">
+                        <span class="dd-stat-val" id="dd-stat-interviews">6</span>
+                        <span class="dd-stat-label">Interviews</span>
+                    </div>
+                    <div class="dd-stat-box">
+                        <span class="dd-stat-val" id="dd-stat-ats">99%</span>
+                        <span class="dd-stat-label">ATS Score</span>
+                    </div>
+                    <div class="dd-stat-box">
+                        <span class="dd-stat-val" id="dd-stat-ppt">14</span>
+                        <span class="dd-stat-label">PPT Decks</span>
+                    </div>
+                </div>
+
+                <div class="profile-dropdown-divider"></div>
+
+                <div class="profile-dropdown-section-title"><i class="fa-solid fa-sliders"></i> Account & Preferences:</div>
+                <div class="dropdown-actions-list">
+                    <button class="dropdown-action-item" onclick="openProfileSettingsModal()">
+                        <div class="action-icon bg-indigo"><i class="fa-solid fa-user-pen"></i></div>
+                        <div class="action-info">
+                            <strong>Profile & Career Settings</strong>
+                            <span>Edit resume info, skills & target role</span>
+                        </div>
+                        <i class="fa-solid fa-chevron-right action-arrow"></i>
+                    </button>
+                    <button class="dropdown-action-item" onclick="openVoiceSettingsModal()">
+                        <div class="action-icon bg-purple"><i class="fa-solid fa-microphone-lines"></i></div>
+                        <div class="action-info">
+                            <strong>ElevenLabs & Indian Voices</strong>
+                            <span>Switch AI accents & voice neural engine</span>
+                        </div>
+                        <i class="fa-solid fa-chevron-right action-arrow"></i>
+                    </button>
+                    <button class="dropdown-action-item" onclick="exportUserDataJSON()">
+                        <div class="action-icon bg-cyan"><i class="fa-solid fa-download"></i></div>
+                        <div class="action-info">
+                            <strong>Export Account Data</strong>
+                            <span>Download isolated profile JSON</span>
+                        </div>
+                        <i class="fa-solid fa-chevron-right action-arrow"></i>
+                    </button>
+                </div>
+
+                <div class="profile-dropdown-divider"></div>
+
+                <button class="btn btn-secondary w-100 text-rose" onclick="handleLogout()">
+                    <i class="fa-solid fa-arrow-right-from-bracket"></i> Sign Out
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main App Container -->
+    <main class="app-main">
+
+        <!-- ==============================================
+             1. AUTH / SHOWCASE LANDING VIEW
+             ============================================== -->
+        <section class="view-section active" id="view-login">
+            <div class="login-showcase-container">
+                <!-- Left Column: Features Showcase Carousel & Pills -->
+                <div class="showcase-info glass-panel">
+                    <div class="showcase-header">
+                        <div class="showcase-brand-hero">
+                            <div class="brand-logo prepsmart-brand-logo-wrap prepsmart-logo-lg">
+                                <svg class="prepsmart-brand-svg" viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                    <defs>
+                                        <linearGradient id="psGlowGradLg" x1="0%" y1="0%" x2="100%" y2="100%">
+                                            <stop offset="0%" stop-color="#818cf8"/>
+                                            <stop offset="50%" stop-color="#6366f1"/>
+                                            <stop offset="100%" stop-color="#06b6d4"/>
+                                        </linearGradient>
+                                        <radialGradient id="psCoreGlowLg" cx="50%" cy="50%" r="50%">
+                                            <stop offset="0%" stop-color="rgba(99, 102, 241, 0.5)"/>
+                                            <stop offset="100%" stop-color="rgba(15, 23, 42, 0)"/>
+                                        </radialGradient>
+                                    </defs>
+                                    <rect x="2" y="2" width="40" height="40" rx="12" fill="url(#psCoreGlowLg)"/>
+                                    <rect x="4" y="4" width="36" height="36" rx="10" fill="#0b0f19" stroke="url(#psGlowGradLg)" stroke-width="2"/>
+                                    <path d="M14 31V13H24C27.3137 13 30 15.6863 30 19C30 22.3137 27.3137 25 24 25H14" stroke="url(#psGlowGradLg)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+                                    <line x1="24" y1="19" x2="28" y2="15" stroke="#38bdf8" stroke-width="1.8" stroke-linecap="round"/>
+                                    <line x1="24" y1="19" x2="28" y2="23" stroke="#c084fc" stroke-width="1.8" stroke-linecap="round"/>
+                                    <circle cx="14" cy="13" r="2.2" fill="#818cf8"/>
+                                    <circle cx="14" cy="25" r="2.2" fill="#6366f1"/>
+                                    <circle cx="14" cy="31" r="2.2" fill="#06b6d4"/>
+                                    <circle cx="24" cy="19" r="2.5" fill="#38bdf8"/>
+                                    <circle cx="28" cy="15" r="2" fill="#ec4899"/>
+                                    <circle cx="28" cy="23" r="2" fill="#a855f7"/>
+                                </svg>
+                            </div>
+                            <div class="showcase-brand-meta">
+                                <span class="showcase-brand-title">PrepSmart <span class="brand-badge"><i class="fa-solid fa-sparkles"></i> AI</span></span>
+                                <span class="showcase-brand-tagline">Autonomous Exam Prep & Career Intelligence Suite</span>
+                            </div>
+                        </div>
+                        <h1 class="hero-title">Master Communication & Careers with <span class="gradient-text">Interactive AI</span></h1>
+                        <p class="hero-desc">Experience realistic voice-based mock interviews with authentic Indian accents, AI-powered PPT generation, ATS & AI-free resume optimization, and automated job matching across LinkedIn & Naukri.</p>
+                    </div>
+
+                    <!-- Interactive Showcase Feature Grid -->
+                    <div class="feature-highlights-grid">
+                        <div class="feature-mini-card" onclick="quickHighlight(0)">
+                            <div class="mini-icon icon-indigo"><i class="fa-solid fa-file-powerpoint"></i></div>
+                            <div class="mini-text">
+                                <h4>AI PPT Generation</h4>
+                                <p>Instant slide decks with Design Thinking templates & speaker notes.</p>
+                            </div>
+                        </div>
+
+                        <div class="feature-mini-card" onclick="quickHighlight(1)">
+                            <div class="mini-icon icon-purple"><i class="fa-solid fa-headset"></i></div>
+                            <div class="mini-text">
+                                <h4>Realistic Voice Interviewer</h4>
+                                <p>Interactive ElevenLabs & Indian accent voice dialogue with avatar.</p>
+                            </div>
+                        </div>
+
+                        <div class="feature-mini-card" onclick="quickHighlight(2)">
+                            <div class="mini-icon icon-emerald"><i class="fa-solid fa-file-shield"></i></div>
+                            <div class="mini-text">
+                                <h4>ATS & AI-Free Resume Scanner</h4>
+                                <p>100% ATS pass guarantee + AI-humanizer for natural recruiter tone.</p>
+                            </div>
+                        </div>
+
+                        <div class="feature-mini-card" onclick="quickHighlight(3)">
+                            <div class="mini-icon icon-cyan"><i class="fa-solid fa-briefcase"></i></div>
+                            <div class="mini-text">
+                                <h4>Smart Job Matcher & Auto-Fill</h4>
+                                <p>Scan LinkedIn, Naukri & auto-fill job applications in 1-click.</p>
+                            </div>
+                        </div>
+
+                        <div class="feature-mini-card" onclick="quickHighlight(4)">
+                            <div class="mini-icon icon-amber"><i class="fa-solid fa-users-viewfinder"></i></div>
+                            <div class="mini-text">
+                                <h4>AI Group Discussions (GD)</h4>
+                                <p>Debate with 4 unique AI personas with natural turn-taking.</p>
+                            </div>
+                        </div>
+
+                        <div class="feature-mini-card" onclick="quickHighlight(5)">
+                            <div class="mini-icon icon-rose"><i class="fa-solid fa-stopwatch-20"></i></div>
+                            <div class="mini-text">
+                                <h4>JAM 60-Second Challenge</h4>
+                                <p>Spontaneous speaking sessions with real-time filler word analysis.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Column: Login & Sign Up Form -->
+                <div class="auth-box glass-panel">
+                    <div class="auth-tabs">
+                        <button class="auth-tab-btn active" id="tab-login-btn" onclick="switchAuthTab('login')">Sign In</button>
+                        <button class="auth-tab-btn" id="tab-register-btn" onclick="switchAuthTab('register')">Create Account</button>
+                    </div>
+
+                    <div id="auth-alert" class="auth-alert-box" style="display: none;"></div>
+
+                    <!-- Sign In Form -->
+                    <form id="form-login" onsubmit="event.preventDefault(); submitLogin();">
+                        <div class="form-group">
+                            <label><i class="fa-regular fa-envelope"></i> Email Address</label>
+                            <input type="email" id="login-email" class="form-input" placeholder="e.g. rohithmadhabathula001@gmail.com" value="rohithmadhabathula001@gmail.com" required>
+                        </div>
+                        <div class="form-group">
+                            <label><i class="fa-solid fa-lock"></i> Password</label>
+                            <div class="password-wrapper">
+                                <input type="password" id="login-password" class="form-input" placeholder="Enter password" value="rohith2005" required>
+                                <button type="button" class="btn-toggle-pw" onclick="togglePasswordVisibility('login-password')">
+                                    <i class="fa-regular fa-eye"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100 btn-glow">
+                            <span>Sign In to Dashboard</span>
+                            <i class="fa-solid fa-arrow-right"></i>
+                        </button>
+                    </form>
+
+                    <!-- Register Form -->
+                    <form id="form-register" style="display: none;" onsubmit="event.preventDefault(); submitRegister();">
+                        <div class="form-group">
+                            <label><i class="fa-regular fa-user"></i> Full Name</label>
+                            <input type="text" id="reg-name" class="form-input" placeholder="Rohith Madhabathula" required>
+                        </div>
+                        <div class="form-group">
+                            <label><i class="fa-regular fa-envelope"></i> Email Address</label>
+                            <input type="email" id="reg-email" class="form-input" placeholder="name@domain.com" required>
+                        </div>
+                        <div class="form-group">
+                            <label><i class="fa-solid fa-briefcase"></i> Target Domain / Role</label>
+                            <input type="text" id="reg-domain" class="form-input" placeholder="e.g. Full Stack Developer, Data Scientist, Product Manager" value="Full Stack Developer">
+                        </div>
+                        <div class="form-group">
+                            <label><i class="fa-solid fa-lock"></i> Create Password</label>
+                            <input type="password" id="reg-password" class="form-input" placeholder="At least 6 characters" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100 btn-glow">
+                            <span>Create Account</span>
+                            <i class="fa-solid fa-user-plus"></i>
+                        </button>
+                    </form>
+
+                    <p class="auth-note"><i class="fa-solid fa-shield-check text-cyan"></i> <strong>Individual Data Security:</strong> Every email account maintains completely isolated, independent data profiles, resumes, interviews, and job records.</p>
+                </div>
+            </div>
+        </section>
+
+
+        <!-- ==============================================
+             2. MAIN DASHBOARD VIEW
+             ============================================== -->
+        <section class="view-section" id="view-dashboard">
+            <div class="dashboard-header-banner glass-panel">
+                <div class="banner-intro">
+                    <div class="user-greeting">
+                        <span class="greeting-badge"><i class="fa-solid fa-sparkles"></i> Design Thinking Innovation Hub</span>
+                        <h2>Welcome back, <span id="dash-greeting-name" class="gradient-text">Rohith</span>! 👋</h2>
+                        <p>Your AI career and communication platform is active. Choose a feature below or jump straight into an interactive session.</p>
+                    </div>
+                </div>
+
+                <!-- Live Metrics Summary -->
+                <div class="dash-metrics-row">
+                    <div class="metric-box">
+                        <div class="metric-icon bg-indigo"><i class="fa-solid fa-bullseye"></i></div>
+                        <div class="metric-content">
+                            <span class="metric-label">Overall Readiness</span>
+                            <span class="metric-val" id="metric-overall">94/100</span>
+                            <span class="metric-sub text-emerald" id="metric-overall-sub"><i class="fa-solid fa-arrow-trend-up"></i> Top 3% Candidate</span>
+                        </div>
+                    </div>
+                    <div class="metric-box">
+                        <div class="metric-icon bg-purple"><i class="fa-solid fa-headset"></i></div>
+                        <div class="metric-content">
+                            <span class="metric-label">Mock Interviews</span>
+                            <span class="metric-val" id="metric-interviews">6 Completed</span>
+                            <span class="metric-sub" id="metric-interviews-sub">Avg Score: 92%</span>
+                        </div>
+                    </div>
+                    <div class="metric-box">
+                        <div class="metric-icon bg-emerald"><i class="fa-solid fa-file-circle-check"></i></div>
+                        <div class="metric-content">
+                            <span class="metric-label">Resume ATS Pass</span>
+                            <span class="metric-val" id="metric-ats">99%</span>
+                            <span class="metric-sub text-emerald" id="metric-ats-sub"><i class="fa-solid fa-check"></i> 0% AI Flagged</span>
+                        </div>
+                    </div>
+                    <div class="metric-box">
+                        <div class="metric-icon bg-cyan"><i class="fa-solid fa-magnifying-glass-dollar"></i></div>
+                        <div class="metric-content">
+                            <span class="metric-label">Job Matches</span>
+                            <span class="metric-val" id="metric-jobs">8 Found</span>
+                            <span class="metric-sub" id="metric-jobs-sub">Google, Microsoft, Swiggy</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Direct Feature Action Cards Grid -->
+            <div class="section-title-wrap">
+                <h3><i class="fa-solid fa-layer-group text-indigo"></i> Direct Feature Access</h3>
+                <p>Click any module to start interacting immediately</p>
+            </div>
+
+            <div class="feature-cards-grid">
+                <!-- 1. AI PPT Generation -->
+                <div class="feature-card glass-panel" onclick="navigateTo('ppt')">
+                    <div class="card-badge bg-indigo-subtle text-indigo">Design Thinking & Pro</div>
+                    <div class="card-icon-lg bg-indigo"><i class="fa-solid fa-file-powerpoint"></i></div>
+                    <h3>AI PPT Generation & Prep</h3>
+                    <p>Generate presentation decks automatically with Design Thinking stages, interactive slide viewer, audio speaker notes, and instant download.</p>
+                    <div class="card-action">
+                        <span>Launch PPT Studio</span>
+                        <i class="fa-solid fa-arrow-right"></i>
+                    </div>
+                </div>
+
+                <!-- 2. Realistic Voice Mock Interview -->
+                <div class="feature-card glass-panel" onclick="navigateTo('interview')">
+                    <div class="card-badge bg-purple-subtle text-purple">HR • Project • Govt Exams • Tech</div>
+                    <div class="card-icon-lg bg-purple"><i class="fa-solid fa-headset"></i></div>
+                    <h3>Realistic AI Voice Interviewer</h3>
+                    <p>Dedicated tracks for HR rounds, Project-based defense, and Govt Exams (UPSC / State PSC / Bank PO / SSC). Live webcam & mic, authentic Indian voices, and eye tracking.</p>
+                    <div class="card-action">
+                        <span>Choose Track & Start Interview</span>
+                        <i class="fa-solid fa-arrow-right"></i>
+                    </div>
+                </div>
+
+                <!-- 3. AI Group Discussion (GD) -->
+                <div class="feature-card glass-panel" onclick="navigateTo('gd')">
+                    <div class="card-badge bg-amber-subtle text-amber">Multi-Persona Debate</div>
+                    <div class="card-icon-lg bg-amber"><i class="fa-solid fa-users-viewfinder"></i></div>
+                    <h3>AI Group Discussion Simulator</h3>
+                    <p>Join a virtual round-table with 4 diverse AI candidates speaking out loud. Intervene, raise hand, and receive leadership & team dynamics feedback.</p>
+                    <div class="card-action">
+                        <span>Enter Discussion Room</span>
+                        <i class="fa-solid fa-arrow-right"></i>
+                    </div>
+                </div>
+
+                <!-- 4. JAM Sessions -->
+                <div class="feature-card glass-panel" onclick="navigateTo('jam')">
+                    <div class="card-badge bg-rose-subtle text-rose">Just A Minute (60s)</div>
+                    <div class="card-icon-lg bg-rose"><i class="fa-solid fa-stopwatch-20"></i></div>
+                    <h3>JAM Session Challenge</h3>
+                    <p>Speak spontaneously for 60 seconds on surprise topics. Tracks hesitation, pace, fluency, and delivers an instant evaluation report.</p>
+                    <div class="card-action">
+                        <span>Take JAM Challenge</span>
+                        <i class="fa-solid fa-arrow-right"></i>
+                    </div>
+                </div>
+
+                <!-- 5. ATS Resume Detector & AI Humanizer -->
+                <div class="feature-card glass-panel" onclick="navigateTo('resume')">
+                    <div class="card-badge bg-emerald-subtle text-emerald">100% ATS & AI Free</div>
+                    <div class="card-icon-lg bg-emerald"><i class="fa-solid fa-file-shield"></i></div>
+                    <h3>ATS Detector & AI Humanizer</h3>
+                    <p>Upload your resume to check ATS compliance and AI detection. In 1-click, convert it into an ATS-free and humanized natural resume ready to apply.</p>
+                    <div class="card-action">
+                        <span>Scan & Optimize Resume</span>
+                        <i class="fa-solid fa-arrow-right"></i>
+                    </div>
+                </div>
+
+                <!-- 6. Smart Job Matcher & Auto-Fill -->
+                <div class="feature-card glass-panel" onclick="navigateTo('jobs')">
+                    <div class="card-badge bg-cyan-subtle text-cyan">LinkedIn & Naukri Sync</div>
+                    <div class="card-icon-lg bg-cyan"><i class="fa-solid fa-briefcase"></i></div>
+                    <h3>Job Matcher & Auto-Fill</h3>
+                    <p>Discover real-time matching jobs across top portals based on your resume. Automatically auto-fill job application forms and generate cover letters.</p>
+                    <div class="card-action">
+                        <span>Find Matching Jobs</span>
+                        <i class="fa-solid fa-arrow-right"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bottom Dashboard Row: Communication Gap Detector & Recent History -->
+            <div class="dash-bottom-grid">
+                <div class="gap-detector-card glass-panel">
+                    <div class="panel-header">
+                        <div>
+                            <h4><i class="fa-solid fa-chart-pie text-indigo"></i> Communication Gap Analysis</h4>
+                            <span class="panel-sub">Comparing Technical Mastery vs Delivery & Confidence</span>
+                        </div>
+                        <span class="status-pill status-good"><i class="fa-solid fa-check"></i> Balanced</span>
+                    </div>
+
+                    <div class="gap-bars-wrap">
+                        <div class="gap-bar-item">
+                            <div class="bar-labels">
+                                <span id="gap-label-tech">Domain & Technical Skills</span>
+                                <span class="bar-val" id="gap-val-tech">94%</span>
+                            </div>
+                            <div class="bar-track"><div class="bar-fill bg-indigo" id="gap-bar-tech" style="width: 94%;"></div></div>
+                        </div>
+
+                        <div class="gap-bar-item">
+                            <div class="bar-labels">
+                                <span id="gap-label-fluency">Spoken Articulation & Fluency</span>
+                                <span class="bar-val" id="gap-val-fluency">84%</span>
+                            </div>
+                            <div class="bar-track"><div class="bar-fill bg-purple" id="gap-bar-fluency" style="width: 84%;"></div></div>
+                        </div>
+
+                        <div class="gap-bar-item">
+                            <div class="bar-labels">
+                                <span id="gap-label-presence">Eye Contact & Non-Verbal Presence</span>
+                                <span class="bar-val" id="gap-val-presence">88%</span>
+                            </div>
+                            <div class="bar-track"><div class="bar-fill bg-emerald" id="gap-bar-presence" style="width: 88%;"></div></div>
+                        </div>
+
+                        <div class="gap-bar-item">
+                            <div class="bar-labels">
+                                <span id="gap-label-pressure">Pressure Handling (JAM & Rapid Fire)</span>
+                                <span class="bar-val" id="gap-val-pressure">82%</span>
+                            </div>
+                            <div class="bar-track"><div class="bar-fill bg-amber" id="gap-bar-pressure" style="width: 82%;"></div></div>
+                        </div>
+                    </div>
+
+                    <div class="recommendation-callout">
+                        <i class="fa-solid fa-lightbulb text-amber"></i>
+                        <p><strong id="gap-tip-heading">Design Thinking & Growth Recommendation:</strong> <span id="gap-tip-txt">Your cloud system design is outstanding. Focus on pacing when explaining multi-region failover and distributed consensus under 60-second pressure.</span></p>
+                    </div>
+                </div>
+
+                <div class="recent-sessions-card glass-panel">
+                    <div class="panel-header">
+                        <div>
+                            <h4><i class="fa-solid fa-clock-rotate-left text-cyan"></i> Recent Training Sessions</h4>
+                            <span class="panel-sub">Activity log & performance milestones</span>
+                        </div>
+                    </div>
+
+                    <div class="sessions-list" id="dash-recent-list">
+                        <div class="session-log-row">
+                            <div class="session-log-icon icon-purple"><i class="fa-solid fa-headset"></i></div>
+                            <div class="session-log-details">
+                                <h5>Technical Mock: System Architecture</h5>
+                                <span>Today, 11:20 AM • Indian Voice Interviewer</span>
+                            </div>
+                            <div class="session-log-score text-emerald">88/100</div>
+                        </div>
+
+                        <div class="session-log-row">
+                            <div class="session-log-icon icon-emerald"><i class="fa-solid fa-file-shield"></i></div>
+                            <div class="session-log-details">
+                                <h5>Resume Humanizer & ATS Scan</h5>
+                                <span>Yesterday • ATS Score: 94%</span>
+                            </div>
+                            <div class="session-log-score text-emerald">Optimized</div>
+                        </div>
+
+                        <div class="session-log-row">
+                            <div class="session-log-icon icon-amber"><i class="fa-solid fa-users-viewfinder"></i></div>
+                            <div class="session-log-details">
+                                <h5>GD Simulation: "AI in Product Design"</h5>
+                                <span>2 days ago • 4 AI Personas</span>
+                            </div>
+                            <div class="session-log-score text-purple">84/100</div>
+                        </div>
+
+                        <div class="session-log-row">
+                            <div class="session-log-icon icon-indigo"><i class="fa-solid fa-file-powerpoint"></i></div>
+                            <div class="session-log-details">
+                                <h5>AI PPT: "Design Thinking in Healthcare"</h5>
+                                <span>3 days ago • 8 Slides Deck</span>
+                            </div>
+                            <div class="session-log-score text-cyan">Ready</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+
+        <!-- ==============================================
+             3. AI PPT GENERATION & PRESENTATION MODULE
+             ============================================== -->
+        <section class="view-section" id="view-ppt">
+            <div class="subview-header">
+                <div>
+                    <button class="back-link-btn" onclick="navigateTo('dashboard')"><i class="fa-solid fa-arrow-left"></i> Dashboard</button>
+                    <h2><i class="fa-solid fa-file-powerpoint text-indigo"></i> AI PPT Generator & Presentation Coach</h2>
+                    <p>Build structured presentation decks with Design Thinking stages, interactive slide delivery, voice narration, and export options.</p>
+                </div>
+                <div class="subview-actions">
+                    <button class="btn btn-secondary" onclick="loadSamplePPTTopic()"><i class="fa-solid fa-wand-magic-sparkles"></i> Load Sample Topic</button>
+                </div>
+            </div>
+
+            <div class="ppt-studio-layout">
+                <!-- PPT Input Configuration Panel -->
+                <div class="ppt-config-panel glass-panel">
+                    <h3><i class="fa-solid fa-sliders"></i> Deck Configuration</h3>
+
+                    <div class="form-group">
+                        <label>Presentation Topic / Idea Title</label>
+                        <input type="text" id="ppt-topic-input" class="form-input" placeholder="e.g. Design Thinking for Clean Urban Mobility">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Target Audience</label>
+                        <select id="ppt-audience-select" class="form-input">
+                            <option value="Academic Lab & Professor Review">Academic Lab & Professor Review</option>
+                            <option value="Campus Placement Technical Panel">Campus Placement Technical Panel</option>
+                            <option value="Startup Pitch & Angel Investors">Startup Pitch & Angel Investors</option>
+                            <option value="Design Thinking Workshop">Design Thinking Workshop</option>
+                        </select>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group flex-1">
+                            <label>Design Framework</label>
+                            <select id="ppt-framework-select" class="form-input">
+                                <option value="Design Thinking (5 Stages)">Design Thinking (5 Stages)</option>
+                                <option value="Problem - Solution - Impact">Problem - Solution - Impact</option>
+                                <option value="Executive Pitch Deck">Executive Pitch Deck</option>
+                                <option value="Technical Deep Dive">Technical Deep Dive</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group flex-1">
+                            <label>Number of Slides</label>
+                            <select id="ppt-count-select" class="form-input">
+                                <option value="5">5 Slides (Quick Pitch)</option>
+                                <option value="8" selected>8 Slides (Comprehensive)</option>
+                                <option value="10">10 Slides (Deep Dive)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Visual Style & Color Palette</label>
+                        <div class="theme-picker-grid">
+                            <label class="theme-choice active" onclick="selectPPTTheme('cyber')">
+                                <span class="theme-color-preview preview-cyber"></span>
+                                <span>Cyber Dark</span>
+                            </label>
+                            <label class="theme-choice" onclick="selectPPTTheme('indigo')">
+                                <span class="theme-color-preview preview-indigo"></span>
+                                <span>Innovation</span>
+                            </label>
+                            <label class="theme-choice" onclick="selectPPTTheme('emerald')">
+                                <span class="theme-color-preview preview-emerald"></span>
+                                <span>Eco Tech</span>
+                            </label>
+                            <label class="theme-choice" onclick="selectPPTTheme('minimal')">
+                                <span class="theme-color-preview preview-minimal"></span>
+                                <span>Clean Minimal</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Key Points / Problem Details (Optional)</label>
+                        <textarea id="ppt-notes-input" class="form-textarea" rows="3" placeholder="Paste problem statement, user interview takeaways, or project constraints..."></textarea>
+                    </div>
+
+                    <button class="btn btn-primary w-100 btn-glow" id="btn-generate-ppt" onclick="generateAIDeck()">
+                        <i class="fa-solid fa-sparkles"></i>
+                        <span>Generate AI Slide Deck</span>
+                    </button>
+
+                    <!-- Generation Progress Bar -->
+                    <div class="ppt-progress-box" id="ppt-progress-box" style="display: none;">
+                        <div class="ppt-progress-status" id="ppt-progress-text">Formulating Empathize & Problem Synthesis...</div>
+                        <div class="bar-track"><div class="bar-fill bg-indigo" id="ppt-progress-bar" style="width: 25%;"></div></div>
+                    </div>
+                </div>
+
+                <!-- PPT Interactive Slide Viewer & Presenter Area -->
+                <div class="ppt-viewer-panel glass-panel">
+                    <div class="viewer-top-bar">
+                        <div class="deck-meta">
+                            <h4 id="deck-title-display">Design Thinking: Smart Waste Management System</h4>
+                            <span class="badge bg-indigo-subtle text-indigo" id="deck-badge-display">8 Slides • Innovation Framework</span>
+                        </div>
+                        <div class="deck-controls">
+                            <button class="btn btn-secondary btn-sm" onclick="startPresentationMode()" title="Present full screen with AI voice narrator">
+                                <i class="fa-solid fa-play text-emerald"></i> Present with Voice
+                            </button>
+                            <button class="btn btn-primary btn-sm btn-glow" onclick="downloadNativePPTX()" title="Download true Microsoft PowerPoint (.pptx) presentation file">
+                                <i class="fa-solid fa-file-powerpoint"></i> Download PowerPoint (.pptx)
+                            </button>
+                            <button class="btn btn-secondary btn-sm" onclick="downloadPPTFile()" title="Export interactive Web Deck (.html)">
+                                <i class="fa-solid fa-code"></i> HTML Deck
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Slide Canvas Box -->
+                    <div class="slide-canvas-wrapper" id="slide-canvas-wrapper">
+                        <div class="slide-canvas" id="slide-canvas">
+                            <!-- Populated dynamically by JavaScript -->
+                            <div class="slide-header">
+                                <div class="slide-stage-tag" id="slide-stage">STAGE 1: EMPATHIZE</div>
+                                <div class="slide-number" id="slide-number">Slide 1 of 8</div>
+                            </div>
+                            <h2 class="slide-main-title" id="slide-title">Understanding Urban Commuter Pain Points</h2>
+                            <div class="slide-body-content" id="slide-content">
+                                <div class="slide-bullet-item">
+                                    <i class="fa-solid fa-user-check text-indigo"></i>
+                                    <div>
+                                        <strong>User Research Demographics:</strong> Interviewed 45 daily metro and bus commuters across Tier-1 cities.
+                                    </div>
+                                </div>
+                                <div class="slide-bullet-item">
+                                    <i class="fa-solid fa-triangle-exclamation text-amber"></i>
+                                    <div>
+                                        <strong>Core Frustration:</strong> 72% report extreme uncertainty in first-mile / last-mile feeder connection timings.
+                                    </div>
+                                </div>
+                                <div class="slide-bullet-item">
+                                    <i class="fa-solid fa-chart-line text-emerald"></i>
+                                    <div>
+                                        <strong>Design Opportunity:</strong> A predictive micro-transit hub that synchronizes feeder shuttles with real-time metro arrivals.
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="slide-footer">
+                                <div class="slide-takeaway" id="slide-takeaway">
+                                    <i class="fa-solid fa-bullseye text-cyan"></i>
+                                    <span>Key Takeaway: Commuters prioritize schedule certainty 3x more than nominal cost savings.</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Speaker Notes & Narration Bar -->
+                    <div class="speaker-notes-box">
+                        <div class="notes-header">
+                            <span><i class="fa-solid fa-comment-dots text-purple"></i> AI Speaker Notes & Narration Script:</span>
+                            <button class="btn-icon-sm" onclick="speakCurrentSlideNotes()" title="Read notes out loud in Indian voice">
+                                <i class="fa-solid fa-volume-high"></i> Listen
+                            </button>
+                        </div>
+                        <p id="slide-speaker-notes">"Good morning everyone. In our initial Empathize stage, we conducted field observations across three transit interchanges. Rather than just asking people about ticket pricing, we studied the emotional stress caused by uncertain last-mile connections..."</p>
+                    </div>
+
+                    <!-- Slide Navigation Carousel Controls -->
+                    <div class="slide-nav-bar">
+                        <button class="btn btn-secondary btn-sm" id="btn-prev-slide" onclick="changeSlide(-1)">
+                            <i class="fa-solid fa-chevron-left"></i> Previous
+                        </button>
+                        <div class="slide-dots-container" id="slide-dots">
+                            <!-- Dots generated dynamically -->
+                        </div>
+                        <button class="btn btn-secondary btn-sm" id="btn-next-slide" onclick="changeSlide(1)">
+                            Next <i class="fa-solid fa-chevron-right"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+
+        <!-- ==============================================
+             4. REALISTIC AI MOCK INTERVIEWER (VOICE + AVATAR)
+             ============================================== -->
+        <section class="view-section" id="view-interview">
+            <div class="subview-header">
+                <div>
+                    <button class="back-link-btn" onclick="navigateTo('dashboard')"><i class="fa-solid fa-arrow-left"></i> Dashboard</button>
+                    <h2><i class="fa-solid fa-headset text-purple"></i> Realistic AI Voice Mock Interviewer</h2>
+                    <p>Interactive two-way voice interview featuring an authentic Indian accent, real-time facial/eye contact tracking, and instant feedback.</p>
+                </div>
+                <div class="subview-actions">
+                    <button class="btn btn-secondary" onclick="openVoiceSettingsModal()">
+                        <i class="fa-solid fa-microphone-lines text-amber"></i> Voice Settings
+                    </button>
+                </div>
+            </div>
+
+            <!-- Step 1: Choose Interview Type / Exam Category -->
+            <div class="interview-setup-step mb-3">
+                <div class="step-header">
+                    <span class="step-badge"><i class="fa-solid fa-list-check"></i> Step 1</span>
+                    <div>
+                        <h3 class="step-title">Select Interview Category & Exam Track</h3>
+                        <p class="step-desc">Tailor questions, evaluator rigor, and situational scenarios to your target career or competitive exam.</p>
+                    </div>
+                </div>
+                
+                <div class="interview-types-grid" id="interview-types-grid">
+                    <!-- 1. HR Interview -->
+                    <div class="interview-type-card glass-panel" id="type-card-hr" onclick="selectInterviewType('hr')">
+                        <div class="type-card-top">
+                            <div class="type-icon-box type-icon-emerald">
+                                <i class="fa-solid fa-user-tie"></i>
+                            </div>
+                            <span class="type-target-badge badge-emerald">Corporate & Culture</span>
+                        </div>
+                        <h4>HR Interview</h4>
+                        <p class="type-desc">Cultural alignment, company core values, long-term career aspirations, salary expectations & teamwork.</p>
+                        <div class="type-topics-wrap">
+                            <span class="topic-tag">Culture Alignment</span>
+                            <span class="topic-tag">Core Values</span>
+                            <span class="topic-tag">Career Goals</span>
+                        </div>
+                    </div>
+
+                    <!-- 2. Technical Interview -->
+                    <div class="interview-type-card glass-panel" id="type-card-technical" onclick="selectInterviewType('technical')">
+                        <div class="type-card-top">
+                            <div class="type-icon-box type-icon-purple">
+                                <i class="fa-solid fa-laptop-code"></i>
+                            </div>
+                            <span class="type-target-badge badge-purple">Core Engineering</span>
+                        </div>
+                        <h4>Technical Interview</h4>
+                        <p class="type-desc">Distributed system design, data architectures, concurrency, scalability, microservices & algorithms.</p>
+                        <div class="type-topics-wrap">
+                            <span class="topic-tag">System Design</span>
+                            <span class="topic-tag">Distributed Systems</span>
+                            <span class="topic-tag">Clean Architecture</span>
+                        </div>
+                    </div>
+
+                    <!-- 3. Behavioural Interview -->
+                    <div class="interview-type-card glass-panel" id="type-card-behavioural" onclick="selectInterviewType('behavioural')">
+                        <div class="type-card-top">
+                            <div class="type-icon-box type-icon-amber">
+                                <i class="fa-solid fa-people-arrows"></i>
+                            </div>
+                            <span class="type-target-badge badge-amber">STAR Competency</span>
+                        </div>
+                        <h4>Behavioural Interview</h4>
+                        <p class="type-desc">STAR method responses, high-stakes conflict resolution, mentoring, and ownership during team setbacks.</p>
+                        <div class="type-topics-wrap">
+                            <span class="topic-tag">STAR Framework</span>
+                            <span class="topic-tag">Conflict Resolution</span>
+                            <span class="topic-tag">Ownership</span>
+                        </div>
+                    </div>
+
+                    <!-- 4. Resume Based Interview -->
+                    <div class="interview-type-card glass-panel" id="type-card-resume" onclick="selectInterviewType('resume')">
+                        <div class="type-card-top">
+                            <div class="type-icon-box type-icon-indigo">
+                                <i class="fa-solid fa-file-lines"></i>
+                            </div>
+                            <span class="type-target-badge badge-indigo">CV & Experience</span>
+                        </div>
+                        <h4>Resume Based Interview</h4>
+                        <p class="type-desc">Rigorous scrutiny of resume bullet points, claimed technical proficiencies, internships & quantified metrics.</p>
+                        <div class="type-topics-wrap">
+                            <span class="topic-tag">CV Scrutiny</span>
+                            <span class="topic-tag">Claim Verification</span>
+                            <span class="topic-tag">Impact Metrics</span>
+                        </div>
+                    </div>
+
+                    <!-- 5. Project Based Interview -->
+                    <div class="interview-type-card glass-panel active" id="type-card-project" onclick="selectInterviewType('project')">
+                        <div class="type-card-top">
+                            <div class="type-icon-box type-icon-cyan">
+                                <i class="fa-solid fa-diagram-project"></i>
+                            </div>
+                            <span class="type-target-badge badge-cyan">Architecture Defense</span>
+                        </div>
+                        <h4>Project Based Interview</h4>
+                        <p class="type-desc">Comprehensive defense of your flagship projects, technical stack rationale, critical bug fixes & scalability.</p>
+                        <div class="type-topics-wrap">
+                            <span class="topic-tag">Tech Stack Defense</span>
+                            <span class="topic-tag">Edge Cases</span>
+                            <span class="topic-tag">Bottlenecks</span>
+                        </div>
+                    </div>
+
+                    <!-- 6. Pressure Interview -->
+                    <div class="interview-type-card glass-panel" id="type-card-pressure" onclick="selectInterviewType('pressure')">
+                        <div class="type-card-top">
+                            <div class="type-icon-box type-icon-rose">
+                                <i class="fa-solid fa-gauge-high"></i>
+                            </div>
+                            <span class="type-target-badge badge-rose">High-Stress Rapid Fire</span>
+                        </div>
+                        <h4>Pressure Interview</h4>
+                        <p class="type-desc">Stress testing under skeptical interviewers, rapid interruptions, crisis decision-making & emotional composure.</p>
+                        <div class="type-topics-wrap">
+                            <span class="topic-tag">Stress Handling</span>
+                            <span class="topic-tag">Rapid Cross-Exam</span>
+                            <span class="topic-tag">Composure</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Step 2: Realistic Interviewers Selection Grid (4 Realistic Interviewers) -->
+            <div class="interview-setup-step mb-4">
+                <div class="step-header">
+                    <span class="step-badge"><i class="fa-solid fa-user-check"></i> Step 2</span>
+                    <div>
+                        <h3 class="step-title">Select Your AI Interviewer</h3>
+                        <p class="step-desc">Photorealistic persona avatars with gender-calibrated Indian voices and specialized evaluation styles.</p>
+                    </div>
+                </div>
+
+                <div class="interviewers-select-grid" id="interviewers-select-grid">
+                    <div class="interviewer-select-card glass-panel active" id="card-aarav" onclick="selectInterviewerPersona('aarav')">
+                        <div class="interviewer-card-photo-wrap">
+                            <img src="assets/aarav.jpg" alt="Aarav Sharma" class="interviewer-thumb-photo">
+                            <span class="gender-pill male-pill"><i class="fa-solid fa-mars"></i> Male Voice</span>
+                        </div>
+                        <div class="interviewer-card-details">
+                            <h4>Aarav Sharma</h4>
+                            <span class="interviewer-role-tag">Technical Architect & Full Stack</span>
+                            <p>Specializes in project architecture, systems, clean code & engineering trade-offs.</p>
+                        </div>
+                    </div>
+
+                    <div class="interviewer-select-card glass-panel" id="card-priya" onclick="selectInterviewerPersona('priya')">
+                        <div class="interviewer-card-photo-wrap">
+                            <img src="assets/priya.jpg" alt="Priya Iyer" class="interviewer-thumb-photo">
+                            <span class="gender-pill female-pill"><i class="fa-solid fa-venus"></i> Female Voice</span>
+                        </div>
+                        <div class="interviewer-card-details">
+                            <h4>Priya Iyer</h4>
+                            <span class="interviewer-role-tag">Product & Design Innovation</span>
+                            <p>Evaluates user empathy, iterative prototyping, product strategy & UX roadmaps.</p>
+                        </div>
+                    </div>
+
+                    <div class="interviewer-select-card glass-panel" id="card-vikram" onclick="selectInterviewerPersona('vikram')">
+                        <div class="interviewer-card-photo-wrap">
+                            <img src="assets/vikram.jpg" alt="Vikram Malhotra" class="interviewer-thumb-photo">
+                            <span class="gender-pill male-pill"><i class="fa-solid fa-mars"></i> Male Voice</span>
+                        </div>
+                        <div class="interviewer-card-details">
+                            <h4>Vikram Malhotra</h4>
+                            <span class="interviewer-role-tag">HR & Executive Leadership</span>
+                            <p>Focuses on culture fit, STAR storytelling, team collaboration & situational composure.</p>
+                        </div>
+                    </div>
+
+                    <div class="interviewer-select-card glass-panel" id="card-rahul" onclick="selectInterviewerPersona('rahul')">
+                        <div class="interviewer-card-photo-wrap">
+                            <img src="assets/moderator.jpg" alt="Rahul Varma" class="interviewer-thumb-photo">
+                            <span class="gender-pill male-pill"><i class="fa-solid fa-mars"></i> Male Voice</span>
+                        </div>
+                        <div class="interviewer-card-details">
+                            <h4>Shri Rahul Varma</h4>
+                            <span class="interviewer-role-tag">Senior Administrative & Govt Board</span>
+                            <p>UPSC & Govt interview board member evaluating ethics, crisis leadership & policy clarity.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Action bar to start interview -->
+            <div class="interview-action-bar glass-panel mb-4">
+                <div class="active-interview-summary">
+                    <i class="fa-solid fa-circle-check text-emerald"></i>
+                    <span>Category: <strong id="selected-type-label" style="color: #67e8f9;">Project-Based Deep Dive</strong> &bull; Interviewer: <strong id="selected-interviewer-label" style="color: #93c5fd;">Aarav Sharma (Technical Architect • Male Indian Accent)</strong></span>
+                </div>
+                <div class="interview-btn-group">
+                    <button class="btn btn-primary btn-glow" id="btn-start-interview" onclick="startVoiceInterview()">
+                        <i class="fa-solid fa-play"></i> Start Interview
+                    </button>
+                    <button class="btn btn-secondary text-cyan" id="btn-test-voice-top" onclick="testInterviewerVoice()">
+                        <i class="fa-solid fa-volume-high"></i> Test Voice
+                    </button>
+                    <button class="btn btn-secondary text-rose" id="btn-end-interview" style="display: none;" onclick="endVoiceInterview()">
+                        <i class="fa-solid fa-circle-stop"></i> Finish & Get Report
+                    </button>
+                </div>
+            </div>
+
+            <!-- Two-Panel Arena: Realistic Avatar + Webcam Monitor -->
+            <div class="interview-arena-grid">
+                <!-- Panel 1: Realistic Animated AI Interviewer Persona -->
+                <div class="interviewer-panel glass-panel">
+                    <div class="interviewer-card-top">
+                        <div class="persona-badge">
+                            <span class="live-dot pulse"></span>
+                            <span id="persona-name-tag">Interviewer: Aarav Sharma</span>
+                        </div>
+                        <div class="track-badge-pill" id="arena-track-pill">
+                            <i class="fa-solid fa-diagram-project text-cyan"></i> <span>Project-Based</span>
+                        </div>
+                        <div class="accent-badge" id="voice-accent-label">
+                            <i class="fa-solid fa-volume-high text-cyan"></i> Male Indian Accent
+                        </div>
+                    </div>
+
+                    <!-- Realistic AI Interviewer Live HD Video Stream -->
+                    <div class="avatar-stage interviewer-stream-stage" id="interviewer-stream-stage">
+                        <div class="interviewer-video-viewport" id="interviewer-video-viewport">
+                            <img src="assets/aarav.jpg" id="interviewer-real-photo" class="interviewer-full-photo" alt="AI Interviewer">
+
+                            <!-- Interactive Click-to-Start Arena Overlay -->
+                            <div class="arena-start-overlay" id="arena-start-overlay" onclick="startVoiceInterview()">
+                                <div class="start-overlay-inner">
+                                    <div class="start-pulse-btn">
+                                        <i class="fa-solid fa-play"></i>
+                                    </div>
+                                    <h3 class="start-overlay-title">Start AI Mock Interview</h3>
+                                    <p class="start-overlay-sub">Click here or above to connect with <strong id="overlay-interviewer-name">Aarav Sharma</strong></p>
+                                    <div class="start-pills-row">
+                                        <span class="start-pill"><i class="fa-solid fa-microphone-lines text-emerald"></i> Hands-Free Voice</span>
+                                        <span class="start-pill"><i class="fa-solid fa-robot text-cyan"></i> Auto-Questioning</span>
+                                        <span class="start-pill"><i class="fa-solid fa-bolt text-rose"></i> Instant Review</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Studio Broadcast Telemetry HUD -->
+                            <div class="stream-telemetry-overlay">
+                                <div class="stream-top-hud">
+                                    <span class="stream-live-pill"><span class="stream-dot"></span> LIVE 1080P HD</span>
+                                    <span class="stream-audio-pill"><i class="fa-solid fa-signal text-emerald"></i> Neural Voice Synced</span>
+                                </div>
+                                <div class="stream-bottom-hud">
+                                    <div class="stream-nameplate">
+                                        <i class="fa-solid fa-user-tie"></i>
+                                        <strong id="stream-nameplate-name">Aarav Sharma</strong>
+                                        <span id="stream-nameplate-role">• Technical Architect</span>
+                                    </div>
+                                    <div class="stream-speaking-badge" id="talking-indicator-badge">
+                                        <i class="fa-solid fa-volume-high" id="talking-status-icon"></i> <span id="talking-status-txt">Ready</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Real-time Audio Waveform Equalizer -->
+                        <div class="audio-waveform-bars" id="audio-waveform">
+                            <span class="bar"></span><span class="bar"></span><span class="bar"></span><span class="bar"></span>
+                            <span class="bar"></span><span class="bar"></span><span class="bar"></span><span class="bar"></span>
+                            <span class="bar"></span><span class="bar"></span><span class="bar"></span><span class="bar"></span>
+                        </div>
+                    </div>
+
+                    <!-- AI Speech Dialogue Box -->
+                    <div class="speech-dialogue-box">
+                        <div class="dialogue-sender">
+                            <i class="fa-solid fa-robot text-purple"></i>
+                            <span id="dialogue-sender-txt">Aarav (Speaking)</span>
+                        </div>
+                        <p class="dialogue-quote" id="ai-question-txt">"Welcome Rohith! I'm delighted to connect with you. To start our conversation, could you introduce yourself and tell me about a project where you applied structured problem-solving?"</p>
+                    </div>
+
+                    <!-- Instant AI Answer Review (Then & There for Pressure Round) -->
+                    <div class="instant-review-card" id="instant-review-card" style="display: none;">
+                        <div class="instant-review-header">
+                            <div class="review-title-badge">
+                                <i class="fa-solid fa-bolt text-rose"></i>
+                                <span>Answer Reviewed <strong class="badge-tag">Then & There</strong></span>
+                            </div>
+                            <div class="review-score-badge" id="review-score-badge">Score: 88/100</div>
+                        </div>
+                        <div class="instant-review-body">
+                            <div class="review-feedback-row">
+                                <span class="review-label"><i class="fa-solid fa-circle-check text-emerald"></i> Strengths:</span>
+                                <span class="review-val" id="review-strengths-txt">Clear technical articulation and ownership.</span>
+                            </div>
+                            <div class="review-feedback-row">
+                                <span class="review-label"><i class="fa-solid fa-triangle-exclamation text-amber"></i> Pressure Critique:</span>
+                                <span class="review-val" id="review-critique-txt">Vague failover metrics; needs concrete SLA numbers.</span>
+                            </div>
+                            <div class="review-verdict-line" id="review-verdict-txt">
+                                Next question adapted dynamically from your response...
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="interviewer-controls-bar">
+                        <button class="btn btn-secondary btn-sm" onclick="repeatCurrentQuestion()">
+                            <i class="fa-solid fa-arrow-rotate-right"></i> Repeat Question
+                        </button>
+                        <button class="btn btn-secondary btn-sm" onclick="nextInterviewQuestion()">
+                            <span>Next Question</span> <i class="fa-solid fa-forward-step"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Panel 2: Candidate Live Webcam & Telemetry Monitor -->
+                <div class="candidate-panel glass-panel">
+                    <div class="camera-monitor-header">
+                        <div class="monitor-tag">
+                            <i class="fa-solid fa-camera text-emerald"></i>
+                            <span>Candidate Video Feed</span>
+                        </div>
+                        <div class="live-rec-pill" id="rec-pill" style="display: none;">
+                            <span class="red-record-dot"></span> LIVE REC
+                        </div>
+                    </div>
+
+                    <!-- Video Box with Simulated AI Tracking Overlay -->
+                    <div class="webcam-viewport">
+                        <video id="interview-video" autoplay muted playsinline class="user-camera-feed"></video>
+                        <div class="camera-placeholder" id="camera-placeholder">
+                            <i class="fa-solid fa-video-slash"></i>
+                            <p>Camera is currently standby. Click "Start Voice Interview" to enable webcam and speech recognition.</p>
+                        </div>
+
+                        <!-- Computer Vision & Face Tracking HUD Overlay -->
+                        <div class="vision-hud" id="vision-hud" style="display: none;">
+                            <div class="face-target-box">
+                                <span class="corner tl"></span><span class="corner tr"></span>
+                                <span class="corner bl"></span><span class="corner br"></span>
+                                <div class="target-label">FACE LOCK: STABLE</div>
+                            </div>
+
+                            <div class="hud-telemetry">
+                                <div class="hud-stat">
+                                    <i class="fa-solid fa-eye text-emerald"></i> Eye Contact: <span id="hud-eye-val">88%</span>
+                                </div>
+                                <div class="hud-stat">
+                                    <i class="fa-solid fa-gauge text-cyan"></i> Pacing: <span id="hud-pace-val">128 wpm</span>
+                                </div>
+                                <div class="hud-stat">
+                                    <i class="fa-solid fa-triangle-exclamation text-amber"></i> Fillers: <span id="hud-fillers-val">0</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Live Voice Transcript & Microphone Status -->
+                    <div class="candidate-speech-monitor">
+                        <div class="mic-status-header">
+                            <div class="mic-indicator" id="mic-indicator">
+                                <i class="fa-solid fa-microphone"></i>
+                                <span id="mic-status-text">Microphone Idle</span>
+                            </div>
+
+                            <!-- 10s Response Countdown Timer HUD -->
+                            <div class="response-countdown-widget" id="response-countdown-widget" style="display: none;">
+                                <div class="countdown-label">
+                                    <i class="fa-solid fa-stopwatch"></i>
+                                    <span>Time to Answer: <strong id="countdown-seconds-txt">10</strong>s</span>
+                                </div>
+                                <div class="countdown-track">
+                                    <div class="countdown-bar-fill" id="countdown-bar-fill" style="width: 100%;"></div>
+                                </div>
+                            </div>
+
+                            <div class="mic-action-btns">
+                                <button class="btn-mic-toggle" id="btn-manual-speak" onclick="toggleMicrophoneListening()">
+                                    <i class="fa-solid fa-microphone-lines"></i> Speak Now
+                                </button>
+                                <button class="btn-submit-answer" id="btn-submit-answer" style="display: none;" onclick="manualSubmitCandidateAnswer()">
+                                    <i class="fa-solid fa-check"></i> Done Answering
+                                </button>
+                            </div>
+                        </div>
+                        <div class="transcript-scroll-area">
+                            <p class="transcript-live" id="user-transcript-display">Click "Start Voice Interview" or "Speak Now" and begin talking. Your words and voice modulation will transcribe here in real-time...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Post-Interview Performance Scorecard Modal / Section -->
+            <div class="interview-scorecard-box glass-panel" id="interview-scorecard" style="display: none;">
+                <div class="scorecard-header">
+                    <h3><i class="fa-solid fa-award text-amber"></i> Voice Mock Interview Performance Evaluation</h3>
+                    <button class="btn btn-secondary btn-sm" onclick="closeScorecard()"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+                <div class="scorecard-metrics-grid">
+                    <div class="metric-score-tile">
+                        <span class="tile-title">Overall Score</span>
+                        <div class="tile-number gradient-text" id="rep-overall">86/100</div>
+                        <span class="tile-desc">High Placement Readiness</span>
+                    </div>
+                    <div class="metric-score-tile">
+                        <span class="tile-title">Eye Contact Consistency</span>
+                        <div class="tile-number text-emerald" id="rep-eye">89%</div>
+                        <span class="tile-desc">Strong visual engagement</span>
+                    </div>
+                    <div class="metric-score-tile">
+                        <span class="tile-title">Filler Words Count</span>
+                        <div class="tile-number text-cyan" id="rep-fillers">2 Detected</div>
+                        <span class="tile-desc">Minimal hesitation</span>
+                    </div>
+                    <div class="metric-score-tile">
+                        <span class="tile-title">Content Relevance</span>
+                        <div class="tile-number text-purple" id="rep-content">88%</div>
+                        <span class="tile-desc">Structured STAR answers</span>
+                    </div>
+                </div>
+                <div class="scorecard-feedback">
+                    <h4><i class="fa-solid fa-comment-check text-emerald"></i> Personalized Evaluator Feedback:</h4>
+                    <p id="rep-feedback-text">"Rohith articulated the technical trade-offs exceptionally well. Eye contact was steady throughout the explanation of the distributed caching project. To achieve top 1% delivery, pause naturally between ideas rather than accelerating into the conclusion."</p>
+                </div>
+            </div>
+        </section>
+
+
+        <!-- ==============================================
+             5. AI GROUP DISCUSSION (GD) SIMULATOR
+             ============================================== -->
+        <section class="view-section" id="view-gd">
+            <div class="subview-header">
+                <div>
+                    <button class="back-link-btn" onclick="navigateTo('dashboard')"><i class="fa-solid fa-arrow-left"></i> Dashboard</button>
+                    <h2><i class="fa-solid fa-users-viewfinder text-amber"></i> AI Group Discussion (GD) Simulator</h2>
+                    <p>Practice competitive corporate and campus GD rounds with 4 distinct AI personalities who debate dynamically with speech audio.</p>
+                </div>
+                <div class="subview-actions">
+                    <button class="btn btn-secondary" onclick="generateNewGDTopic()"><i class="fa-solid fa-shuffle"></i> New Topic</button>
+                </div>
+            </div>
+
+            <!-- GD Topic Banner -->
+            <div class="gd-topic-banner glass-panel">
+                <div class="gd-topic-left">
+                    <span class="badge bg-amber-subtle text-amber"><i class="fa-solid fa-bullhorn"></i> Round Topic</span>
+                    <h3 id="gd-current-topic">"Will Generative AI Complement or Displace Software Engineering Talent in India?"</h3>
+                </div>
+                <div class="gd-controls-right">
+                    <button class="btn btn-primary btn-glow" id="btn-start-gd" onclick="startGDSimulation()">
+                        <i class="fa-solid fa-play"></i> Start GD Round
+                    </button>
+                    <button class="btn btn-secondary text-cyan" id="btn-test-gd-voice" onclick="testGDVoice()">
+                        <i class="fa-solid fa-volume-high"></i> Test Voice
+                    </button>
+                    <button class="btn btn-secondary text-rose" id="btn-stop-gd" style="display: none;" onclick="stopGDSimulation()">
+                        <i class="fa-solid fa-stop"></i> Leave Discussion
+                    </button>
+                </div>
+            </div>
+
+            <!-- Virtual Round Table Layout -->
+            <div class="gd-roundtable-layout">
+                <!-- AI Peer Avatars Around Table -->
+                <div class="gd-peers-row">
+                    <!-- Participant 1: Priya (Female - Analytical) -->
+                    <div class="gd-peer-card glass-panel" id="peer-priya">
+                        <div class="peer-photo-wrapper">
+                            <img src="assets/priya.jpg" alt="Priya Iyer" class="gd-peer-photo">
+                            <span class="peer-gender-tag female-pill"><i class="fa-solid fa-venus"></i> Female</span>
+                            <div class="speaking-ring"></div>
+                        </div>
+                        <div class="peer-info">
+                            <h5>Priya Iyer</h5>
+                            <span class="peer-stance">Analytical & Systems Strategy</span>
+                        </div>
+                        <div class="peer-speaking-badge" id="badge-priya" style="display: none;">
+                            <i class="fa-solid fa-volume-high"></i> Speaking...
+                        </div>
+                    </div>
+
+                    <!-- Participant 2: Vikram (Male - Challenger) -->
+                    <div class="gd-peer-card glass-panel" id="peer-vikram">
+                        <div class="peer-photo-wrapper">
+                            <img src="assets/vikram.jpg" alt="Vikram Malhotra" class="gd-peer-photo">
+                            <span class="peer-gender-tag male-pill"><i class="fa-solid fa-mars"></i> Male</span>
+                            <div class="speaking-ring"></div>
+                        </div>
+                        <div class="peer-info">
+                            <h5>Vikram Malhotra</h5>
+                            <span class="peer-stance">Devil's Advocate & Risk Critique</span>
+                        </div>
+                        <div class="peer-speaking-badge" id="badge-vikram" style="display: none;">
+                            <i class="fa-solid fa-volume-high"></i> Speaking...
+                        </div>
+                    </div>
+
+                    <!-- Participant 3: Ananya (Female - Visionary) -->
+                    <div class="gd-peer-card glass-panel" id="peer-ananya">
+                        <div class="peer-photo-wrapper">
+                            <img src="assets/ananya.jpg" alt="Ananya Sen" class="gd-peer-photo">
+                            <span class="peer-gender-tag female-pill"><i class="fa-solid fa-venus"></i> Female</span>
+                            <div class="speaking-ring"></div>
+                        </div>
+                        <div class="peer-info">
+                            <h5>Ananya Sen</h5>
+                            <span class="peer-stance">Human Empathy & Design Thinking</span>
+                        </div>
+                        <div class="peer-speaking-badge" id="badge-ananya" style="display: none;">
+                            <i class="fa-solid fa-volume-high"></i> Speaking...
+                        </div>
+                    </div>
+
+                    <!-- Candidate User Position with Live Webcam Video -->
+                    <div class="gd-peer-card glass-panel candidate-card" id="peer-user">
+                        <div class="gd-peer-video-wrap">
+                            <video id="gd-user-video" autoplay muted playsinline class="gd-user-video-feed"></video>
+                            <div class="gd-video-placeholder" id="gd-cam-placeholder">
+                                <i class="fa-solid fa-user-circle"></i>
+                                <span>Camera Standby</span>
+                            </div>
+                            <div class="speaking-ring"></div>
+                        </div>
+                        <div class="peer-info">
+                            <h5>Rohith (You)</h5>
+                            <span class="peer-stance text-emerald"><i class="fa-solid fa-video"></i> Live Webcam & Mic</span>
+                        </div>
+                        <button class="btn btn-secondary btn-sm" id="btn-raise-hand" onclick="interveneInGD()">
+                            <i class="fa-solid fa-hand text-amber"></i> Intervene / Speak
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Central Discussion Live Stream Transcript -->
+                <div class="gd-stream-container glass-panel">
+                    <div class="stream-header">
+                        <h4><i class="fa-solid fa-comments text-cyan"></i> Live Group Discussion Stream</h4>
+                        <span class="gd-timer-txt" id="gd-timer-display"><i class="fa-regular fa-clock"></i> 00:00</span>
+                    </div>
+
+                    <div class="gd-chat-messages" id="gd-messages-container">
+                        <div class="gd-msg moderator">
+                            <div class="moderator-inline-profile">
+                                <img src="assets/moderator.jpg" alt="Rahul Varma" class="moderator-avatar-img">
+                                <div>
+                                    <span class="msg-sender"><i class="fa-solid fa-shield text-indigo"></i> Rahul Varma (GD Moderator • Male Voice):</span>
+                                    <p class="mt-1">"Candidates, welcome to this group discussion round. You have 3 minutes to put forward your perspectives. Maintain professionalism, listen actively, and avoid aggressive overlapping. You may begin now."</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- User Speech Interjection Bar -->
+                    <div class="gd-user-input-bar">
+                        <input type="text" id="gd-user-custom-input" class="form-input" placeholder="Type an argument or click 'Intervene / Speak' to speak with microphone...">
+                        <button class="btn btn-primary" onclick="submitGDArgument()"><i class="fa-solid fa-paper-plane"></i> Send</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+
+        <!-- ==============================================
+             6. JAM SESSIONS (JUST A MINUTE) WITH REALISTIC COACH & REAL-TIME WEBCAM/MIC
+             ============================================== -->
+        <section class="view-section" id="view-jam">
+            <div class="subview-header">
+                <div>
+                    <button class="back-link-btn" onclick="navigateTo('dashboard')"><i class="fa-solid fa-arrow-left"></i> Dashboard</button>
+                    <h2><i class="fa-solid fa-stopwatch-20 text-rose"></i> JAM (Just A Minute) Challenge</h2>
+                    <p>Speak continuously for 60 seconds without hesitation, repetition, or grammatical stumble with real-time video, audio & AI coach Dr. Kavita Reddy.</p>
+                </div>
+                <div class="subview-actions">
+                    <button class="btn btn-secondary" onclick="spinNewJAMTopic()"><i class="fa-solid fa-arrows-rotate"></i> Spin New Topic</button>
+                </div>
+            </div>
+
+            <!-- Realistic Coach & Candidate Dual Video Strip -->
+            <div class="jam-session-grid mb-4">
+                <!-- AI Coach: Dr. Kavita Reddy -->
+                <div class="jam-coach-card glass-panel">
+                    <div class="jam-coach-top">
+                        <div class="jam-coach-photo-wrap">
+                            <img src="assets/kavita.jpg" alt="Dr. Kavita Reddy" class="jam-coach-photo">
+                            <span class="gender-pill female-pill"><i class="fa-solid fa-venus"></i> Female Voice</span>
+                        </div>
+                        <div class="jam-coach-info">
+                            <div class="coach-title-row">
+                                <h4>Dr. Kavita Reddy</h4>
+                                <span class="badge bg-rose-subtle text-rose"><i class="fa-solid fa-award"></i> Master Fluency Coach</span>
+                            </div>
+                            <p class="coach-tagline">Evaluating pace, articulation rhythm & pause duration in real-time.</p>
+                            <div class="coach-speech-bubble" id="jam-coach-bubble">
+                                <i class="fa-solid fa-comment-dots text-rose"></i>
+                                <span id="jam-coach-txt">"Namaste Rohith! Ready for the 60-second challenge? I will monitor your diction and fluency. Press Start when you are ready!"</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Candidate Real-Time Camera Feed -->
+                <div class="jam-candidate-camera glass-panel">
+                    <div class="camera-monitor-header">
+                        <div class="monitor-tag">
+                            <i class="fa-solid fa-video text-rose"></i>
+                            <span>Candidate Live Camera & Mic</span>
+                        </div>
+                        <div class="live-rec-pill" id="jam-rec-pill" style="display: none;">
+                            <span class="red-record-dot"></span> LIVE REC
+                        </div>
+                    </div>
+                    <div class="webcam-viewport jam-viewport">
+                        <video id="jam-user-video" autoplay muted playsinline class="user-camera-feed"></video>
+                        <div class="camera-placeholder" id="jam-camera-placeholder">
+                            <i class="fa-solid fa-video-slash"></i>
+                            <p>Camera standby. Click "Start 60-Second Speech" to turn on webcam & microphone.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="jam-arena-layout">
+                <!-- Left: Topic & 60s Countdown Circular Clock -->
+                <div class="jam-clock-panel glass-panel">
+                    <div class="jam-topic-header">
+                        <span class="badge bg-rose-subtle text-rose">Spontaneous Topic</span>
+                        <h2 class="jam-topic-title" id="jam-topic-display">"Sustainable Cities: Urban Green Corridors"</h2>
+                    </div>
+
+                    <!-- Circular 60-Second Timer -->
+                    <div class="circular-timer-wrapper">
+                        <svg class="timer-svg" viewBox="0 0 160 160">
+                            <circle class="timer-bg" cx="80" cy="80" r="70" />
+                            <circle class="timer-progress" id="jam-timer-circle" cx="80" cy="80" r="70" stroke-dasharray="440" stroke-dashoffset="0" />
+                        </svg>
+                        <div class="timer-center-text">
+                            <span class="timer-seconds" id="jam-timer-sec">60</span>
+                            <span class="timer-unit">SECONDS</span>
+                        </div>
+                    </div>
+
+                    <div class="jam-action-buttons">
+                        <button class="btn btn-primary btn-large btn-glow w-100" id="btn-start-jam" onclick="startJAMChallenge()">
+                            <i class="fa-solid fa-play"></i> Start JAM Session
+                        </button>
+                        <button class="btn btn-secondary w-100 text-cyan mt-2" id="btn-test-jam-voice" onclick="testJAMVoice()">
+                            <i class="fa-solid fa-volume-high"></i> Test Voice
+                        </button>
+                        <button class="btn btn-secondary w-100 text-rose" id="btn-cancel-jam" style="display: none;" onclick="cancelJAMChallenge()">
+                            <i class="fa-solid fa-circle-xmark"></i> Stop Session
+                        </button>
+                    </div>
+
+                    <div class="jam-rules-box">
+                        <h5><i class="fa-solid fa-circle-info text-cyan"></i> The 3 Gold Rules of JAM:</h5>
+                        <ul>
+                            <li><strong>No Hesitation:</strong> Avoid pauses longer than 2.5 seconds.</li>
+                            <li><strong>No Filler Words:</strong> Minimize "uh", "um", "like", "basically".</li>
+                            <li><strong>No Redundancy:</strong> Keep introducing fresh dimensions & examples.</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Right: Live Audio/Video Monitor & Feedback Feed -->
+                <div class="jam-monitor-panel glass-panel">
+                    <div class="monitor-top-stats">
+                        <div class="jam-stat-box">
+                            <span class="stat-lbl">Filler Words</span>
+                            <span class="stat-num text-amber" id="jam-filler-count">0</span>
+                        </div>
+                        <div class="jam-stat-box">
+                            <span class="stat-lbl">Words Spoken</span>
+                            <span class="stat-num text-cyan" id="jam-word-count">0</span>
+                        </div>
+                        <div class="jam-stat-box">
+                            <span class="stat-lbl">Fluency Score</span>
+                            <span class="stat-num text-emerald" id="jam-fluency-score">--</span>
+                        </div>
+                    </div>
+
+                    <div class="jam-transcript-container">
+                        <div class="panel-header">
+                            <h4><i class="fa-solid fa-microphone-lines text-purple"></i> Live Spoken Transcript</h4>
+                            <span class="badge" id="jam-mic-badge">Waiting to Start</span>
+                        </div>
+                        <div class="transcript-box-body" id="jam-transcript-box">
+                            Click "Start 60-Second Speech" to activate microphone and camera. Speak clearly without long pauses...
+                        </div>
+                    </div>
+
+                    <div class="jam-scorecard-box" id="jam-evaluation-box" style="display: none;">
+                        <h4><i class="fa-solid fa-award text-amber"></i> JAM 60-Second Evaluation Result:</h4>
+                        <div class="jam-result-metrics">
+                            <div class="res-item">Pacing: <strong id="jam-res-pace">Optimal (135 WPM)</strong></div>
+                            <div class="res-item">Hesitations: <strong id="jam-res-pauses">1 Minor</strong></div>
+                            <div class="res-item">Score: <strong class="text-emerald" id="jam-res-score">91/100</strong></div>
+                        </div>
+                        <p class="jam-res-comment" id="jam-res-comment">Excellent spontaneous delivery! You navigated the topic with strong transitions and maintained enthusiasm throughout the 60 seconds.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+
+        <!-- ==============================================
+             7. ATS RESUME DETECTOR & AI HUMANIZER
+             ============================================== -->
+        <section class="view-section" id="view-resume">
+            <div class="subview-header">
+                <div>
+                    <button class="back-link-btn" onclick="navigateTo('dashboard')"><i class="fa-solid fa-arrow-left"></i> Dashboard</button>
+                    <h2><i class="fa-solid fa-file-shield text-emerald"></i> ATS Resume Detector & AI Humanizer</h2>
+                    <p>Scan your resume for ATS compliance and AI detection. Automatically transform it into an ATS-free and AI-free resume with genuine human tone.</p>
+                </div>
+                <div class="subview-actions">
+                    <button class="btn btn-secondary" onclick="loadSampleResume()"><i class="fa-solid fa-file-import"></i> Load Sample Resume</button>
+                </div>
+            </div>
+
+            <div class="resume-studio-grid">
+                <!-- Left: Upload & Resume Text Input -->
+                <div class="resume-input-panel glass-panel">
+                    <h3><i class="fa-solid fa-cloud-arrow-up"></i> Upload or Paste Resume</h3>
+
+                    <!-- Drag & Drop Dropzone -->
+                    <div class="dropzone-box" id="resume-dropzone" onclick="document.getElementById('resume-file-input').click()">
+                        <i class="fa-solid fa-file-arrow-up text-indigo"></i>
+                        <h4>Click or Drag & Drop Resume File</h4>
+                        <p>Accepts PDF, DOCX, TXT (Auto-parses text & builds document)</p>
+                        <input type="file" id="resume-file-input" style="display: none;" accept=".pdf,.doc,.docx,.txt" onchange="handleResumeFile(this)">
+                    </div>
+
+                    <!-- Uploaded Document Status Indicator -->
+                    <div class="uploaded-doc-badge" id="uploaded-file-status" style="display: none;">
+                        <i class="fa-solid fa-file-circle-check text-emerald"></i>
+                        <div class="doc-meta-info">
+                            <strong id="uploaded-filename">resume_sample.pdf</strong>
+                            <span id="uploaded-filesize">Document loaded & ready</span>
+                        </div>
+                        <button type="button" class="btn-clear-doc" onclick="clearUploadedResumeFile()" title="Clear file"><i class="fa-solid fa-xmark"></i></button>
+                    </div>
+
+                    <div class="form-group mt-3">
+                        <label>Resume Content (Text / Markdown):</label>
+                        <textarea id="resume-text-input" class="form-textarea" rows="12" placeholder="Paste your resume content here or click 'Load Sample Resume' or upload a document..."></textarea>
+                    </div>
+
+                    <button class="btn btn-primary w-100 btn-glow" id="btn-scan-resume" onclick="scanResumeCompliance()">
+                        <i class="fa-solid fa-magnifying-glass-chart"></i>
+                        <span>Scan ATS & AI Detection Score</span>
+                    </button>
+                </div>
+
+                <!-- Right: Diagnostic Scores & Humanizer Optimization -->
+                <div class="resume-results-panel glass-panel">
+                    <div class="scores-dual-container">
+                        <!-- ATS Compliance Score Gauge -->
+                        <div class="score-card-gauge">
+                            <span class="gauge-title">ATS Pass Rate</span>
+                            <div class="gauge-circle-wrap">
+                                <svg class="gauge-svg" viewBox="0 0 100 100">
+                                    <circle class="gauge-bg" cx="50" cy="50" r="42"/>
+                                    <circle class="gauge-fill" id="ats-gauge-circle" cx="50" cy="50" r="42" stroke-dasharray="264" stroke-dashoffset="70"/>
+                                </svg>
+                                <div class="gauge-center-text">
+                                    <span class="gauge-val text-emerald" id="ats-score-val">74%</span>
+                                    <span class="gauge-sub" id="ats-status-txt">Needs Work</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- AI Detection Score Gauge -->
+                        <div class="score-card-gauge">
+                            <span class="gauge-title">AI Content Likelihood</span>
+                            <div class="gauge-circle-wrap">
+                                <svg class="gauge-svg" viewBox="0 0 100 100">
+                                    <circle class="gauge-bg" cx="50" cy="50" r="42"/>
+                                    <circle class="gauge-fill text-rose" id="ai-gauge-circle" cx="50" cy="50" r="42" stroke-dasharray="264" stroke-dashoffset="140"/>
+                                </svg>
+                                <div class="gauge-center-text">
+                                    <span class="gauge-val text-rose" id="ai-score-val">68%</span>
+                                    <span class="gauge-sub" id="ai-status-txt">AI Flagged</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Issues Detected List -->
+                    <div class="issues-box" id="resume-issues-box">
+                        <h4><i class="fa-solid fa-triangle-exclamation text-amber"></i> Detected Issues & Red Flags:</h4>
+                        <ul class="issues-list" id="resume-issues-list">
+                            <li><i class="fa-solid fa-xmark text-rose"></i> Detected artificial buzzwords: "delve into", "tapestry of innovation", "pivotal testament".</li>
+                            <li><i class="fa-solid fa-xmark text-rose"></i> Missing quantifiable impact metrics in 4 work experience bullets.</li>
+                            <li><i class="fa-solid fa-xmark text-amber"></i> Skills section lacks ATS standard categorization (Languages vs Frameworks vs Cloud).</li>
+                        </ul>
+                    </div>
+
+                    <!-- One-Click Transform & Humanize Button -->
+                    <div class="transform-action-strip">
+                        <button class="btn btn-primary w-100 btn-glow" id="btn-humanize-resume" onclick="humanizeAndOptimizeResume()">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i>
+                            <span>Make 100% ATS-Free & AI-Free (Humanized Document)</span>
+                        </button>
+                    </div>
+
+                    <!-- Optimized Result Document Paper & Download Options -->
+                    <div class="optimized-resume-box" id="optimized-resume-box" style="display: none;">
+                        <div class="optimized-header">
+                            <div class="opt-badge"><i class="fa-solid fa-shield-check text-emerald"></i> 99% ATS Pass • 0% AI Detected (Human Crafted Document)</div>
+                            <div class="opt-export-actions">
+                                <button class="btn btn-primary btn-sm" onclick="downloadResumeWordDoc()" title="Export as Microsoft Word document"><i class="fa-solid fa-file-word"></i> Word (.doc)</button>
+                                <button class="btn btn-secondary btn-sm" onclick="printResumePDF()" title="Print or save as high-res PDF"><i class="fa-solid fa-print"></i> Print / PDF</button>
+                                <button class="btn btn-secondary btn-sm" onclick="toggleRawResumeText()"><i class="fa-solid fa-code"></i> <span id="raw-toggle-label">Raw Text</span></button>
+                            </div>
+                        </div>
+
+                        <!-- Professional White Paper Formatted Document -->
+                        <div class="resume-document-container">
+                            <div class="resume-paper-sheet" id="resume-doc-paper">
+                                <!-- Dynamically generated high-fidelity ATS executive document -->
+                            </div>
+                        </div>
+
+                        <!-- Collapsible Raw Plain Text View -->
+                        <div id="raw-resume-text-wrapper" style="display: none;" class="mt-3">
+                            <textarea id="optimized-resume-text" class="form-textarea" rows="8" readonly></textarea>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+
+        <!-- ==============================================
+             8. INTELLIGENT JOB MATCHER & AUTO-FILL
+             ============================================== -->
+        <section class="view-section" id="view-jobs">
+            <div class="subview-header">
+                <div>
+                    <button class="back-link-btn" onclick="navigateTo('dashboard')"><i class="fa-solid fa-arrow-left"></i> Dashboard</button>
+                    <h2><i class="fa-solid fa-briefcase text-cyan"></i> Intelligent Job & Internship Matcher</h2>
+                    <p>Searches verified jobs and internship opportunities across LinkedIn, Naukri, and top portals. Auto-refreshes every 60 seconds with 1-click application auto-fill.</p>
+                </div>
+                <div class="subview-actions">
+                    <div class="auto-refresh-pill" id="auto-refresh-pill" title="Portal feeds automatically sync every 60 seconds">
+                        <span class="refresh-pulse-dot"></span>
+                        <span>Auto-sync in: <strong id="refresh-timer-countdown">60s</strong></span>
+                    </div>
+                    <button class="btn btn-secondary" onclick="refreshJobMatches()"><i class="fa-solid fa-rotate text-cyan"></i> Refresh Now</button>
+                </div>
+            </div>
+
+            <!-- Job & Internship Search & Dual Filter Bar -->
+            <div class="jobs-filter-bar glass-panel">
+                <div class="search-input-wrap">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                    <input type="text" id="job-search-input" placeholder="Search by role, company, skills, or location..." oninput="filterJobsList()" onkeyup="if(event.key==='Enter') filterJobsList()">
+                    <button type="button" class="btn-clear-search" id="btn-clear-search" onclick="clearJobSearch()" title="Clear Search" style="display: none;"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+
+                <!-- Opportunity Type Filter (Enclosed exclusively in Job Matcher) -->
+                <div class="opportunity-type-filters" id="opp-type-filters">
+                    <button class="type-pill active" id="type-pill-all" onclick="filterByOpportunityType('all', this)">
+                        <i class="fa-solid fa-layer-group"></i> All Opportunities (<span id="count-all-opps">12</span>)
+                    </button>
+                    <button class="type-pill" id="type-pill-jobs" onclick="filterByOpportunityType('job', this)">
+                        <i class="fa-solid fa-briefcase"></i> Full-Time Jobs (<span id="count-jobs-opps">6</span>)
+                    </button>
+                    <button class="type-pill" id="type-pill-internships" onclick="filterByOpportunityType('internship', this)">
+                        <i class="fa-solid fa-graduation-cap text-amber"></i> Internships (<span id="count-internships-opps">6</span>)
+                    </button>
+                </div>
+
+                <!-- Portal Filters -->
+                <div class="portal-filters">
+                    <button class="portal-pill active" onclick="filterByPortal('all', this)">All Portals</button>
+                    <button class="portal-pill" onclick="filterByPortal('LinkedIn', this)"><i class="fa-brands fa-linkedin text-cyan"></i> LinkedIn</button>
+                    <button class="portal-pill" onclick="filterByPortal('Naukri', this)"><i class="fa-solid fa-building text-amber"></i> Naukri</button>
+                    <button class="portal-pill" onclick="filterByPortal('Indeed', this)"><i class="fa-solid fa-briefcase text-indigo"></i> Indeed</button>
+                </div>
+            </div>
+
+            <!-- Matched Job Cards Grid -->
+            <div class="jobs-list-grid" id="jobs-cards-container">
+                <!-- Dynamically populated by JavaScript -->
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ==============================================
+         MODAL 1: ELEVENLABS & VOICE ACCENT CONFIG
+         ============================================== -->
+    <div class="app-modal-overlay" id="voice-settings-modal" style="display: none;">
+        <div class="app-modal-box glass-panel">
+            <div class="modal-header">
+                <h3><i class="fa-solid fa-sliders text-indigo"></i> ElevenLabs & Indian Voice Settings</h3>
+                <button class="modal-close-btn" onclick="closeVoiceSettingsModal()"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body">
+                <p class="modal-intro">PrepSmart AI provides voice synthesis with a warm, natural <strong>simple Indian accent</strong>. You can use the built-in browser engine or configure your ElevenLabs API Key.</p>
+
+                <div class="form-group">
+                    <label>Speech Engine Mode:</label>
+                    <select id="engine-mode-select" class="form-input" onchange="toggleEngineMode(this.value)">
+                        <option value="webspeech" selected>Built-in Indian Accent (Web Speech API en-IN) - Zero Setup</option>
+                        <option value="elevenlabs">ElevenLabs Neural Voice API (High Fidelity)</option>
+                    </select>
+                </div>
+
+                <div id="elevenlabs-config-group" style="display: none;">
+                    <div class="form-group">
+                        <label>ElevenLabs API Key:</label>
+                        <input type="password" id="elevenlabs-key-input" class="form-input" placeholder="sk_...">
+                        <span class="form-hint">Stored securely in your local browser session only.</span>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Select ElevenLabs Voice (Indian Accent Recommended):</label>
+                        <select id="elevenlabs-voice-select" class="form-input">
+                            <option value="pNInz6obpgDQGcFmaJgB">Aarav Sharma (Deep Technical Lead • Male Voice)</option>
+                            <option value="21m00Tcm4TlvDq8ikWAM">Priya Iyer (Warm Product & HR Lead • Female Voice)</option>
+                            <option value="AZnzlk1XvdvUeBnXmlld">Vikram Malhotra (Executive & Stress Interviewer • Male Voice)</option>
+                            <option value="VR6AewLTigWG4xSOukaG">Shri Rahul Varma (Senior Administrative Board • Male Voice)</option>
+                            <option value="EXAVITQu4vr4xnSDxMaL">Dr. Kavita Reddy (Master Fluency Coach • Female Voice)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div id="webspeech-config-group">
+                    <div class="form-group">
+                        <label>Preferred Indian English Voice (`en-IN`):</label>
+                        <select id="webspeech-voice-select" class="form-input">
+                            <!-- Populated with system voices -->
+                        </select>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group flex-1">
+                            <label>Speech Rate: <span id="rate-display">1.0x</span></label>
+                            <input type="range" id="voice-rate-slider" min="0.8" max="1.3" step="0.05" value="1.0" class="form-range" oninput="document.getElementById('rate-display').innerText=this.value+'x'">
+                        </div>
+                        <div class="form-group flex-1">
+                            <label>Speech Pitch: <span id="pitch-display">1.0</span></label>
+                            <input type="range" id="voice-pitch-slider" min="0.8" max="1.2" step="0.05" value="1.0" class="form-range" oninput="document.getElementById('pitch-display').innerText=this.value">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="test-voice-strip">
+                    <button class="btn btn-secondary" onclick="testVoiceSynthesis()">
+                        <i class="fa-solid fa-volume-high text-cyan"></i> Test Indian Accent Voice
+                    </button>
+                    <span id="test-voice-status" class="test-status"></span>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-primary" onclick="saveVoiceSettings()">Save Voice Preferences</button>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- ==============================================
+         MODAL 2: 1-CLICK JOB APPLICATION AUTO-FILL
+         ============================================== -->
+    <div class="app-modal-overlay" id="autofill-modal" style="display: none;">
+        <div class="app-modal-box glass-panel modal-lg">
+            <div class="modal-header">
+                <div>
+                    <span class="badge bg-cyan-subtle text-cyan"><i class="fa-solid fa-wand-magic-sparkles"></i> 1-Click Auto-Fill</span>
+                    <h3 id="autofill-job-title">Senior Full Stack Engineer - Google</h3>
+                </div>
+                <button class="modal-close-btn" onclick="closeAutoFillModal()"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+
+            <div class="modal-body">
+                <p class="modal-intro">PrepSmart AI extracted your resume information and pre-populated the application fields for <strong id="autofill-company-name">Google</strong> via <strong id="autofill-portal-name">LinkedIn</strong>.</p>
+
+                <div class="autofill-form-grid">
+                    <div class="form-group">
+                        <label><i class="fa-regular fa-user"></i> Candidate Full Name</label>
+                        <input type="text" id="af-name" class="form-input" value="Rohith Madhabathula">
+                    </div>
+                    <div class="form-group">
+                        <label><i class="fa-regular fa-envelope"></i> Email Address</label>
+                        <input type="email" id="af-email" class="form-input" value="rohithmadhabathula001@gmail.com">
+                    </div>
+                    <div class="form-group">
+                        <label><i class="fa-solid fa-phone"></i> Contact Phone</label>
+                        <input type="tel" id="af-phone" class="form-input" value="+91 98765 43210">
+                    </div>
+                    <div class="form-group">
+                        <label><i class="fa-solid fa-location-dot"></i> Current Location</label>
+                        <input type="text" id="af-location" class="form-input" value="Hyderabad, India">
+                    </div>
+                    <div class="form-group">
+                        <label><i class="fa-brands fa-linkedin"></i> LinkedIn Profile URL</label>
+                        <input type="url" id="af-linkedin" class="form-input" value="https://linkedin.com/in/rohith-madhabathula">
+                    </div>
+                    <div class="form-group">
+                        <label><i class="fa-brands fa-github"></i> GitHub / Portfolio URL</label>
+                        <input type="url" id="af-github" class="form-input" value="https://github.com/rohith-m">
+                    </div>
+                    <div class="form-group">
+                        <label><i class="fa-solid fa-graduation-cap"></i> Highest Education & College</label>
+                        <input type="text" id="af-education" class="form-input" value="B.Tech Computer Science & Engineering (GPA 8.9)">
+                    </div>
+                    <div class="form-group">
+                        <label><i class="fa-solid fa-briefcase"></i> Experience / Standing</label>
+                        <input type="text" id="af-exp" class="form-input" value="1 - 3 Years / Engineering Graduate">
+                    </div>
+                    <div class="form-group full-width-span">
+                        <label><i class="fa-solid fa-code"></i> Matching Relevant Skills</label>
+                        <input type="text" id="af-skills" class="form-input" value="Python, JavaScript, React, REST APIs, Microservices, Cloud Architecture">
+                    </div>
+                </div>
+
+                <div class="form-group mt-3">
+                    <div class="label-with-action">
+                        <label><i class="fa-solid fa-envelope-open-text"></i> Tailored Cover Letter (ATS & AI-Free Human Written):</label>
+                        <button class="btn-link" onclick="regenerateCoverLetter()"><i class="fa-solid fa-rotate"></i> Regenerate Letter</button>
+                    </div>
+                    <textarea id="af-coverletter" class="form-textarea" rows="6"></textarea>
+                </div>
+
+                <div class="autofill-confirmation-box">
+                    <i class="fa-solid fa-circle-check text-emerald"></i>
+                    <span>All application fields accurately populated and verified against candidate database. Zero mistakes guarantee.</span>
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeAutoFillModal()">Cancel</button>
+                <button class="btn btn-primary btn-glow" onclick="submitAutoFilledApplication()">
+                    <i class="fa-solid fa-paper-plane"></i> Submit Application & Save Record
+                </button>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- ==============================================
+         MODAL 3: PROFILE SETTINGS MODAL (LIKE OTHER APPS)
+         ============================================== -->
+    <div class="app-modal-overlay" id="profile-settings-modal" style="display: none;">
+        <div class="app-modal-box glass-panel modal-lg">
+            <div class="modal-header">
+                <div>
+                    <span class="badge bg-indigo-subtle text-indigo"><i class="fa-solid fa-gear"></i> Preferences</span>
+                    <h3>Profile & Account Settings</h3>
+                </div>
+                <button class="modal-close-btn" onclick="closeProfileSettingsModal()"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+
+            <div class="modal-body">
+                <!-- Profile Settings Tabs -->
+                <div class="settings-tabs-strip">
+                    <button class="settings-tab-btn active" id="stab-personal" onclick="switchSettingsTab('personal')">
+                        <i class="fa-solid fa-user"></i> Personal Details
+                    </button>
+                    <button class="settings-tab-btn" id="stab-career" onclick="switchSettingsTab('career')">
+                        <i class="fa-solid fa-graduation-cap"></i> Education & Skills
+                    </button>
+                    <button class="settings-tab-btn" id="stab-security" onclick="switchSettingsTab('security')">
+                        <i class="fa-solid fa-lock"></i> Password & Security
+                    </button>
+                </div>
+
+                <!-- Tab 1: Personal Details -->
+                <div class="settings-tab-pane" id="spane-personal">
+                    <div class="profile-banner-edit">
+                        <div class="settings-avatar-wrap">
+                            <div class="settings-avatar-preview" id="set-avatar-preview">R</div>
+                            <span class="avatar-edit-tag" title="Auto-derived from initial"><i class="fa-solid fa-camera"></i></span>
+                        </div>
+                        <div class="settings-user-meta-summary">
+                            <h4 id="set-header-name">Rohith Madhabathula</h4>
+                            <span id="set-header-email" class="text-muted">rohithmadhabathula001@gmail.com</span>
+                            <span class="badge bg-emerald-subtle text-emerald mt-1"><i class="fa-solid fa-circle-check"></i> Individual Workspace Active</span>
+                        </div>
+                    </div>
+
+                    <div class="form-grid-2col">
+                        <div class="form-group">
+                            <label><i class="fa-solid fa-user"></i> Full Name</label>
+                            <input type="text" id="set-name" class="form-input" placeholder="Your full name">
+                        </div>
+                        <div class="form-group">
+                            <label><i class="fa-solid fa-envelope"></i> Account Email (Primary Key)</label>
+                            <input type="email" id="set-email" class="form-input" readonly title="Account email identifier is locked to ensure data isolation">
+                            <span class="form-hint">Used for your isolated workspace storage.</span>
+                        </div>
+                        <div class="form-group">
+                            <label><i class="fa-solid fa-phone"></i> Phone Number</label>
+                            <input type="tel" id="set-phone" class="form-input" placeholder="+91 98765 43210">
+                        </div>
+                        <div class="form-group">
+                            <label><i class="fa-solid fa-location-dot"></i> City / Location</label>
+                            <input type="text" id="set-location" class="form-input" placeholder="Hyderabad, India">
+                        </div>
+                        <div class="form-group">
+                            <label><i class="fa-brands fa-linkedin"></i> LinkedIn URL</label>
+                            <input type="url" id="set-linkedin" class="form-input" placeholder="https://linkedin.com/in/username">
+                        </div>
+                        <div class="form-group">
+                            <label><i class="fa-brands fa-github"></i> GitHub URL / Portfolio</label>
+                            <input type="url" id="set-github" class="form-input" placeholder="https://github.com/username">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label><i class="fa-solid fa-align-left"></i> Professional Summary / Bio</label>
+                        <textarea id="set-summary" class="form-textarea" rows="3" placeholder="Brief summary of your background, achievements, and career focus..."></textarea>
+                    </div>
+                </div>
+
+                <!-- Tab 2: Career, Education & Skills -->
+                <div class="settings-tab-pane" id="spane-career" style="display: none;">
+                    <div class="form-grid-2col">
+                        <div class="form-group">
+                            <label><i class="fa-solid fa-briefcase"></i> Target Domain / Role</label>
+                            <input type="text" id="set-domain" class="form-input" placeholder="e.g. Lead Technical Architect, Product Manager">
+                        </div>
+                        <div class="form-group">
+                            <label><i class="fa-solid fa-bullseye"></i> Specialization Track</label>
+                            <input type="text" id="set-target-role" class="form-input" placeholder="e.g. Principal Cloud & Applied AI Architect">
+                        </div>
+                        <div class="form-group">
+                            <label><i class="fa-solid fa-building-columns"></i> University / College</label>
+                            <input type="text" id="set-institution" class="form-input" placeholder="e.g. JNTU / Osmania University / IIT">
+                        </div>
+                        <div class="form-group">
+                            <label><i class="fa-solid fa-graduation-cap"></i> Degree / Qualification</label>
+                            <input type="text" id="set-degree" class="form-input" placeholder="e.g. B.Tech Computer Science & Engineering">
+                        </div>
+                        <div class="form-group">
+                            <label><i class="fa-solid fa-calendar"></i> Graduation Year</label>
+                            <input type="text" id="set-year" class="form-input" placeholder="e.g. 2026">
+                        </div>
+                        <div class="form-group">
+                            <label><i class="fa-solid fa-chart-line"></i> Cumulative GPA / Percentage</label>
+                            <input type="text" id="set-gpa" class="form-input" placeholder="e.g. 8.9 / 10.0">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label><i class="fa-solid fa-laptop-code"></i> Technical Skills & Languages (Comma separated)</label>
+                        <textarea id="set-skills-languages" class="form-textarea" rows="2" placeholder="e.g. Python, JavaScript, TypeScript, C++, SQL, Go, HTML5, CSS3"></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label><i class="fa-solid fa-cubes"></i> Frameworks, Databases & Cloud Tools</label>
+                        <textarea id="set-skills-tools" class="form-textarea" rows="2" placeholder="e.g. React.js, Node.js, Flask, PostgreSQL, Docker, AWS, Redis"></textarea>
+                    </div>
+                </div>
+
+                <!-- Tab 3: Password & Security -->
+                <div class="settings-tab-pane" id="spane-security" style="display: none;">
+                    <div class="security-info-box">
+                        <i class="fa-solid fa-shield-halved text-cyan"></i>
+                        <div>
+                            <strong>Account Data Privacy</strong>
+                            <p>All your mock interview recordings, ATS optimized resumes, PPT decks, and job application history are stored locally in your individual encrypted browser account.</p>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label><i class="fa-solid fa-lock"></i> Current Password</label>
+                        <input type="password" id="set-current-pw" class="form-input" placeholder="Enter current password to verify identity">
+                    </div>
+                    <div class="form-grid-2col">
+                        <div class="form-group">
+                            <label><i class="fa-solid fa-key"></i> New Password</label>
+                            <input type="password" id="set-new-pw" class="form-input" placeholder="At least 6 characters">
+                        </div>
+                        <div class="form-group">
+                            <label><i class="fa-solid fa-check-double"></i> Confirm New Password</label>
+                            <input type="password" id="set-confirm-pw" class="form-input" placeholder="Re-enter new password">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeProfileSettingsModal()">Cancel</button>
+                <button class="btn btn-primary btn-glow" onclick="saveProfileSettings()">
+                    <i class="fa-solid fa-floppy-disk"></i> Save Profile Settings
+                </button>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- ==============================================
+         MODAL 3: FULLSCREEN PRESENTATION MODE
+         ============================================== -->
+    <div class="app-modal-overlay presentation-overlay" id="presentation-modal" style="display: none;">
+        <div class="presentation-container">
+            <div class="pres-header">
+                <div class="pres-title" id="pres-title">Design Thinking Presentation Deck</div>
+                <div class="pres-controls">
+                    <button class="btn btn-secondary btn-sm" onclick="togglePresentationAudio()" id="btn-pres-audio">
+                        <i class="fa-solid fa-volume-high text-emerald"></i> Voice Narration: ON
+                    </button>
+                    <button class="btn-icon-sm" onclick="exitPresentationMode()"><i class="fa-solid fa-compress"></i> Exit</button>
+                </div>
+            </div>
+
+            <div class="pres-slide-display" id="pres-slide-display">
+                <!-- Slide rendered here -->
+            </div>
+
+            <div class="pres-footer">
+                <button class="btn btn-secondary" onclick="changeSlide(-1)"><i class="fa-solid fa-chevron-left"></i> Previous</button>
+                <span class="pres-counter" id="pres-counter">Slide 1 of 8</span>
+                <button class="btn btn-secondary" onclick="changeSlide(1)">Next <i class="fa-solid fa-chevron-right"></i></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div class="toast-stack" id="toast-stack"></div>
+
+    <script src="app.js"></script>
+</body>
+</html>
