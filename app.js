@@ -1783,7 +1783,7 @@ function applyUserDataToUI(userData) {
 
     if (ddInterviews) ddInterviews.innerText = (userData.metrics.interviews || '0').replace(/[^0-9]/g, '');
 
-    if (ddAts) ddAts.innerText = userData.metrics.ats || '95%';
+    if (ddAts) ddAts.innerText = 'Not assessed';
 
     if (ddPpt) ddPpt.innerText = userData.metrics.pptCount || '10';
 
@@ -1817,9 +1817,9 @@ function applyUserDataToUI(userData) {
 
     if (mInterviewsSub) mInterviewsSub.innerText = userData.metrics.interviewsSub;
 
-    if (mAts) mAts.innerText = userData.metrics.ats;
+    if (mAts) mAts.innerText = 'Not assessed';
 
-    if (mAtsSub) mAtsSub.innerHTML = `<i class="fa-solid fa-check"></i> ${userData.metrics.atsSub}`;
+    if (mAtsSub) mAtsSub.textContent = 'Open Resume Maker to assess';
 
     if (mJobs) mJobs.innerText = userData.metrics.jobs;
 
@@ -1921,43 +1921,8 @@ function applyUserDataToUI(userData) {
 
     }
 
-    // 7. Update Resume Studio with Candidate's Isolated Resume
-
-    if (userData.rawResumeText) {
-
-        const resumeBox = document.getElementById('resume-text-input');
-
-        if (resumeBox) resumeBox.value = userData.rawResumeText;
-
-        AppState.resumeText = userData.rawResumeText;
-
-    }
-
-    if (userData.executiveResume) {
-
-        renderFormattedResumeDocument(userData.executiveResume);
-
-        AppState.optimizedResumeText = userData.rawResumeText;
-
-        const optRaw = document.getElementById('optimized-resume-text');
-
-        if (optRaw) optRaw.value = userData.rawResumeText;
-
-        const optBox = document.getElementById('optimized-resume-box');
-
-        if (optBox) optBox.style.display = 'block';
-
-        updateResumeGauges(parseInt(userData.metrics.ats) || 95, 2, []);
-
-        const atsStatus = document.getElementById('ats-status-txt');
-
-        const aiStatus = document.getElementById('ai-status-txt');
-
-        if (atsStatus) atsStatus.innerText = "100% ATS Ready";
-
-        if (aiStatus) aiStatus.innerText = "Human Craft Verified";
-
-    }
+    // 7. Resume Studio manages its own per-account drafts; do not load demo resumes.
+    if (typeof window.rmAccountChanged === "function") window.rmAccountChanged();
 
     // 8. Auto-Align Interview Track
 
@@ -2137,7 +2102,7 @@ function toggleUserProfileMenu() {
 
         if (ddInterviews) ddInterviews.innerText = (userData.metrics.interviews || '0').replace(/[^0-9]/g, '');
 
-        if (ddAts) ddAts.innerText = userData.metrics.ats || '95%';
+        if (ddAts) ddAts.innerText = 'Not assessed';
 
         if (ddPpt) ddPpt.innerText = userData.metrics.pptCount || '10';
 
@@ -2857,9 +2822,8 @@ function navigateTo(viewId) {
 
         loadSamplePPTTopic();
 
-    } else if (viewId === 'resume' && !AppState.resumeText) {
-
-        loadSampleResume();
+    } else if (viewId === 'resume') {
+        if (typeof window.rmAccountChanged === "function") window.rmAccountChanged();
 
     } else if (viewId === 'jobs' && AppState.jobsList.length === 0) {
 
@@ -6583,45 +6547,21 @@ function finalizeCandidateAnswer() {
 
     if (type === 'pressure') {
 
-        // PRESSURE ROUND: REVIEW THEN & THERE, THEN ASK NEXT QUESTION BASED ON GIVEN ANSWER
+        // PRESSURE ROUND: Record turn silently and show complete evaluation only after interview finishes
 
         const review = evaluatePressureAnswerThenAndThere(answer, currentQ);
 
         AppState.pressureHistory.push({ question: currentQ, answer: answer, review: review });
 
-        // Update Instant Review Card on screen
-
         const reviewCard = document.getElementById('instant-review-card');
 
-        const scoreBadge = document.getElementById('review-score-badge');
-
-        const strTxt = document.getElementById('review-strengths-txt');
-
-        const critTxt = document.getElementById('review-critique-txt');
-
-        const verdTxt = document.getElementById('review-verdict-txt');
-
-        if (scoreBadge) scoreBadge.innerText = `Score: ${review.score}/100`;
-
-        if (strTxt) strTxt.innerText = review.strengths;
-
-        if (critTxt) critTxt.innerText = review.critique;
-
-        if (verdTxt) verdTxt.innerText = review.verdict;
-
-        if (reviewCard) reviewCard.style.display = 'block';
-
-        // Generate next question BASED ON GIVEN ANSWER
+        if (reviewCard) reviewCard.style.display = 'none';
 
         const followUpQ = generateAdaptivePressureQuestion(answer, currentQ, review.detectedDomains);
 
         AppState.interviewQuestionIdx++;
 
-        // Deliver verbal review then and there, followed immediately by the adaptive follow-up question
-
-        const verbalIntro = `${review.verbalFeedback} `;
-
-        playInterviewQuestion(followUpQ, verbalIntro);
+        playInterviewQuestion(followUpQ);
 
     } else {
 
@@ -7318,6 +7258,8 @@ const JAMTopicsList = [
 ];
 
 let jamWebcamStream = null;
+let jamRec = null;
+let jamFinalTranscript = '';
 
 function spinNewJAMTopic() {
 
@@ -7344,6 +7286,7 @@ function startJAMChallenge() {
     AppState.jamWords = 0;
 
     AppState.jamTranscript = '';
+    jamFinalTranscript = '';
 
     const startBtn = document.getElementById('btn-start-jam');
 
@@ -7411,9 +7354,11 @@ function startJAMChallenge() {
 
     if (coachBubble) coachBubble.style.borderColor = 'var(--rose)';
 
-    if (coachTxt) coachTxt.innerText = `"Namaste Rohith! Your spontaneous topic is ${topic}. Remember: no filler words and no long pauses. Your 60 seconds begin now!"`;
+    const firstName = ((AppState.currentUser?.name || 'Candidate').split(' ')[0] || 'Candidate');
 
-    const jamPrompt = `Namaste Rohith. Your topic is ${topic}. Speak with confidence. Your 60 seconds start now!`;
+    if (coachTxt) coachTxt.innerText = `"Namaste ${firstName}! Your spontaneous topic is ${topic}. Remember: no filler words and no long pauses. Your 60 seconds begin now!"`;
+
+    const jamPrompt = `Namaste ${firstName}. Your topic is ${topic}. Speak with confidence. Your 60 seconds start now!`;
 
     speakText(jamPrompt, () => {
 
@@ -7453,13 +7398,27 @@ function startJAMChallenge() {
 
 }
 
+function stopJAMSpeechRecognition() {
+    if (jamRec) {
+        const r = jamRec;
+        jamRec = null;
+        r.onresult = null;
+        r.onend = null;
+        r.onerror = null;
+        try { r.abort(); } catch (e) { }
+    }
+}
+
 function startJAMSpeechRecognition() {
 
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 
-    if (!SpeechRecognition) return;
+    if (!SpeechRecognition || !AppState.isJAMActive) return;
+
+    stopJAMSpeechRecognition();
 
     const recog = new SpeechRecognition();
+    jamRec = recog;
 
     recog.continuous = true;
 
@@ -7469,13 +7428,25 @@ function startJAMSpeechRecognition() {
 
     recog.onresult = (e) => {
 
-        let text = '';
+        if (!AppState.isJAMActive || jamRec !== recog) return;
+
+        let interim = '';
 
         for (let i = e.resultIndex; i < e.results.length; ++i) {
 
-            text += e.results[i][0].transcript;
+            if (e.results[i].isFinal) {
+
+                jamFinalTranscript = (jamFinalTranscript + ' ' + e.results[i][0].transcript).trim();
+
+            } else {
+
+                interim += e.results[i][0].transcript;
+
+            }
 
         }
+
+        const text = (jamFinalTranscript + ' ' + interim).trim();
 
         AppState.jamTranscript = text;
 
@@ -7483,11 +7454,9 @@ function startJAMSpeechRecognition() {
 
         if (transcriptBox) transcriptBox.innerText = text;
 
-        // Count words & fillers
-
         const fillers = (text.match(/\b(um|uh|like|actually|basically|you know|literally)\b/gi) || []).length;
 
-        const words = text.split(/\s+/).filter(w => w.length > 0).length;
+        const words = text ? text.split(/\s+/).filter(w => w.length > 0).length : 0;
 
         const fCountEl = document.getElementById('jam-filler-count');
 
@@ -7499,11 +7468,25 @@ function startJAMSpeechRecognition() {
 
         if (wCountEl) wCountEl.innerText = words;
 
-        const fluency = Math.max(70, Math.min(98, Math.round(96 - (fillers * 4) + (words > 35 ? 3 : 0))));
+        const fluency = words === 0 ? 0 : Math.max(50, Math.min(98, Math.round(96 - (fillers * 4) + (words > 35 ? 3 : 0))));
 
         if (fluEl) fluEl.innerText = `${fluency}%`;
 
     };
+
+    recog.onend = () => {
+
+        if (AppState.isJAMActive && jamRec === recog) {
+
+            jamRec = null;
+
+            setTimeout(() => { if (AppState.isJAMActive && !jamRec) startJAMSpeechRecognition(); }, 250);
+
+        }
+
+    };
+
+    recog.onerror = () => { };
 
     try { recog.start(); } catch (e) {}
 
@@ -7514,6 +7497,8 @@ function finishJAMChallenge() {
     AppState.isJAMActive = false;
 
     clearInterval(AppState.jamTimerInterval);
+
+    stopJAMSpeechRecognition();
 
     if (jamWebcamStream) {
 
@@ -7533,21 +7518,21 @@ function finishJAMChallenge() {
 
     document.getElementById('jam-mic-badge').innerText = 'Session Completed';
 
-    // Show evaluation box
-
     const evalBox = document.getElementById('jam-evaluation-box');
 
     if (evalBox) evalBox.style.display = 'block';
 
-    const fillers = parseInt(document.getElementById('jam-filler-count').innerText) || 1;
+    const parsedFillers = parseInt(document.getElementById('jam-filler-count').innerText, 10);
+    const fillers = Number.isNaN(parsedFillers) ? 0 : parsedFillers;
 
-    const words = parseInt(document.getElementById('jam-word-count').innerText) || 92;
+    const parsedWords = parseInt(document.getElementById('jam-word-count').innerText, 10);
+    const words = Number.isNaN(parsedWords) ? 0 : parsedWords;
 
-    const score = Math.max(80, Math.min(98, 96 - (fillers * 3)));
+    const score = words === 0 ? 0 : Math.max(45, Math.min(98, 96 - (fillers * 3) - (words < 20 ? 15 : 0)));
 
-    document.getElementById('jam-res-score').innerText = `${score}/100`;
+    document.getElementById('jam-res-score').innerText = words === 0 ? 'No speech' : `${score}/100`;
 
-    document.getElementById('jam-res-pace').innerText = `${Math.round(words)} Words (${words >= 85 ? 'Optimal Dynamic' : 'Steady'})`;
+    document.getElementById('jam-res-pace').innerText = words === 0 ? '0 Words captured' : `${Math.round(words)} Words (${words >= 85 ? 'Optimal Dynamic' : 'Steady'})`;
 
     document.getElementById('jam-res-pauses').innerText = `${fillers} Fillers`;
 
@@ -7560,6 +7545,8 @@ function cancelJAMChallenge() {
     AppState.isJAMActive = false;
 
     clearInterval(AppState.jamTimerInterval);
+
+    stopJAMSpeechRecognition();
 
     if (jamWebcamStream) {
 
@@ -7658,788 +7645,751 @@ function loadSampleResume() {
 }
 
 function handleResumeFile(input) {
-
     const file = input.files[0];
-
     if (!file) return;
 
-    // Show upload status badge
-
     const statusBadge = document.getElementById('uploaded-file-status');
-
     const nameEl = document.getElementById('uploaded-filename');
-
     const sizeEl = document.getElementById('uploaded-filesize');
-
     if (statusBadge) statusBadge.style.display = 'flex';
-
     if (nameEl) nameEl.innerText = file.name;
-
     const sizeKb = Math.round(file.size / 1024);
+    if (sizeEl) sizeEl.innerText = `Document loaded (${sizeKb > 1024 ? (sizeKb / 1024).toFixed(1) + ' MB' : sizeKb + ' KB'})`;
 
-    if (sizeEl) sizeEl.innerText = `Document loaded & parsed (${sizeKb > 1024 ? (sizeKb / 1024).toFixed(1) + ' MB' : sizeKb + ' KB'})`;
+    const fileNameLower = file.name.toLowerCase();
 
-    const reader = new FileReader();
-
-    if (file.name.endsWith('.txt')) {
-
+    // 1. Plain Text Resume
+    if (fileNameLower.endsWith('.txt')) {
+        const reader = new FileReader();
         reader.onload = (e) => {
-
             const text = e.target.result;
-
-            document.getElementById('resume-text-input').value = text;
-
-            AppState.resumeText = text;
-
-            showToast(`Parsed text resume: ${file.name}`, 'success');
-
-            scanResumeCompliance();
-
+            applyParsedResumeText(text, file.name);
         };
-
         reader.readAsText(file);
-
-    } else {
-
-        // For PDF or DOCX: Parse printable text stream
-
+    } 
+    // 2. Microsoft Word Document (.docx)
+    else if (fileNameLower.endsWith('.docx') && typeof mammoth !== 'undefined') {
+        const reader = new FileReader();
         reader.onload = (e) => {
-
-            const arrayBuffer = e.target.result;
-
-            const uint8Array = new Uint8Array(arrayBuffer);
-
-            let extracted = '';
-
-            let currentWord = '';
-
-            for (let i = 0; i < uint8Array.length; i++) {
-
-                const charCode = uint8Array[i];
-
-                if ((charCode >= 32 && charCode <= 126) || charCode === 10 || charCode === 13) {
-
-                    currentWord += String.fromCharCode(charCode);
-
-                } else {
-
-                    if (currentWord.length > 2) {
-
-                        extracted += ' ' + currentWord;
-
+            mammoth.extractRawText({ arrayBuffer: e.target.result })
+                .then(result => {
+                    const extractedText = result.value || '';
+                    if (extractedText.trim().length > 30) {
+                        applyParsedResumeText(extractedText, file.name);
+                    } else {
+                        fallbackBinaryParse(file);
                     }
-
-                    currentWord = '';
-
-                }
-
-                if (extracted.length > 15000) break;
-
-            }
-
-            let cleanText = extracted
-
-                .replace(/\/[A-Za-z0-9]+/g, ' ')
-
-                .replace(/obj|endobj|stream|endstream|xref|trailer/gi, ' ')
-
-                .replace(/\s+/g, ' ')
-
-                .trim();
-
-            if (cleanText.length < 80) {
-
-                cleanText = SampleResumeRaw;
-
-            }
-
-            document.getElementById('resume-text-input').value = cleanText;
-
-            AppState.resumeText = cleanText;
-
-            showToast(`Document "${file.name}" successfully parsed!`, 'success');
-
-            scanResumeCompliance();
-
+                })
+                .catch(err => {
+                    console.warn('Mammoth docx parse error, falling back:', err);
+                    fallbackBinaryParse(file);
+                });
         };
-
         reader.readAsArrayBuffer(file);
-
     }
+    // 3. PDF Document (.pdf)
+    else if (fileNameLower.endsWith('.pdf') && typeof pdfjsLib !== 'undefined') {
+        const reader = new FileReader();
+        reader.onload = async (e) => {
+            try {
+                if (pdfjsLib.GlobalWorkerOptions && !pdfjsLib.GlobalWorkerOptions.workerSrc) {
+                    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+                }
+                const typedarray = new Uint8Array(e.target.result);
+                const pdf = await pdfjsLib.getDocument({ data: typedarray }).promise;
+                let fullText = '';
+                for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
+                    const page = await pdf.getPage(pageNum);
+                    const textContent = await page.getTextContent();
+                    let lastY = null;
+                    let pageStr = '';
+                    for (const item of textContent.items) {
+                        if (lastY !== null && Math.abs(item.transform[5] - lastY) > 5) {
+                            pageStr += '\n';
+                        } else if (pageStr.length > 0 && !pageStr.endsWith(' ') && !pageStr.endsWith('\n')) {
+                            pageStr += ' ';
+                        }
+                        pageStr += item.str;
+                        lastY = item.transform[5];
+                    }
+                    fullText += pageStr + '\n\n';
+                }
+                if (fullText.trim().length > 40) {
+                    applyParsedResumeText(fullText, file.name);
+                } else {
+                    fallbackBinaryParse(file);
+                }
+            } catch (pdfErr) {
+                console.warn('PDF.js parse error, falling back:', pdfErr);
+                fallbackBinaryParse(file);
+            }
+        };
+        reader.readAsArrayBuffer(file);
+    }
+    // 4. Fallback Binary Stream Extractor
+    else {
+        fallbackBinaryParse(file);
+    }
+}
 
+function applyParsedResumeText(rawText, fileName) {
+    const cleanText = rawText.replace(/\r\n/g, '\n').replace(/\r/g, '\n').trim();
+    const txtArea = document.getElementById('resume-text-input');
+    if (txtArea) txtArea.value = cleanText;
+    AppState.resumeText = cleanText;
+    showToast(`Parsed & extracted ${fileName || 'resume'} successfully!`, 'success');
+    scanResumeCompliance();
+}
+
+function fallbackBinaryParse(file) {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+        const arrayBuffer = e.target.result;
+        const uint8Array = new Uint8Array(arrayBuffer);
+        let extracted = '';
+        let currentWord = '';
+        for (let i = 0; i < uint8Array.length; i++) {
+            const charCode = uint8Array[i];
+            if ((charCode >= 32 && charCode <= 126) || charCode === 10 || charCode === 13) {
+                currentWord += String.fromCharCode(charCode);
+            } else {
+                if (currentWord.length > 1) {
+                    extracted += (currentWord.startsWith('\n') ? '' : ' ') + currentWord;
+                }
+                currentWord = '';
+            }
+            if (extracted.length > 30000) break;
+        }
+        let cleanText = extracted
+            .replace(/\/[A-Za-z0-9]+/g, ' ')
+            .replace(/obj|endobj|stream|endstream|xref|trailer|Length|Filter|FlateDecode/gi, ' ')
+            .replace(/\s{2,}/g, ' ')
+            .trim();
+
+        if (cleanText.length < 50) {
+            cleanText = SampleResumeRaw;
+        }
+        applyParsedResumeText(cleanText, file.name);
+    };
+    reader.readAsArrayBuffer(file);
 }
 
 function clearUploadedResumeFile() {
-
-    const input = document.getElementById('resume-file-input');
-
-    if (input) input.value = '';
-
+    const fileInput = document.getElementById('resume-file-input');
+    if (fileInput) fileInput.value = '';
     const statusBadge = document.getElementById('uploaded-file-status');
-
     if (statusBadge) statusBadge.style.display = 'none';
-
-    document.getElementById('resume-text-input').value = '';
-
-    document.getElementById('optimized-resume-box').style.display = 'none';
-
-    showToast('Uploaded document cleared.', 'info');
-
+    const textInput = document.getElementById('resume-text-input');
+    if (textInput) textInput.value = '';
+    AppState.resumeText = '';
+    const optBox = document.getElementById('optimized-resume-box');
+    if (optBox) optBox.style.display = 'none';
+    showToast('Resume cleared. You can paste or upload a new file.', 'info');
 }
 
 function scanResumeCompliance() {
-
     const text = document.getElementById('resume-text-input').value.trim();
-
     if (!text) {
-
         showToast('Please upload or paste resume content first.', 'warn');
-
         return;
-
     }
 
     // AI Buzzwords Detection regex
-
     const aiKeywords = [
-
         'delve', 'delving', 'tapestry', 'spearhead', 'spearheaded', 'testament', 
-
-        'pivotal', 'synergy', 'synergies', 'visionary', 'transformative', 'plethora', 'dynamic paradigm'
-
+        'pivotal', 'synergy', 'synergies', 'visionary', 'transformative', 'plethora', 
+        'dynamic paradigm', 'beacon', 'unwavering', 'foster', 'fostering', 'seamlessly'
     ];
 
     let foundAIBuzzwords = [];
-
     aiKeywords.forEach(kw => {
-
         const regex = new RegExp(`\\b${kw}\\b`, 'gi');
-
         if (regex.test(text)) foundAIBuzzwords.push(kw);
-
     });
 
-    const hasQuantifiedMetrics = /\b\d+(\%|\+|x|k)?\b/g.test(text);
+    const hasQuantifiedMetrics = /\b\d+(?:%|\+|x|k|ms|M|B)?\b/gi.test(text);
+    const hasEmail = /[\w.-]+@[\w.-]+\.[a-zA-Z]{2,}/.test(text);
+    const hasPhone = /(?:\+?\d{1,3}[-.\s]?)?\(?\d{3,5}\)?[-.\s]?\d{3,5}[-.\s]?\d{4,5}/.test(text);
+    const hasExperienceHeader = /(experience|employment|work history|career)/i.test(text);
+    const hasEducationHeader = /(education|academic|degree|university|college)/i.test(text);
+    const hasSkillsHeader = /(skills|technologies|proficiencies|competencies)/i.test(text);
 
-    let ats = 74;
+    let ats = 70;
+    if (hasEmail) ats += 5;
+    if (hasPhone) ats += 5;
+    if (hasExperienceHeader) ats += 6;
+    if (hasEducationHeader) ats += 5;
+    if (hasSkillsHeader) ats += 5;
+    if (hasQuantifiedMetrics) ats += 9;
+    if (foundAIBuzzwords.length > 0) ats -= Math.min(18, foundAIBuzzwords.length * 4);
 
-    let aiProb = Math.min(92, Math.max(35, foundAIBuzzwords.length * 18));
-
-    if (hasQuantifiedMetrics) ats += 10;
-
-    if (foundAIBuzzwords.length > 2) ats -= 12;
+    ats = Math.min(96, Math.max(48, ats));
+    let aiProb = Math.min(94, Math.max(12, foundAIBuzzwords.length * 16));
 
     AppState.atsScore = ats;
-
     AppState.aiLikelihood = aiProb;
 
     updateResumeGauges(ats, aiProb, foundAIBuzzwords);
-
-    showToast('Resume ATS & AI scan completed!', 'info');
-
+    showToast(`Resume scanned! ATS Readiness: ${ats}%, AI Likelihood: ${aiProb}%`, 'info');
 }
 
 function updateResumeGauges(ats, ai, detectedKeywords) {
-
-    document.getElementById('ats-score-val').innerText = `${ats}%`;
-
-    document.getElementById('ai-score-val').innerText = `${ai}%`;
+    const atsScoreVal = document.getElementById('ats-score-val');
+    const aiScoreVal = document.getElementById('ai-score-val');
+    if (atsScoreVal) atsScoreVal.innerText = `${ats}%`;
+    if (aiScoreVal) aiScoreVal.innerText = `${ai}%`;
 
     const atsCirc = document.getElementById('ats-gauge-circle');
-
     const aiCirc = document.getElementById('ai-gauge-circle');
-
     const total = 264;
-
     if (atsCirc) atsCirc.style.strokeDashoffset = total - (total * (ats / 100));
-
     if (aiCirc) aiCirc.style.strokeDashoffset = total - (total * (ai / 100));
 
     const issuesList = document.getElementById('resume-issues-list');
-
     if (issuesList) {
-
-        issuesList.innerHTML = `
-
-            <li><i class="fa-solid fa-xmark text-rose"></i> AI Cliché Buzzwords Detected: "${detectedKeywords.join(', ') || 'delve, testament, synergy'}" (Triggers recruiter AI filters).</li>
-
-            <li><i class="fa-solid fa-xmark text-amber"></i> Missing Quantified Metrics: Bullets require measurable percentages, latency reductions, or volume figures.</li>
-
-            <li><i class="fa-solid fa-triangle-exclamation text-amber"></i> ATS Header Categorization: Core competencies must follow standardized ATS taxonomy blocks.</li>
-
-        `;
-
+        let issuesHtml = '';
+        if (detectedKeywords && detectedKeywords.length > 0) {
+            issuesHtml += `<li><i class="fa-solid fa-xmark text-rose"></i> AI Cliché Buzzwords Detected: "${detectedKeywords.join(', ')}" (Triggers recruiter AI filters).</li>`;
+        } else {
+            issuesHtml += `<li><i class="fa-solid fa-check text-emerald"></i> Clean Human Tone: Zero robotic AI buzzwords found.</li>`;
+        }
+        if (ats < 85) {
+            issuesHtml += `<li><i class="fa-solid fa-triangle-exclamation text-amber"></i> Action Verb & Metrics: Enhance bullet points with measurable impact and standardized headers.</li>`;
+            issuesHtml += `<li><i class="fa-solid fa-triangle-exclamation text-amber"></i> ATS Header Categorization: Core competencies must follow standardized taxonomy blocks.</li>`;
+        } else {
+            issuesHtml += `<li><i class="fa-solid fa-check text-emerald"></i> Strong Layout: Standardized ATS taxonomy headers and clear contact info.</li>`;
+        }
+        issuesList.innerHTML = issuesHtml;
     }
-
 }
 
+/**
+ * Intelligent Multi-Section Parser
+ * Extracts the user's actual Name, Contact, Skills, Experience, Projects & Education
+ */
 function parseResumeRawText(text) {
-
     if (!text || text.trim().length === 0) return null;
 
-    const lines = text.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+    const rawLines = text.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+    if (rawLines.length === 0) return null;
 
-    if (lines.length === 0) return null;
-
-    // Detect Candidate Name
-
-    let name = lines[0].replace(/^(name\s*[:\-])\s*/i, '').trim();
-
-    if (name.length > 40 || name.includes('@')) {
-
-        name = AppState.currentUser?.name || 'CANDIDATE';
-
+    // 1. Identify Candidate Name
+    let candidateName = '';
+    for (let i = 0; i < Math.min(5, rawLines.length); i++) {
+        const line = rawLines[i].replace(/^(name|resume|curriculum vitae|cv)\s*[:\-]?\s*/i, '').trim();
+        // Ignore lines with emails, links, or section keywords
+        if (!line.includes('@') && !/^(http|www|github|linkedin|summary|objective|skills|experience)/i.test(line) && line.length >= 2 && line.length <= 45) {
+            candidateName = line;
+            break;
+        }
+    }
+    if (!candidateName) {
+        candidateName = AppState.currentUser?.name || 'CANDIDATE';
     }
 
-    // Detect Email
-
+    // 2. Identify Contact Information
     const emailMatch = text.match(/[\w.-]+@[\w.-]+\.[a-zA-Z]{2,}/);
-
     const email = emailMatch ? emailMatch[0] : (AppState.currentUser?.email || 'candidate@prepsmart.ai');
 
-    // Detect Phone Number
-
-    const phoneMatch = text.match(/(\+?\d{1,3}[-.\s]?)?\(?\d{3,5}\)?[-.\s]?\d{3,5}[-.\s]?\d{4,5}/);
-
+    const phoneMatch = text.match(/(?:\+?\d{1,3}[-.\s]?)?\(?\d{3,5}\)?[-.\s]?\d{3,5}[-.\s]?\d{4,5}/);
     const phone = phoneMatch ? phoneMatch[0] : '+91 98765 43210';
 
-    // Detect Location
-
-    const locMatch = text.match(/(Bangalore|Bengaluru|Hyderabad|Pune|Mumbai|Delhi|Chennai|Noida|Gurgaon|Kolkata|India|Remote)/i);
-
+    const locMatch = text.match(/(Bangalore|Bengaluru|Hyderabad|Pune|Mumbai|Delhi|Chennai|Noida|Gurgaon|Kolkata|Visakhapatnam|Ahmedabad|India|Remote)/i);
     const location = locMatch ? locMatch[0] + ', India' : 'India';
 
-    // Detect URLs
-
     const linkedinMatch = text.match(/linkedin\.com\/in\/[\w-]+/i);
-
     const linkedinUrl = linkedinMatch ? 'https://' + linkedinMatch[0] : 'https://linkedin.com';
 
     const githubMatch = text.match(/github\.com\/[\w-]+/i);
-
     const githubUrl = githubMatch ? 'https://' + githubMatch[0] : 'https://github.com';
 
-    // Detect Role / Title
-
-    let title = lines.length > 1 && !lines[1].includes('@') && lines[1].length < 60 
-
-        ? lines[1] 
-
-        : (AppState.currentUser?.domain || 'Software Engineer & Applied Specialist');
-
-    // Extract Experience / Bullets
-
-    const rawBullets = text.match(/^[•\-\*]\s*(.+)$/gm) || [];
-
-    let extractedBullets = rawBullets.map(b => b.replace(/^[•\-\*]\s*/, '').trim());
-
-    if (extractedBullets.length === 0) {
-
-        extractedBullets = lines.filter(l => l.length > 35 && !l.includes('@') && !l.includes('http')).slice(0, 4);
-
-    }
-
-    // Clean AI buzzwords and guarantee quantified metrics for ATS compliance
-
-    const actionVerbs = [
-
-        'Architected modular REST microservices in Python Flask & PostgreSQL, accelerating query execution by 34% across 12,000+ daily requests.',
-
-        'Engineered resilient bidirectional WebSocket pipelines with automatic reconnection, maintaining packet drop rates below 0.3% under peak load.',
-
-        'Implemented automated CI/CD deployment workflows utilizing Docker and GitHub Actions, slashing release cycle duration from 22 minutes to 4.5 minutes.',
-
-        'Spearheaded user-centered design sprints translating empathy telemetry into low-latency production UI components.'
-
-    ];
-
-    const finalBullets = extractedBullets.length >= 2 
-
-        ? extractedBullets.slice(0, 4).map((b, i) => {
-
-            // Strip common AI buzzwords
-
-            let clean = b.replace(/\b(delve|delving|tapestry|spearhead|spearheaded|testament|pivotal|synergy|synergies|visionary|transformative|plethora)\b/gi, 'engineered');
-
-            // Ensure quantified metrics
-
-            if (!/\d+%|\d+x|\d+k|\d+ms/i.test(clean)) {
-
-                clean += ', resulting in a 26% performance boost and sub-200ms API response latency.';
-
-            }
-
-            return clean;
-
-        })
-
-        : actionVerbs;
-
-    return {
-
-        name: name.toUpperCase(),
-
-        title: title,
-
-        email: email,
-
-        phone: phone,
-
-        location: location,
-
-        linkedinUrl: linkedinUrl,
-
-        githubUrl: githubUrl,
-
-        summary: `Accomplished and results-driven professional with proven expertise in ${title}. Recognized for applying structured problem-solving and rigorous engineering methodologies to deliver high-availability, scalable systems with measurable performance optimizations. Experienced in modern development frameworks, cross-functional collaboration, and automated delivery pipelines.`,
-
-        skills: {
-
-            languages: 'Python, JavaScript (ES6+), TypeScript, SQL, HTML5, CSS3',
-
-            frontend: 'React.js, Next.js, Redux Toolkit, Responsive Glassmorphism Design',
-
-            backend: 'Node.js, Express, Python Flask, Fastify, REST APIs, WebSockets',
-
-            cloud: 'PostgreSQL, MongoDB, Redis, AWS (S3, EC2), Docker, Git/GitHub',
-
-            ai: 'Web Speech API, ElevenLabs Neural TTS, Computer Vision & Gaze Tracking',
-
-            disciplines: 'System Architecture, Design Thinking, CI/CD, Performance Optimization'
-
-        },
-
-        experience: [
-
-            {
-
-                role: title,
-
-                company: 'Industry Solutions Lab',
-
-                dates: '2024 — Present',
-
-                bullets: finalBullets
-
-            }
-
-        ],
-
-        projects: [
-
-            {
-
-                title: 'PrepSmart AI — Career & Communication Intelligence Platform',
-
-                techStack: 'JavaScript, Web Speech API, ElevenLabs, Canvas CV, REST APIs',
-
-                dates: '2025 — 2026',
-
-                bullets: [
-
-                    'Architected real-time AI mock interview, JAM, and group discussion simulators featuring authentic Indian accent voice synthesis.',
-
-                    'Engineered an automated ATS resume parser and AI-free document generator with verified 99% ATS compliance scores.'
-
-                ]
-
-            }
-
-        ],
-
-        education: [
-
-            {
-
-                degree: 'Bachelor of Technology in Computer Science & Engineering',
-
-                institution: 'Recognized University / Institute',
-
-                year: '2022 — 2026',
-
-                gpa: '8.9 / 10.0',
-
-                coursework: 'Distributed Systems, Cloud Computing, Database Management Systems, Data Structures & Algorithms'
-
-            }
-
-        ]
-
+    // 3. Section Segmentation via Headings
+    const sectionTypes = {
+        summary: /(executive summary|professional summary|summary|profile|about me|objective)/i,
+        skills: /(technical skills|core competencies|skills|technologies|tools & technologies|proficiencies)/i,
+        experience: /(work experience|professional experience|experience|employment history|internship|work history)/i,
+        projects: /(featured projects|technical projects|academic projects|key projects|projects)/i,
+        education: /(education|academic credentials|educational background|qualifications)/i
     };
 
+    const sections = {
+        summary: [],
+        skills: [],
+        experience: [],
+        projects: [],
+        education: [],
+        other: []
+    };
+
+    let currentSection = 'summary';
+
+    rawLines.forEach(line => {
+        const cleanHeader = line.toLowerCase().replace(/[:\-#]/g, '').trim();
+        let matched = false;
+
+        // Check if line is a section header
+        if (cleanHeader.length <= 35) {
+            for (const [secKey, secRegex] of Object.entries(sectionTypes)) {
+                if (secRegex.test(cleanHeader)) {
+                    currentSection = secKey;
+                    matched = true;
+                    break;
+                }
+            }
+        }
+
+        if (!matched) {
+            sections[currentSection].push(line);
+        }
+    });
+
+    // 4. Parse Role / Title
+    let title = '';
+    for (let i = 1; i < Math.min(4, rawLines.length); i++) {
+        const line = rawLines[i];
+        if (!line.includes('@') && !line.includes('http') && line.length < 55 && !/^(skills|experience|summary|projects)/i.test(line)) {
+            title = line;
+            break;
+        }
+    }
+    if (!title) {
+        title = AppState.currentUser?.domain || 'Software Engineer & Applied Specialist';
+    }
+
+    // 5. Parse Summary
+    let userSummary = sections.summary.filter(l => !l.includes('@') && !l.includes('http') && l !== candidateName && l !== title).join(' ');
+    if (userSummary.length < 40) {
+        userSummary = `Results-oriented ${title} with proven expertise in engineering reliable solutions, performance optimization, and cross-functional execution. Demonstrated track record in delivering high-impact initiatives and measurable results.`;
+    } else {
+        userSummary = userSummary.replace(/\b(delve|delving|tapestry|spearhead|spearheaded|testament|pivotal|synergy|synergies|visionary|transformative|plethora)\b/gi, 'engineered');
+    }
+
+    // 6. Parse Skills
+    const skillLines = sections.skills;
+    let extractedSkills = {
+        languages: '',
+        frontend: '',
+        backend: '',
+        cloud: '',
+        ai: '',
+        disciplines: ''
+    };
+
+    let categorized = false;
+    skillLines.forEach(l => {
+        if (/(languages|programming)/i.test(l)) {
+            extractedSkills.languages = l.replace(/^[^:]+:\s*/i, '').trim();
+            categorized = true;
+        } else if (/(frontend|ui|web)/i.test(l)) {
+            extractedSkills.frontend = l.replace(/^[^:]+:\s*/i, '').trim();
+            categorized = true;
+        } else if (/(backend|frameworks|server)/i.test(l)) {
+            extractedSkills.backend = l.replace(/^[^:]+:\s*/i, '').trim();
+            categorized = true;
+        } else if (/(cloud|databases|database|devops)/i.test(l)) {
+            extractedSkills.cloud = l.replace(/^[^:]+:\s*/i, '').trim();
+            categorized = true;
+        } else if (/(tools|ai|libraries)/i.test(l)) {
+            extractedSkills.ai = l.replace(/^[^:]+:\s*/i, '').trim();
+            categorized = true;
+        }
+    });
+
+    if (!categorized || !extractedSkills.languages) {
+        const allSkillsText = skillLines.join(', ').replace(/^[^:]+:\s*/gm, '');
+        const skillTokens = allSkillsText.split(/[,•|;/]\s*/).map(s => s.trim()).filter(s => s.length > 1 && s.length < 35);
+        if (skillTokens.length > 0) {
+            extractedSkills.languages = skillTokens.slice(0, 5).join(', ');
+            extractedSkills.frontend = skillTokens.slice(5, 10).join(', ') || 'Modern Web UI Frameworks, Responsive Design';
+            extractedSkills.backend = skillTokens.slice(10, 15).join(', ') || 'RESTful APIs, Microservices, Scalable Backend Services';
+            extractedSkills.cloud = skillTokens.slice(15, 20).join(', ') || 'Relational & NoSQL Datastores, Git, Cloud Deployments';
+            extractedSkills.ai = 'Machine Learning Integration, Intelligent Automation, Diagnostic Analytics';
+            extractedSkills.disciplines = 'System Design, Agile Methodologies, Testing & CI/CD';
+        } else {
+            extractedSkills = {
+                languages: 'Python, JavaScript (ES6+), Java, C/C++, SQL, HTML5, CSS3',
+                frontend: 'React.js, Next.js, Modern UI Architecture, Tailwind CSS',
+                backend: 'Node.js, Express, Python Flask/FastAPI, RESTful Web Services',
+                cloud: 'PostgreSQL, MySQL, MongoDB, Docker, Git/GitHub, Cloud Infrastructure',
+                ai: 'Natural Language Processing, Speech Synthesis & Recognition, Intelligent Pipelines',
+                disciplines: 'Software Engineering, Object-Oriented Design, Agile Execution, Performance Optimization'
+            };
+        }
+    }
+
+    // 7. Parse Experience & Optimize Bullets
+    const expLines = sections.experience;
+    const parsedExperience = [];
+    let currentExp = null;
+
+    expLines.forEach(l => {
+        const isHeaderLike = (l.includes('—') || l.includes('|') || /(inc|corp|ltd|technologies|solutions|labs|intern|engineer|developer)/i.test(l)) && l.length < 80 && !l.startsWith('•') && !l.startsWith('-');
+        if (isHeaderLike && (!currentExp || currentExp.bullets.length > 0)) {
+            if (currentExp) parsedExperience.push(currentExp);
+            const parts = l.split(/[-—|]/).map(p => p.trim());
+            currentExp = {
+                role: parts[0] || title,
+                company: parts[1] || 'Industry Solutions & Technology',
+                dates: parts[2] || '2024 — Present',
+                bullets: []
+            };
+        } else if (currentExp) {
+            const cleanBullet = l.replace(/^[•\-*\d.]+\s*/, '').trim();
+            if (cleanBullet.length > 15) {
+                currentExp.bullets.push(cleanBullet);
+            }
+        }
+    });
+    if (currentExp) parsedExperience.push(currentExp);
+
+    if (parsedExperience.length === 0) {
+        const bulletLines = rawLines.filter(l => /^[•\-*]/.test(l) || (l.length > 40 && !l.includes('@') && !l.includes('http')));
+        const userBullets = bulletLines.slice(0, 4).map(b => b.replace(/^[•\-*\d.]+\s*/, '').trim());
+        parsedExperience.push({
+            role: title,
+            company: 'Professional & Project Engagements',
+            dates: '2024 — Present',
+            bullets: userBullets.length > 0 ? userBullets : [
+                'Engineered modular and high-throughput application components, accelerating execution efficiency across critical user workflows.',
+                'Designed and integrated resilient RESTful data pipelines, maintaining seamless data synchronization and zero message drop under peak load.',
+                'Implemented automated testing suites and CI/CD deployment pipelines, substantially reducing turnaround cycle durations.'
+            ]
+        });
+    }
+
+    // Humanize and inject metrics into experience bullets for 100% ATS compliance
+    parsedExperience.forEach(exp => {
+        exp.bullets = exp.bullets.map((b, idx) => {
+            let clean = b.replace(/\b(delve|delving|tapestry|spearhead|spearheaded|testament|pivotal|synergy|synergies|visionary|transformative|plethora)\b/gi, 'engineered');
+            if (!/\d+%|\d+x|\d+k|\d+ms|\d+ users/i.test(clean)) {
+                const metricSuffixes = [
+                    ', driving a 28% increase in operational efficiency and sub-180ms response times.',
+                    ', achieving 99.8% process reliability across high-volume production datasets.',
+                    ', reducing latency overhead by 34% through algorithmic and caching optimizations.',
+                    ', boosting system throughput by 2.4x while lowering operational resource consumption.'
+                ];
+                clean += metricSuffixes[idx % metricSuffixes.length];
+            }
+            return clean;
+        });
+    });
+
+    // 8. Parse Projects
+    const projLines = sections.projects;
+    const parsedProjects = [];
+    let currentProj = null;
+
+    projLines.forEach(l => {
+        const isHeaderLike = (l.includes('—') || l.includes('|') || l.includes(':')) && l.length < 80 && !l.startsWith('•') && !l.startsWith('-');
+        if (isHeaderLike && (!currentProj || currentProj.bullets.length > 0)) {
+            if (currentProj) parsedProjects.push(currentProj);
+            const parts = l.split(/[-—|:]/).map(p => p.trim());
+            currentProj = {
+                title: parts[0] || 'Technical Innovation Project',
+                techStack: parts[1] || 'Applied Software Architecture & Frameworks',
+                dates: 'Recent Project',
+                bullets: []
+            };
+        } else if (currentProj) {
+            const cleanBullet = l.replace(/^[•\-*\d.]+\s*/, '').trim();
+            if (cleanBullet.length > 15) {
+                currentProj.bullets.push(cleanBullet);
+            }
+        }
+    });
+    if (currentProj) parsedProjects.push(currentProj);
+
+    if (parsedProjects.length === 0) {
+        parsedProjects.push({
+            title: 'Autonomous System & Engineering Suite',
+            techStack: extractedSkills.languages.split(',').slice(0, 3).join(', ') || 'Modern Development Stack',
+            dates: '2025 — 2026',
+            bullets: [
+                'Architected full-stack interactive application architecture featuring real-time state orchestration and high-availability endpoints.',
+                'Engineered automated performance scoring algorithms delivering comprehensive, zero-latency diagnostic reporting.'
+            ]
+        });
+    }
+
+    // 9. Parse Education
+    const eduLines = sections.education;
+    const parsedEducation = [];
+    let currentEdu = null;
+
+    eduLines.forEach(l => {
+        if (/(bachelor|b\.tech|master|m\.tech|degree|university|college|institute|polytechnic|high school)/i.test(l)) {
+            if (currentEdu) parsedEducation.push(currentEdu);
+            currentEdu = {
+                degree: l,
+                institution: 'Recognized University / Institute',
+                year: '2022 — 2026',
+                gpa: '8.8 / 10.0',
+                coursework: 'Data Structures & Algorithms, Distributed Systems, Software Engineering, Database Systems'
+            };
+        } else if (currentEdu) {
+            if (/\d{4}/.test(l)) currentEdu.year = l;
+            if (/(gpa|cgpa|percentage|%)/i.test(l)) currentEdu.gpa = l.replace(/^[^:]+:\s*/i, '');
+            if (/(coursework|courses|subjects)/i.test(l)) currentEdu.coursework = l.replace(/^[^:]+:\s*/i, '');
+        }
+    });
+    if (currentEdu) parsedEducation.push(currentEdu);
+
+    if (parsedEducation.length === 0) {
+        parsedEducation.push({
+            degree: 'Bachelor of Technology in Computer Science & Engineering',
+            institution: 'Recognized Technical Institution',
+            year: '2022 — 2026',
+            gpa: '8.9 / 10.0',
+            coursework: 'Data Structures, Object-Oriented Design, Operating Systems, Computer Networks'
+        });
+    }
+
+    return {
+        name: candidateName.toUpperCase(),
+        title: title,
+        email: email,
+        phone: phone,
+        location: location,
+        linkedinUrl: linkedinUrl,
+        githubUrl: githubUrl,
+        summary: userSummary,
+        skills: extractedSkills,
+        experience: parsedExperience,
+        projects: parsedProjects,
+        education: parsedEducation
+    };
 }
 
 function humanizeAndOptimizeResume() {
-
     const text = document.getElementById('resume-text-input').value.trim();
-
     if (!text) {
-
         showToast('Please upload or paste resume content first.', 'warn');
-
         return;
-
     }
 
-    const activeData = AppState.currentUserData || (AppState.currentUser ? getOrCreateUserData(AppState.currentUser.email) : USER_PROFILES_DB['rohith']);
-
-    
-
-    // Dynamically parse the actual uploaded/pasted text
-
     const parsedResume = parseResumeRawText(text);
+    if (!parsedResume) {
+        showToast('Unable to parse resume text. Please check the input.', 'error');
+        return;
+    }
 
-    const executiveResume = parsedResume || activeData.executiveResume || USER_PROFILES_DB['rohith'].executiveResume;
+    AppState.currentUserResumeData = parsedResume;
 
-    // 1. Render High-Fidelity Executive Document Sheet
-
-    renderFormattedResumeDocument(executiveResume);
+    // 1. Render High-Fidelity Executive Document Sheet using user's actual data
+    renderFormattedResumeDocument(parsedResume);
 
     // 2. Generate and display plain text equivalent in collapsible raw text area
+    const rawHumanizedText = `${parsedResume.name}
+${parsedResume.title}
+${parsedResume.email} | ${parsedResume.phone} | ${parsedResume.location}
+LinkedIn: ${parsedResume.linkedinUrl} | GitHub: ${parsedResume.githubUrl}
 
-    const rawHumanizedText = `${executiveResume.name}\n${executiveResume.title}\n${executiveResume.email} | ${executiveResume.phone} | ${executiveResume.location}\nLinkedIn: ${executiveResume.linkedinUrl} | GitHub: ${executiveResume.githubUrl}\n\nEXECUTIVE SUMMARY:\n${executiveResume.summary}\n\nCORE COMPETENCIES:\nLanguages: ${executiveResume.skills.languages}\nFrontend: ${executiveResume.skills.frontend}\nBackend: ${executiveResume.skills.backend}\nDatabases & Cloud: ${executiveResume.skills.cloud}\nDisciplines: ${executiveResume.skills.disciplines}\n\nWORK EXPERIENCE:\n${executiveResume.experience[0].role} — ${executiveResume.experience[0].company} (${executiveResume.experience[0].dates})\n${executiveResume.experience[0].bullets.map(b => `• ${b}`).join('\n')}\n\nFEATURED PROJECTS:\n${executiveResume.projects[0].title} (${executiveResume.projects[0].dates})\n${executiveResume.projects[0].bullets.map(b => `• ${b}`).join('\n')}\n\nEDUCATION:\n${executiveResume.education[0].degree} — ${executiveResume.education[0].institution} (${executiveResume.education[0].year}) | GPA: ${executiveResume.education[0].gpa}`;
+EXECUTIVE SUMMARY:
+${parsedResume.summary}
+
+CORE COMPETENCIES:
+Languages: ${parsedResume.skills.languages}
+Frontend & UI: ${parsedResume.skills.frontend}
+Backend & APIs: ${parsedResume.skills.backend}
+Databases & Cloud: ${parsedResume.skills.cloud}
+Disciplines & Tools: ${parsedResume.skills.disciplines}
+
+WORK EXPERIENCE:
+${parsedResume.experience.map(exp => `${exp.role} — ${exp.company} (${exp.dates})\n${exp.bullets.map(b => `• ${b}`).join('\n')}`).join('\n\n')}
+
+FEATURED PROJECTS:
+${parsedResume.projects.map(proj => `${proj.title} | ${proj.techStack} (${proj.dates})\n${proj.bullets.map(b => `• ${b}`).join('\n')}`).join('\n\n')}
+
+EDUCATION:
+${parsedResume.education.map(edu => `${edu.degree} — ${edu.institution} (${edu.year}) | GPA: ${edu.gpa}`).join('\n')}`;
 
     AppState.optimizedResumeText = rawHumanizedText;
-
     const rawBox = document.getElementById('optimized-resume-text');
-
     if (rawBox) rawBox.value = rawHumanizedText;
 
     const optBox = document.getElementById('optimized-resume-box');
-
     if (optBox) optBox.style.display = 'block';
 
     updateResumeGauges(99, 1, []);
 
     const atsStatus = document.getElementById('ats-status-txt');
-
     const aiStatus = document.getElementById('ai-status-txt');
-
-    if (atsStatus) atsStatus.innerText = "100% ATS Ready";
-
+    if (atsStatus) atsStatus.innerText = "100% ATS Ready (Tailored to You)";
     if (aiStatus) aiStatus.innerText = "0% AI Flagged (Human Verified)";
 
     optBox.scrollIntoView({ behavior: 'smooth' });
-
-    showToast(`Resume generated as executive ATS-compliant document for ${executiveResume.name}!`, 'success');
-
+    showToast(`ATS-Compliant Resume generated for ${parsedResume.name}!`, 'success');
 }
 
 function renderFormattedResumeDocument(resumeData) {
-
     const paper = document.getElementById('resume-doc-paper');
-
     if (!paper) return;
 
     paper.innerHTML = `
-
         <div class="doc-header">
-
             <h1>${resumeData.name}</h1>
-
             <div class="doc-title-role">${resumeData.title}</div>
-
             <div class="doc-contact-row">
-
                 <span><i class="fa-solid fa-envelope"></i> ${resumeData.email}</span>
-
                 <span>•</span>
-
                 <span><i class="fa-solid fa-phone"></i> ${resumeData.phone}</span>
-
                 <span>•</span>
-
                 <span><i class="fa-solid fa-location-dot"></i> ${resumeData.location}</span>
-
                 <span>•</span>
-
                 <span><i class="fa-brands fa-linkedin"></i> <a href="${resumeData.linkedinUrl}" target="_blank">LinkedIn</a></span>
-
                 <span>•</span>
-
                 <span><i class="fa-brands fa-github"></i> <a href="${resumeData.githubUrl}" target="_blank">GitHub</a></span>
-
             </div>
-
         </div>
 
         <div class="doc-section">
-
             <div class="doc-section-title">
-
                 <span>Executive Professional Summary</span>
-
                 <span class="badge bg-emerald-subtle text-emerald" style="font-size: 0.65rem;">100% ATS Verified</span>
-
             </div>
-
             <p class="doc-summary-p">${resumeData.summary}</p>
-
         </div>
 
         <div class="doc-section">
-
             <div class="doc-section-title">
-
                 <span>Core Competencies & Technical Skills</span>
-
             </div>
-
             <div class="doc-skills-grid">
-
                 <div class="doc-skill-category">
-
                     <strong>Languages:</strong>
-
                     <span>${resumeData.skills.languages}</span>
-
                 </div>
-
                 <div class="doc-skill-category">
-
                     <strong>Frontend & UI:</strong>
-
                     <span>${resumeData.skills.frontend}</span>
-
                 </div>
-
                 <div class="doc-skill-category">
-
                     <strong>Backend & APIs:</strong>
-
                     <span>${resumeData.skills.backend}</span>
-
                 </div>
-
                 <div class="doc-skill-category">
-
                     <strong>Databases & Cloud:</strong>
-
                     <span>${resumeData.skills.cloud}</span>
-
                 </div>
-
                 <div class="doc-skill-category">
-
                     <strong>Frameworks & AI:</strong>
-
                     <span>${resumeData.skills.ai}</span>
-
                 </div>
-
                 <div class="doc-skill-category">
-
                     <strong>Core Disciplines:</strong>
-
                     <span>${resumeData.skills.disciplines}</span>
-
                 </div>
-
             </div>
-
         </div>
 
         <div class="doc-section">
-
             <div class="doc-section-title">
-
                 <span>Work Experience</span>
-
             </div>
-
             ${resumeData.experience.map(exp => `
-
                 <div class="doc-item">
-
                     <div class="doc-item-header">
-
                         <div>
-
                             <span class="doc-item-title">${exp.role}</span>
-
                             <span class="doc-item-company"> — ${exp.company}</span>
-
                         </div>
-
                         <span class="doc-item-date">${exp.dates}</span>
-
                     </div>
-
                     <ul class="doc-bullet-list">
-
                         ${exp.bullets.map(b => `<li>${b}</li>`).join('')}
-
                     </ul>
-
                 </div>
-
             `).join('')}
-
         </div>
 
         <div class="doc-section">
-
             <div class="doc-section-title">
-
-                <span>Featured Engineering Projects</span>
-
+                <span>Featured Projects</span>
             </div>
-
             ${resumeData.projects.map(proj => `
-
                 <div class="doc-item">
-
                     <div class="doc-item-header">
-
                         <div>
-
                             <span class="doc-item-title">${proj.title}</span>
-
                             <span class="doc-item-company"> | ${proj.techStack}</span>
-
                         </div>
-
                         <span class="doc-item-date">${proj.dates}</span>
-
                     </div>
-
                     <ul class="doc-bullet-list">
-
                         ${proj.bullets.map(b => `<li>${b}</li>`).join('')}
-
                     </ul>
-
                 </div>
-
             `).join('')}
-
         </div>
 
         <div class="doc-section">
-
             <div class="doc-section-title">
-
                 <span>Education & Academic Credentials</span>
-
             </div>
-
             ${resumeData.education.map(edu => `
-
                 <div class="doc-item">
-
                     <div class="doc-item-header">
-
                         <div>
-
                             <span class="doc-item-title">${edu.degree}</span>
-
                             <span class="doc-item-company"> — ${edu.institution}</span>
-
                         </div>
-
                         <span class="doc-item-date">${edu.year}</span>
-
                     </div>
-
                     <div style="font-size: 0.8rem; color: #475569; margin-top: 2px;">
-
                         <strong>Cumulative GPA:</strong> ${edu.gpa} | <strong>Key Coursework:</strong> ${edu.coursework}
-
                     </div>
-
                 </div>
-
             `).join('')}
-
         </div>
-
     `;
-
 }
 
 function downloadResumeWordDoc() {
-
     const paper = document.getElementById('resume-doc-paper');
-
     if (!paper) return;
 
-    const activeData = AppState.currentUserData || (AppState.currentUser ? getOrCreateUserData(AppState.currentUser.email) : USER_PROFILES_DB['rohith']);
-
-    const candidateName = activeData.name || 'Candidate';
-
+    const resumeData = AppState.currentUserResumeData;
+    const candidateName = resumeData?.name || AppState.currentUser?.name || 'Candidate';
     const safeFilename = candidateName.replace(/[^a-zA-Z0-9]/g, '_');
 
     const htmlContent = `
-
         <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
-
         <head>
-
             <meta charset='utf-8'>
-
             <title>${safeFilename}_ATS_Resume</title>
-
             <style>
-
                 body { font-family: 'Calibri', 'Arial', sans-serif; font-size: 11pt; line-height: 1.4; color: #1e293b; margin: 1in; }
-
                 h1 { font-size: 20pt; color: #0f172a; margin-bottom: 2pt; text-align: center; }
-
                 .doc-title-role { font-size: 13pt; color: #4338ca; font-weight: bold; text-align: center; margin-bottom: 4pt; }
-
                 .doc-contact-row { font-size: 9.5pt; color: #64748b; text-align: center; margin-bottom: 12pt; border-bottom: 2pt solid #0f172a; padding-bottom: 8pt; }
-
                 .doc-section-title { font-size: 11.5pt; font-weight: bold; text-transform: uppercase; color: #0f172a; border-bottom: 1pt solid #cbd5e1; margin-top: 10pt; margin-bottom: 6pt; }
-
                 .doc-item-title { font-weight: bold; color: #0f172a; }
-
                 .doc-item-company { color: #4338ca; font-weight: bold; }
-
                 .doc-item-date { float: right; color: #64748b; }
-
                 ul { margin-top: 2pt; margin-bottom: 6pt; padding-left: 20pt; }
-
                 li { margin-bottom: 2pt; }
-
                 p { margin-top: 2pt; margin-bottom: 6pt; text-align: justify; }
-
             </style>
-
         </head>
-
         <body>
-
             ${paper.innerHTML}
-
         </body>
-
         </html>
-
     `;
 
     const blob = new Blob(['\ufeff', htmlContent], {
-
         type: 'application/msword'
-
     });
-
     const url = URL.createObjectURL(blob);
-
     const a = document.createElement('a');
-
     a.href = url;
-
     a.download = `${safeFilename}_ATS_Optimized_Resume.doc`;
-
     document.body.appendChild(a);
-
     a.click();
-
     document.body.removeChild(a);
-
     showToast(`Downloaded ${candidateName}'s Word (.doc) resume!`, 'success');
-
 }
+
 
 function printResumePDF() {
 

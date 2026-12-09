@@ -1,0 +1,11 @@
+#view-dashboard .progress-overview{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-top:20px}
+#view-dashboard .progress-stat,#view-dashboard .progress-module{border:1px solid var(--border,rgba(128,140,160,.25));border-radius:12px;padding:15px;display:flex;flex-direction:column;gap:7px;min-width:0}
+#view-dashboard .progress-stat strong{font-size:1.5rem;line-height:1.3;overflow-wrap:anywhere}
+#view-dashboard .progress-muted{font-size:.83rem;opacity:.8;line-height:1.5;margin:0}
+#view-dashboard .progress-panel{margin-top:20px;padding:22px;display:flex;flex-direction:column;gap:15px}
+#view-dashboard .progress-panel h3,#view-dashboard .progress-panel h4,#view-dashboard .progress-module p{margin:0}
+#view-dashboard .progress-module-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+#view-dashboard .progress-module button{align-self:flex-start;margin-top:auto}
+#view-dashboard .progress-table-wrap{overflow-x:auto}#view-dashboard .progress-panel table{width:100%;border-collapse:collapse;text-align:left;font-size:.88rem}#view-dashboard .progress-panel td,#view-dashboard .progress-panel th{padding:10px 8px;border-bottom:1px solid rgba(128,140,160,.2);overflow-wrap:anywhere;min-width:85px}
+#view-dashboard .progress-panel ul{margin:0;padding-left:20px;line-height:1.7}
+#view-dashboard .progress-trend{display:flex;flex-direction:column;gap:8px}#view-dashboard .progress-bar-line{display:grid;grid-template-columns:100px minmax(40px,1fr) 75px;align-items:center;gap:8px;font-size:.82rem}#view-dashboard .progress-track{height:9px;border-radius:5px;background:rgba(128,140,160,.22);overflow:hidden}#view-dashboard .progress-fill{height:100%;background:#818cf8;border-radius:5px}

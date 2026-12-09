@@ -1,0 +1,31 @@
+PREPSMART AI VERSION 7 — GROUP DISCUSSION
+
+Run the local Flask server using the instructions in PPT_SETUP.txt and INTERVIEW_SETUP.txt.
+Open http://127.0.0.1:5050 in Chrome or Edge. GD uses the same configured Ollama/compatible
+language model as the other AI modules. No additional Python packages are introduced.
+
+Select Random topic (New Topic button or Start GD Round) or My own topic. Random selection
+uses a bank of 72 distinct topics, without replacement, with history saved locally per
+signed-in user in this browser. If the bank is exhausted, enter a custom topic rather than
+repeat topics automatically. Clearing browser storage clears history. Cross-device history
+is not synchronized. Both camera and microphone are required to start. Browser speech
+recognition may use the browser vendor's speech service; the application does not upload
+raw microphone or camera streams to its own AI server or D-ID.
+
+The moderator and three AI peers use the existing D-ID streaming integration when authorized
+client credentials and the matching agents are configured (AVATAR_SETUP.txt). The GD uses
+browser speech and existing portraits if streaming is not available. No private API key
+is embedded. The cloud avatar receives the text it speaks, which may reference your arguments.
+If the language model fails, clearly identified generic practice prompts substitute for peer
+turns; no fabricated score is shown. Use headphones to reduce speaker audio leakage.
+
+A session ends automatically after five minutes, including AI speaking and processing time.
+Take the floor at any time with Intervene / Speak; Finish speaking submits the current
+transcript. After two peer turns, the candidate automatically receives a speaking turn.
+Typed contributions are accepted and explicitly separated from speech metrics. The local
+report appears immediately on completion; the AI content score and feedback appear once the
+configured model responds. Camera gaze, posture and facial movement are estimates rather
+than emotional/confidence or hiring judgments. Camera models load from MediaPipe CDNs;
+insufficient data is labeled unavailable. Speech rate includes pauses, and filler words
+are subject to recognition accuracy. Model latency, network speed and avatar credits may
+reduce the number of turns. Real-device, live AI and D-ID testing must be done locally.

@@ -1,0 +1,35 @@
+PREPSMART AI - MOCK INTERVIEW V5
+
+Run as in PPT_SETUP.txt: install the existing requirements, run Ollama and pull
+qwen2.5:7b, then run python server.py and open http://127.0.0.1:5050 in Chrome or Edge.
+The new endpoints reuse PPT_AI_BASE_URL, PPT_AI_MODEL and PPT_AI_API_KEY.
+A hosted model may receive your transcript and excerpts if you configure it.
+Browser speech recognition may also use an online provider. Use headphones to reduce echo.
+Allow both camera and microphone; the interview cannot begin without both.
+Internet access is required for CDN-loaded document parsers and MediaPipe models.
+
+New interview: select branch, branch-specific type, and two or three panel members.
+Resume: PDF/DOCX/TXT mandatory. Project: readable source/text/PDF/DOCX/ZIP or description.
+Files max 15 MB; context capped at 24,000 characters. ZIP uses up to 20 selected source excerpts.
+Remove confidential information and credentials before selecting files; filtering is not exhaustive.
+Scanned PDFs need an accessible text version. No source files are executed or unpacked to disk.
+The interview lasts up to 12 minutes (hidden). Questions have hidden response-start and answer limits.
+Pressure modes vary response limits and speaking speed; medium/high can interrupt an answer.
+The panel rotates between two or three existing portraits, using browser TTS and speaking highlights.
+This is NOT photorealistic talking-head video or exact lip synchronization. The previous modules'
+avatars are unchanged. No external avatar service or paid API has been configured.
+
+Technical interview may show a branch-related fixed diagram (flowchart/circuit/beam/process).
+Adaptive question and content scoring require the model; on model failure a clear error is shown.
+Final local report includes observed face movement, approximate camera-directed gaze, visible
+shoulder/torso angle, voice pitch/variation/volume/pauses, transcript filler count, estimated
+words per minute (answer duration includes pauses), and turn notes. Gaze is an uncalibrated proxy,
+not precision eye tracking. Pose requires shoulders/hips in frame; missing data is marked unavailable.
+Measurements are practice feedback, not emotional, personality, or hiring judgments.
+Raw media is not recorded/uploaded by the new controller. Transcript/excerpts go to configured AI.
+PPT, GD and JAM receive a passive approximate gaze badge when their camera feed is active.
+Their core logic and avatar behavior are unchanged. The original interview UI/code is retained hidden.
+
+Verification: JavaScript syntax and Python compilation. Live browser and Flask integration tests
+could not run in the build environment (browser navigation blocked, Flask missing). Test locally.
+Previous V4 ZIP remains untouched. Only server.py, index.html changed, three new files added.

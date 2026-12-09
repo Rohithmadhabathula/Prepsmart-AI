@@ -1,0 +1,9 @@
+PrepSmart AI — Version 9 dashboard
+
+The dashboard records new activity from this version onward in browser localStorage, keyed by the signed-in account email. Up to 500 most recent events are retained per account. It is not server-synced or secure against another person with access to the same browser profile. Clearing site storage deletes it. No raw audio, video, transcripts or resume files are recorded by the dashboard. Topic titles, module activity, timestamps, summary measurements and scores are recorded locally.
+
+The overall practice content score is the arithmetic mean of the latest available AI content scores for PPT practice, mock interview and group discussion. It is not an employability score, does not include ATS checklist scores, and may compare differently difficult tasks. No data is represented as Not assessed. Previous demo metrics are not imported. Resume edits update the corresponding draft's checklist score rather than counting a new draft. Print/PDF actions count requests, not confirmed physical printing or saving. JAM completion is tracked but the existing legacy JAM heuristic is excluded from dashboard scores. Job actions are local catalogue/demo actions, not verified job offers or submissions. The existing module implementations otherwise remain unchanged.
+
+No new packages, API keys or backend changes are required. AI content assessments still require the configured model; unavailable results remain unscored. Delivery metrics depend on the original module's capture availability.
+
+Tests: JavaScript syntax; isolated Chromium page with inlined project assets, mocked storage and synthetic ledger events; empty state, aggregation, duplicate score update, storage writes, account isolation, safe text rendering, and account switching. Live browser localhost navigation was blocked in this environment. Real device and model session integration, reload persistence on a normal origin, and cross-device sync are not verified.
