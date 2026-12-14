@@ -1,0 +1,59 @@
+PREPSMART AI V6 - OPTIONAL D-ID LIVE AVATARS
+
+No credential, paid subscription, or provider account is supplied. Version 5 works in standard
+voice mode when no avatar settings are configured. The new renderer uses D-ID Client SDK
+3.0.9, via jsDelivr, and WebRTC with V2 Talks or V3 Clips agents. It speaks exactly the text
+chosen by the existing PrepSmart question engine; it does not use D-ID to generate questions.
+
+SETUP (Windows PowerShell)
+1. Create your own authorized account at https://studio.d-id.com/ and create V2/V3 agents
+   with desired licensed/consented avatars and voices. Three distinct agents are recommended
+   for the mock interview panel. For all modules create six agents, or reuse an agent ID
+   if you accept the same appearance/voice for multiple roles. Check provider credits/pricing.
+2. Create an origin-restricted CLIENT key, allowing http://127.0.0.1:5050 and/or
+   http://localhost:5050. Follow https://docs.d-id.com/docs/agent-session-quickstart
+   and https://docs.d-id.com/docs/api-keys. Use a CLIENT key, NOT your private API key.
+3. Open PowerShell in the extracted 'dt project' folder. Set the following variables in
+   that terminal, replacing placeholders with your actual client key and agent IDs:
+
+   $env:PREPSMART_AVATAR_ENABLED = '1'
+   $env:DID_CLIENT_KEY = 'YOUR_ORIGIN_RESTRICTED_CLIENT_KEY'
+   $env:DID_AGENT_AARAV = 'YOUR_AARAV_AGENT_ID'
+   $env:DID_AGENT_PRIYA = 'YOUR_PRIYA_AGENT_ID'
+   $env:DID_AGENT_VIKRAM = 'YOUR_VIKRAM_AGENT_ID'
+   $env:DID_AGENT_ANANYA = 'YOUR_ANANYA_AGENT_ID'
+   $env:DID_AGENT_RAHUL = 'YOUR_RAHUL_AGENT_ID'
+   $env:DID_AGENT_KAVITA = 'YOUR_KAVITA_AGENT_ID'
+   python server.py
+
+   Open http://127.0.0.1:5050 using Chrome or Edge. If using another port, change the
+   allowed origin on D-ID too. Do not write private credentials into this project folder:
+   the legacy local Flask server serves files under the project directory.
+4. Follow PPT_SETUP.txt and INTERVIEW_SETUP.txt for the Ollama model and other dependencies.
+   Cloud avatar access is independent of the language model configuration.
+
+BEHAVIOR AND LIMITS
+- Mock interview: speaking panel member switches to streamed video for their question.
+- GD: speaking participant uses matching agent, moderator video appears in the discussion row.
+- JAM: coach speaks through the matching agent before the timed challenge.
+- PPT: agent narrates slide notes during coaching or full presentation mode. Mock assessment
+  itself remains a candidate presentation, not a conversation with an avatar.
+- Only the active speaker is streamed; idle panel members retain static portraits. Avatar
+  appearance and voice depend on your chosen D-ID agents. Pressure timers/interruptions remain,
+  but the cloud voice uses the agent's configured speaking speed, not the local pressure TTS rate.
+- A new connection is created per utterance and disconnected on completion, timeout or cancel.
+  Connection latency and credit consumption depend on the provider. Avatar startup/stream errors
+  fall back to the existing voice, which can repeat a question if video failed midway.
+- This is a live streaming integration, not a guarantee of perfect lip sync or zero latency.
+- Cloud mode sends the exact spoken script to D-ID, which may contain project/resume-derived
+  question text, names or slide material. Do not enable it for sensitive content unless authorized.
+  Candidate webcam and microphone streams are not published to D-ID by this integration.
+- Disable cloud mode by setting $env:PREPSMART_AVATAR_ENABLED = '0' and restarting server.py.
+- Browser speech recognition and existing AI backend privacy limitations still apply.
+- The config endpoint returns an origin-restricted public client key, never private API credentials.
+  This local-only app is not a production deployment; do not expose it to the public internet.
+
+Verification: JS syntax, Python compilation, mocked renderer state tests and ZIP comparison.
+Live D-ID, actual audio/video playback, browser integration and lip-sync accuracy were not
+verified without authorized credentials and a live browser. No external requests were made
+with a provider key and no credits were consumed during development.

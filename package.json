@@ -1,0 +1,19 @@
+{
+  "name": "prepsmart-ai",
+  "version": "2.1.0",
+  "description": "PrepSmart AI - Autonomous Career & Communication Suite",
+  "main": "index.html",
+  "scripts": {
+    "start": "python server.py"
+  },
+  "keywords": [
+    "ai",
+    "interview-prep",
+    "career",
+    "presentation-coach",
+    "group-discussion"
+  ],
+  "author": "Rohith",
+  "license": "MIT"
+}
+

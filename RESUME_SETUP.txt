@@ -1,0 +1,18 @@
+PREPSMART AI — ATS RESUME MAKER (Version 8)
+==========================================
+Run the existing local Python server after installing the resume dependencies:
+  python -m pip install "pypdf>=5,<7" "reportlab>=4,<5"
+  python server.py
+Open http://127.0.0.1:5050 in Chrome or Edge. The existing Flask and python-docx dependencies must also be installed.
+
+Create: fill in actual details, leave optional fields blank, and click Generate. Upload: PDF (selectable text), DOCX or UTF-8 TXT, up to 10 MB; verify the extraction, correct reading order and missing details, then generate. Scanned documents require OCR beforehand. Old .doc files must be saved as .docx. Standard headings are recognized; unknown lines are retained in order. Upload conversion does not invent missing identity or qualifications.
+
+AI editing is optional. Start Ollama and pull the existing model if needed:
+  ollama pull qwen2.5:7b
+The existing PPT_AI_BASE_URL, PPT_AI_MODEL and PPT_AI_API_KEY environment variables configure the shared model; no additional API keys needed. The model receives non-contact resume lines and revision instructions only when explicitly requested. If you configure a hosted provider, these lines may include personal data. Review the provider's privacy terms. No resume file or model output is written by these endpoints. The model returns indexed suggestions, validates structure and numbers, and requires user approval. It can still make non-numeric factual mistakes: review every edit. No actual model fine-tuning is performed. Add new facts or restructure through the original form/source and regenerate; AI revisions edit/remove existing text or bullet lines only. The draft can be edited directly in the preview. Drafts are in memory and cleared on account change or page reload; download a PDF to retain a copy. The legacy job matcher/profile data is not migrated to this module.
+
+ATS readiness is a transparent nine-item formatting/content checklist, not a validated ATS pass probability. Optional job keyword overlap is literal, not semantic. Wording flags count listed generic phrases and do not identify AI authorship. Accepted AI line edit count tracks application activity, not AI-written percentage. There is no reliable AI-free certification; use truthful personal wording and review. The old personal sample is no longer automatically populated in the resume page. A link to Harvard's resume guide and sample is provided; external sample content is not copied or attributed to the user. Existing legacy profile/job demo records remain unchanged.
+
+Print opens a separate document window and the browser's native printer dialog; allow pop-ups. PDF downloads a real text-based A4 document to the browser's configured download location. Both export the approved current draft. Long content flows over multiple pages. If characters are unsupported by the installed PDF font, configure RESUME_FONT_REGULAR and RESUME_FONT_BOLD with local TTF files supporting those characters. For complex scripts, inspect the PDF before submitting. Neither print settings nor the browser's download location can be forced by the app.
+
+Validation: JS syntax and Python compile checks; local PDF generation and text roundtrip, simulated model output validation; consult release notes for browser/backend testing limitations.
