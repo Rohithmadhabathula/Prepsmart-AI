@@ -1,0 +1,13 @@
+private_data/
+*.sqlite3
+*.sqlite3-*
+.env
+.env.local
+.env.*.local
+venv/
+.venv/
+node_modules/
+tests/
+docs/
+
+prepsmart-review-backup/

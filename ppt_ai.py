@@ -5,6 +5,7 @@ import json
 import os
 import re
 import threading
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -57,16 +58,23 @@ def _is_local_ollama(base):
     return host in ('127.0.0.1', 'localhost', '0.0.0.0') and (parsed.port in (11434, None) and '11434' in (parsed.netloc or ''))
 
 
+_ollama_probe_cache = {}
+
 def probe_ollama(base='http://127.0.0.1:11434/v1', timeout=1.5):
     """Return (running, available_model_names) for a local Ollama server."""
     parsed = urllib.parse.urlparse(base)
     root = f'{parsed.scheme or "http"}://{parsed.netloc or "127.0.0.1:11434"}'
+    cached = _ollama_probe_cache.get(root)
+    if cached and time.monotonic() < cached[0]:
+        return cached[1]
     req = urllib.request.Request(root + '/api/tags', headers={'User-Agent': 'PrepSmart-AI/1.0'})
     try:
         with urllib.request.urlopen(req, timeout=timeout) as res:
             data = json.load(res)
         models = [m.get('name', '').strip() for m in data.get('models', []) if isinstance(m, dict) and m.get('name')]
-        return True, models
+        result = (True, models)
+        _ollama_probe_cache[root] = (time.monotonic() + 15, result)
+        return result
     except Exception:
         return False, []
 
@@ -125,6 +133,9 @@ def _env_config():
 def resolve_ai_config(ai_config=None):
     """Resolve effective AI endpoint config from optional UI settings or server environment."""
     env_cfg = _env_config()
+    from auth_store import secure_mode
+    if secure_mode():
+        return env_cfg  # administrator-managed service configuration only
     if not isinstance(ai_config, dict):
         return env_cfg
     provider = str(ai_config.get('provider') or 'auto').strip().lower()
@@ -177,14 +188,18 @@ def _extract_json(text):
     raise AIModelError('Model returned invalid JSON.', 502, 'ai_bad_response')
 
 
-def model(prompt, data, config=None):
+def model(prompt, data, config=None, *, interactive=False):
     """Call the configured OpenAI-compatible chat completion endpoint and return parsed JSON."""
     cfg = resolve_ai_config(config)
     base = cfg['base_url']
     model_name = cfg['model']
+    if interactive and cfg['source'] != 'ui':
+        model_name = os.getenv('PREPSMART_FAST_MODEL', '').strip() or model_name
     api_key = cfg['api_key']
 
     if _is_local_ollama(base):
+        if os.environ.get('VERCEL'):
+            raise AIModelError('Cloud AI is not configured for this deployment. Choose Gemini, Groq, OpenAI or OpenRouter in API Keys, or ask the administrator to set a server environment key.', 503, 'ai_unavailable')
         running, available = probe_ollama(base)
         if not running:
             raise AIModelError(
@@ -219,6 +234,8 @@ def model(prompt, data, config=None):
 
     for use_json_format in (True, False):
         payload = {'model': model_name, 'messages': messages, 'temperature': 0.2}
+        if interactive:
+            payload['max_tokens'] = 256
         if use_json_format:
             payload['response_format'] = {'type': 'json_object'}
         req = urllib.request.Request(
@@ -227,7 +244,7 @@ def model(prompt, data, config=None):
             headers=headers,
         )
         try:
-            with urllib.request.urlopen(req, timeout=180) as res:
+            with urllib.request.urlopen(req, timeout=15 if interactive else 180) as res:
                 raw = json.load(res)
             content = raw['choices'][0]['message']['content']
             return _extract_json(content)
@@ -685,7 +702,7 @@ def build_outline_deck(topic, audience, count, notes=''):
 def status():
     cfg = _env_config()
     ollama_running, ollama_models = (False, [])
-    if _is_local_ollama(cfg['base_url']):
+    if _is_local_ollama(cfg['base_url']) and not os.environ.get('VERCEL'):
         ollama_running, ollama_models = probe_ollama(cfg['base_url'])
     configured = bool(cfg['api_key']) or (ollama_running and bool(ollama_models))
     active_model = _pick_ollama_model(cfg['model'], ollama_models) if ollama_running and ollama_models else cfg['model']
@@ -737,7 +754,7 @@ def generate():
         f'Generate EXACTLY {count} slides total, including Slide 1 (introduction/overview) and the final slide (conclusion). '
         'Do NOT force unrelated frameworks (such as Design Thinking stages) unless the topic or notes ask for them. '
         'Cover and prioritize all supplied key points; preserve supplied facts, distinguish assumptions, and never invent research, statistics, surveys, or citations. '
-        'Each slide needs 2–4 concise, informative bullets (<=200 chars each), unique title (<=120 chars), stage (<=50 chars), takeaway (<=200 chars), spoken notes (<=1200 chars), and a distinct image_query (2-4 concrete visual keywords).'
+        'Each slide needs 3–4 specific, explanatory bullets with examples or mechanisms when relevant (<=200 chars each; avoid vague overview filler), unique title (<=120 chars), stage (<=50 chars), takeaway (<=200 chars), spoken notes (<=1200 chars), and a distinct image_query (2-4 concrete visual keywords).'
     )
 
     payload = {'topic': topic.strip(), 'audience': audience.strip(), 'count': count, 'notes': notes.strip()}
@@ -973,7 +990,7 @@ def _score_photo_candidate(url, source_label, meta_text, w, h, topic_tokens, que
 
     # When non-curated search APIs provide any descriptive word without matching topic/query tokens, reject off-topic image!
     meaningful_meta = {w for w in re.findall(r'[a-z0-9]{2,}', meta_low) if w not in {'file', 'jpg', 'jpeg', 'png', 'webp', 'image', 'photo', 'thumbnail', 'untitled'}}
-    if not is_curated and meaningful_meta and topic_hits == 0 and query_hits == 0:
+    if (topic_set and not topic_hits) or not query_hits or (not meaningful_meta and not topic_hits):
         return -50
 
     return score
@@ -1247,8 +1264,22 @@ def _gather_candidates_for_query(q, query_cache, cache_lock, topic_tokens=None, 
 
 def _download_and_format_photo(url, theme_spec):
     from PIL import Image, ImageOps
+    if os.environ.get('VERCEL'):
+        parsed = urllib.parse.urlparse(url)
+        trusted = {'images.pexels.com', 'images.unsplash.com', 'upload.wikimedia.org', 'cdn.pixabay.com', 'live.staticflickr.com', 'i.creativecommons.org'}
+        if parsed.scheme != 'https' or parsed.hostname not in trusted or parsed.username or parsed.password or parsed.port not in (None, 443):
+            raise ValueError('Unverified photo host; use a generated graphic instead.')
+        class SameHostRedirect(urllib.request.HTTPRedirectHandler):
+            def redirect_request(self, req, fp, code, msg, headers, newurl):
+                target = urllib.parse.urlparse(newurl)
+                if target.scheme != 'https' or target.hostname not in trusted or target.username or target.password or target.port not in (None, 443):
+                    raise ValueError('Unverified redirect host.')
+                return super().redirect_request(req, fp, code, msg, headers, newurl)
+        opener = urllib.request.build_opener(SameHostRedirect()).open
+    else:
+        opener = urllib.request.urlopen
     req = urllib.request.Request(url, headers={**_UA_IMG, 'Accept': 'image/webp,image/jpeg,image/png,image/*;q=0.8'})
-    with urllib.request.urlopen(req, timeout=5.5) as res:
+    with opener(req, timeout=5.5) as res:
         ctype = (res.headers.get('Content-Type') or '').lower()
         if ctype and not ctype.startswith('image/') and 'octet-stream' not in ctype:
             raise ValueError('Not an image')
@@ -1424,7 +1455,8 @@ def batch_images():
     theme = str(d.get('theme') or 'obsidian-aurora')
     mode = str(d.get('mode') or 'smart')
     deck_topic = str(d.get('topic') or '').strip()
-    image_keys = d.get('image_keys') if isinstance(d.get('image_keys'), dict) else None
+    from auth_store import secure_mode
+    image_keys = d.get('image_keys') if not secure_mode() and isinstance(d.get('image_keys'), dict) else None
     if mode not in ('smart', 'graphics', 'none'):
         mode = 'smart'
     if not isinstance(slides, list) or not 1 <= len(slides) <= 20:
@@ -1457,7 +1489,8 @@ def single_image():
     theme = str(d.get('theme') or 'obsidian-aurora')
     mode = str(d.get('mode') or 'smart')
     deck_topic = str(d.get('topic') or '').strip()
-    image_keys = d.get('image_keys') if isinstance(d.get('image_keys'), dict) else None
+    from auth_store import secure_mode
+    image_keys = d.get('image_keys') if not secure_mode() and isinstance(d.get('image_keys'), dict) else None
     if mode not in ('smart', 'graphics', 'none'):
         mode = 'smart'
     exclude_raw = d.get('exclude_urls') or []

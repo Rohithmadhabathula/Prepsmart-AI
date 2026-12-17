@@ -42,8 +42,11 @@ def _load_local_env():
 
 _load_local_env()
 
-app = Flask(__name__, static_folder='.')
-CORS(app)
+app = Flask(__name__, static_folder=None)
+from auth_store import secure_mode
+if not secure_mode():
+    CORS(app)
+app.config['MAX_CONTENT_LENGTH'] = 16 * 1024 * 1024
 from ppt_ai import ppt_api
 app.register_blueprint(ppt_api)
 from interview_ai import iv_api
@@ -54,6 +57,8 @@ from resume_ai import resume_api
 app.register_blueprint(resume_api)
 from jobs_ai import jobs_api
 app.register_blueprint(jobs_api)
+from doom_ai import doom_api
+app.register_blueprint(doom_api)
 
 @app.route('/')
 def serve_index():
@@ -64,11 +69,16 @@ def serve_static(path):
     parts = [p for p in path.replace('\\', '/').split('/') if p]
     if any(p.startswith('.') for p in parts) or path.lower().endswith('.py'):
         return jsonify({'error': 'Not found'}), 404
-    if os.path.isfile(path):
+    if path.startswith('api/'):
+        return jsonify(error='API route not found'), 404
+    if os.path.isfile(path) and (path.endswith(('.js', '.css', '.html', '.png', '.jpg', '.jpeg', '.svg', '.webp', '.ico')) and not path.startswith('docs/')):
         return send_from_directory('.', path)
     return send_from_directory('.', 'index.html')
 
 def _is_allowed_local_origin():
+    if os.environ.get('VERCEL'):
+        origin = request.headers.get('Origin', '')
+        return request.headers.get('Sec-Fetch-Site') != 'cross-site' and (not origin or origin == 'https://' + request.host)
     allowed = {f'http://127.0.0.1:{os.environ.get("PORT", "5050")}', f'http://localhost:{os.environ.get("PORT", "5050")}'}
     if request.headers.get('Origin') and request.headers['Origin'] not in allowed:
         return False
@@ -76,6 +86,14 @@ def _is_allowed_local_origin():
         return False
     return True
 
+
+@app.before_request
+def hosted_guard():
+    if secure_mode() and request.path.startswith('/api/') and not _is_allowed_local_origin():
+        return jsonify(error='Cross-origin API request rejected.'), 403
+
+from auth_api import init_auth
+init_auth(app)
 
 _PERSONA_MEDIA = {
     'aarav': {'voice_id': 'pNInz6obpgDQGcFmaJgB', 'ms_voice': 'en-IN-PrabhatNeural', 'crop': (190, 45, 834, 465)},
@@ -144,7 +162,7 @@ def _fetch_elevenlabs_audio(text: str, voice_id: str, api_key: str) -> bytes:
 
 def _portrait_jpeg_bytes(persona: str) -> bytes:
     root = os.path.dirname(os.path.abspath(__file__))
-    img_path = os.path.join(root, 'assets', f'{persona}.jpg')
+    img_path = os.path.join(root, 'assets', 'moderator.jpg' if persona == 'rahul' else f'{persona}.jpg')
     if not os.path.isfile(img_path):
         raise FileNotFoundError(f'Portrait missing for {persona}')
     crop_box = _PERSONA_MEDIA[persona].get('crop')
@@ -207,7 +225,7 @@ def keys_status():
     from ppt_ai import _env_config, _is_local_ollama, _pick_ollama_model, probe_ollama
     cfg = _env_config()
     ollama_running, ollama_models = (False, [])
-    if _is_local_ollama(cfg['base_url']):
+    if _is_local_ollama(cfg['base_url']) and not os.environ.get('VERCEL'):
         ollama_running, ollama_models = probe_ollama(cfg['base_url'])
     ai_ready = bool(cfg['api_key']) or (ollama_running and bool(ollama_models))
     active_model = _pick_ollama_model(cfg['model'], ollama_models) if ollama_running and ollama_models else cfg['model']
@@ -218,7 +236,7 @@ def keys_status():
     did_agents = [n for n in _PERSONA_MEDIA if os.environ.get('DID_AGENT_' + n.upper(), '').strip()]
     did_ready = (not did_disabled) and (bool(did_api) or bool(did_client and did_agents))
     heygen_ready = (not did_disabled) and bool(os.environ.get('HEYGEN_API_KEY', '').strip())
-    jsearch_ready = bool((os.environ.get('JSEARCH_API_KEY') or os.environ.get('RAPIDAPI_KEY') or '').strip())
+    jsearch_ready = bool((os.environ.get('OPENWEBNINJA_API_KEY') or os.environ.get('JSEARCH_API_KEY') or os.environ.get('RAPIDAPI_KEY') or '').strip())
     adzuna_ready = bool(os.environ.get('ADZUNA_APP_ID', '').strip() and os.environ.get('ADZUNA_APP_KEY', '').strip())
     google_img_ready = bool(
         (os.environ.get('GOOGLE_CSE_KEY', '').strip() and os.environ.get('GOOGLE_CSE_CX', '').strip())
@@ -251,7 +269,7 @@ def elevenlabs_tts():
     d = request.get_json(silent=True) or {}
     text = str(d.get('text') or '').strip()
     voice_id = str(d.get('voice_id') or os.environ.get('ELEVENLABS_VOICE_ID') or 'pNInz6obpgDQGcFmaJgB').strip()
-    api_key = str(d.get('api_key') or os.environ.get('ELEVENLABS_API_KEY') or '').strip()
+    api_key = str((None if secure_mode() else d.get('api_key')) or os.environ.get('ELEVENLABS_API_KEY') or '').strip()
     if not text or len(text) > 3000:
         return jsonify({'error': 'Invalid speech text (1-3000 chars).'}), 400
     if not re.fullmatch(r'[A-Za-z0-9_-]{6,64}', voice_id):
@@ -280,21 +298,25 @@ def avatar_talk():
     persona = str(d.get('persona') or 'aarav').strip().lower()
     if persona not in _PERSONA_MEDIA:
         persona = 'aarav'
+    if secure_mode() and len(text)>800:
+        return jsonify({'error':'Avatar speech is limited to 800 characters in the hosted pilot; using audio fallback.'}), 400
     if not text or len(text) > 2500:
         return jsonify({'error': 'Invalid speech text (1-2500 chars).'}), 400
 
-    raw_did_key = str(d.get('api_key') or os.environ.get('DID_API_KEY') or '').strip()
+    raw_did_key = str((None if secure_mode() else d.get('api_key')) or os.environ.get('DID_API_KEY') or '').strip()
     auth_header = _did_auth_header(raw_did_key)
     if not auth_header:
         return jsonify({'error': 'D-ID REST API key (DID_API_KEY) not configured.'}), 400
 
     try:
         source_url = _did_source_url(persona, auth_header)
-        el_key = str(d.get('elevenlabs_key') or os.environ.get('ELEVENLABS_API_KEY') or '').strip()
+        el_key = str((None if secure_mode() else d.get('elevenlabs_key')) or os.environ.get('ELEVENLABS_API_KEY') or '').strip()
         script = None
         if el_key:
             try:
-                voice_id = str(d.get('voice_id') or _PERSONA_MEDIA[persona]['voice_id']).strip()
+                voice_id = str((None if secure_mode() else d.get('voice_id')) or _PERSONA_MEDIA[persona]['voice_id']).strip()
+                if not re.fullmatch(r'[A-Za-z0-9_-]{6,64}', voice_id):
+                    raise ValueError('Invalid voice ID')
                 mp3 = _fetch_elevenlabs_audio(text, voice_id, el_key)
                 uploaded_audio = _multipart_post('https://api.d-id.com/audios', 'audio', f'{persona}.mp3', mp3, 'audio/mpeg', auth_header)
                 if uploaded_audio.get('url'):
@@ -365,7 +387,7 @@ def avatar_heygen_token():
     persona = str(d.get('persona') or 'aarav').strip().lower()
     if persona not in _PERSONA_MEDIA:
         persona = 'aarav'
-    api_key = str(d.get('api_key') or os.environ.get('HEYGEN_API_KEY') or '').strip()
+    api_key = str((None if secure_mode() else d.get('api_key')) or os.environ.get('HEYGEN_API_KEY') or '').strip()
     if not api_key:
         return jsonify({'error': 'HeyGen API key (HEYGEN_API_KEY) not configured.'}), 400
 

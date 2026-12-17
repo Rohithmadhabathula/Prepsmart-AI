@@ -1,6 +1,6 @@
 /**
 
- * PREPSMART AI - DESIGN THINKING LAB PROJECT
+ * PREPSMART AI - FINAL YEAR PROJECT
 
  * Core Application Engine & State Management
 
@@ -1423,15 +1423,15 @@ function getOrCreateUserData(email, name = null, domain = null) {
 
     let template = null;
 
-    if (emailLower.includes('rohith') || emailLower === 'rohithmadhabathula001@gmail.com') {
+    if (emailLower === USER_PROFILES_DB.rohith.email.toLowerCase()) {
 
         template = USER_PROFILES_DB['rohith'];
 
-    } else if (emailLower.includes('ananya')) {
+    } else if (emailLower === USER_PROFILES_DB.ananya.email.toLowerCase()) {
 
         template = USER_PROFILES_DB['ananya'];
 
-    } else if (emailLower.includes('vikram')) {
+    } else if (emailLower === USER_PROFILES_DB.vikram.email.toLowerCase()) {
 
         template = USER_PROFILES_DB['vikram'];
 
@@ -1451,7 +1451,7 @@ function getOrCreateUserData(email, name = null, domain = null) {
 
     const fallbackName = name || email.split('@')[0];
 
-    const fallbackDomain = domain || 'Design Thinking & AI Innovation';
+    const fallbackDomain = domain || 'Career & Communication Preparation';
 
     const initial = fallbackName.charAt(0).toUpperCase();
 
@@ -1942,18 +1942,6 @@ function applyUserDataToUI(userData) {
 
 function checkSavedSession() {
     let savedUser = localStorage.getItem('prepsmart_dt_user');
-    if (!savedUser) {
-        const defaultUser = {
-            email: 'rohithmadhabathula001@gmail.com',
-            name: 'Rohith Madhabathula',
-            domain: 'Lead Technical Architect & AI Specialist'
-        };
-        try {
-            localStorage.setItem('prepsmart_dt_user', JSON.stringify(defaultUser));
-            savedUser = JSON.stringify(defaultUser);
-        } catch (e) {}
-    }
-
     if (savedUser) {
 
         try {
@@ -2022,7 +2010,7 @@ function updateNavUserPill() {
 
         if (nameTxt) nameTxt.innerText = AppState.currentUser.name;
 
-        if (domainTxt) domainTxt.innerText = AppState.currentUser.domain || 'Design Thinking Hub';
+        if (domainTxt) domainTxt.innerText = AppState.currentUser.domain || 'Career Preparation';
 
         if (greetingName) greetingName.innerText = AppState.currentUser.name.split(' ')[0];
 
@@ -2214,6 +2202,13 @@ function submitLogin() {
 
     }
 
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        showAuthAlert('Enter a valid email address.', 'error'); return;
+    }
+    if (password.length < 6) {
+        showAuthAlert('Password must be at least 6 characters.', 'error'); return;
+    }
+
     const emailKey = email.toLowerCase();
 
     const accounts = getAccountsDB();
@@ -2233,25 +2228,7 @@ function submitLogin() {
         }
 
     } else {
-
-        // Auto-provision fresh personal isolated account for this email
-
-        const inferredName = email.split('@')[0].replace(/[^a-zA-Z0-9]/g, ' ').replace(/\b\w/g, c => c.toUpperCase()).trim();
-
-        account = {
-
-            email: email,
-
-            password: password,
-
-            name: inferredName || 'Candidate',
-
-            domain: 'Applied AI & Engineering Specialist'
-
-        };
-
-        saveAccountToDB(emailKey, account);
-
+        showAuthAlert('No account found on this device. Create an account first.', 'error'); return;
     }
 
     const user = {
@@ -2304,10 +2281,20 @@ function submitRegister() {
 
     }
 
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        showAuthAlert('Enter a valid email address.', 'error'); return;
+    }
+    if (password.length < 6) {
+        showAuthAlert('Password must be at least 6 characters.', 'error'); return;
+    }
+
     const emailKey = email.toLowerCase();
 
     const accounts = getAccountsDB();
 
+    if (Object.hasOwn(accounts, emailKey)) {
+        showAuthAlert('An account with this email already exists. Sign in instead.', 'error'); return;
+    }
     // Create fresh isolated account
 
     const newAccount = {
@@ -2367,99 +2354,17 @@ function quickGuestLogin() {
 // ==========================================================================
 
 function openProfileSettingsModal() {
-
-    const activeData = AppState.currentUserData || (AppState.currentUser ? getOrCreateUserData(AppState.currentUser.email) : USER_PROFILES_DB['rohith']);
-
-    const exec = activeData.executiveResume || {};
-
-    
-
-    // Populate form fields
-
-    const nameInput = document.getElementById('settings-name-input');
-
-    const emailInput = document.getElementById('settings-email-input');
-
-    const roleInput = document.getElementById('settings-role-input');
-
-    const phoneInput = document.getElementById('settings-phone-input');
-
-    const locInput = document.getElementById('settings-location-input');
-
-    const linkedinInput = document.getElementById('settings-linkedin-input');
-
-    const githubInput = document.getElementById('settings-github-input');
-
-    const bioInput = document.getElementById('settings-bio-input');
-
-    const degreeInput = document.getElementById('settings-degree-input');
-
-    const skillsInput = document.getElementById('settings-skills-input');
-
-    const trackSelect = document.getElementById('settings-track-select');
-
-    const avatarPreview = document.getElementById('settings-avatar-preview');
-
-    if (nameInput) nameInput.value = activeData.name || '';
-
-    if (emailInput) emailInput.value = activeData.email || '';
-
-    if (roleInput) roleInput.value = activeData.targetRole || activeData.domain || '';
-
-    if (phoneInput) phoneInput.value = exec.phone || '+91 98765 43210';
-
-    if (locInput) locInput.value = exec.location || 'Hyderabad, India';
-
-    if (linkedinInput) linkedinInput.value = exec.linkedinUrl || 'https://linkedin.com';
-
-    if (githubInput) githubInput.value = exec.githubUrl || 'https://github.com';
-
-    if (bioInput) bioInput.value = exec.summary || '';
-
-    
-
-    if (degreeInput) {
-
-        degreeInput.value = (exec.education && exec.education[0]) 
-
-            ? `${exec.education[0].degree} - ${exec.education[0].institution}` 
-
-            : 'B.Tech in Computer Science & Engineering';
-
-    }
-
-    if (skillsInput) {
-
-        skillsInput.value = (exec.skills && typeof exec.skills === 'object')
-
-            ? Object.values(exec.skills).join(', ')
-
-            : 'Python, JavaScript, REST APIs, Microservices, Cloud';
-
-    }
-
-    if (trackSelect && activeData.defaultTrack) {
-
-        trackSelect.value = activeData.defaultTrack;
-
-    }
-
-    if (avatarPreview) {
-
-        avatarPreview.innerText = (activeData.name ? activeData.name.charAt(0) : 'U').toUpperCase();
-
-    }
-
-    // Hide dropdown if open
-
-    const dd = document.getElementById('user-profile-dropdown');
-
-    if (dd) dd.style.display = 'none';
-
-    const modal = document.getElementById('profile-settings-modal');
-
-    if (modal) modal.style.display = 'flex';
-
+    if (!AppState.currentUser) return;
+    const u = getOrCreateUserData(AppState.currentUser.email, AppState.currentUser.name, AppState.currentUser.domain);
+    const r = u.executiveResume || {}, e = r.education?.[0] || {}, sk = r.skills || {};
+    const put = (id, value) => { const el = document.getElementById(id); if (el) el.value = value ?? ''; };
+    const txt = (id, value) => { const el = document.getElementById(id); if (el) el.textContent = value ?? ''; };
+    for (const [id, value] of Object.entries({'set-name': u.name, 'set-email': AppState.currentUser.email, 'set-phone':r.phone, 'set-location':r.location, 'set-linkedin':r.linkedinUrl, 'set-github':r.githubUrl, 'set-summary':r.summary, 'set-domain':u.domain, 'set-target-role':u.targetRole, 'set-institution':e.institution, 'set-degree':e.degree, 'set-year':e.year, 'set-gpa':e.gpa, 'set-skills-languages':sk.languages, 'set-skills-tools':sk.tools||sk.disciplines, 'set-current-pw':'', 'set-new-pw':'', 'set-confirm-pw':''})) put(id,value);
+    txt('set-avatar-preview',u.name?.charAt(0).toUpperCase() || 'U');
+    txt('set-header-name',u.name); txt('set-header-email',AppState.currentUser.email);
+    document.getElementById('user-profile-dropdown').style.display='none';
+    switchSettingsTab('personal');
+    document.getElementById('profile-settings-modal').style.display='flex';
 }
 
 function closeProfileSettingsModal() {
@@ -2471,139 +2376,37 @@ function closeProfileSettingsModal() {
 }
 
 function switchSettingsTab(tabName) {
-
-    document.querySelectorAll('.settings-tab-btn').forEach(btn => {
-
-        btn.classList.toggle('active', btn.getAttribute('data-tab') === tabName);
-
-    });
-
-    document.querySelectorAll('.settings-tab-pane').forEach(pane => {
-
-        pane.classList.remove('active');
-
-    });
-
-    const activePane = document.getElementById('settings-pane-' + tabName);
-
-    if (activePane) activePane.classList.add('active');
-
+    for (const btn of document.querySelectorAll('.settings-tab-btn')) btn.classList.toggle('active',btn.id==='stab-'+tabName);
+    for (const pane of document.querySelectorAll('.settings-tab-pane')) {
+        const selected=pane.id==='spane-'+tabName; pane.classList.toggle('active',selected); pane.style.display=selected?'block':'none';
+    }
+    const save=document.getElementById('settings-save-button');
+    if(save) save.textContent=tabName==='security'?'Update Password':'Save Profile Settings';
 }
 
 function saveProfileSettings() {
-
-    const name = document.getElementById('settings-name-input').value.trim();
-
-    const role = document.getElementById('settings-role-input').value.trim();
-
-    const phone = document.getElementById('settings-phone-input').value.trim();
-
-    const location = document.getElementById('settings-location-input').value.trim();
-
-    const linkedin = document.getElementById('settings-linkedin-input').value.trim();
-
-    const github = document.getElementById('settings-github-input').value.trim();
-
-    const bio = document.getElementById('settings-bio-input').value.trim();
-
-    const degree = document.getElementById('settings-degree-input').value.trim();
-
-    const skills = document.getElementById('settings-skills-input').value.trim();
-
-    const track = document.getElementById('settings-track-select').value;
-
-    if (!name) {
-
-        showToast('Please enter your full name.', 'warn');
-
-        return;
-
-    }
-
-    const email = AppState.currentUser ? AppState.currentUser.email : 'rohithmadhabathula001@gmail.com';
-
-    const emailKey = email.toLowerCase();
-
-    const storageKey = 'prepsmart_userdata_' + emailKey;
-
-    let userData = getOrCreateUserData(email);
-
-    userData.name = name;
-
-    userData.domain = role || userData.domain;
-
-    userData.targetRole = role;
-
-    userData.defaultTrack = track;
-
-    userData.initial = name.charAt(0).toUpperCase();
-
-    if (!userData.executiveResume) userData.executiveResume = {};
-
-    userData.executiveResume.name = name.toUpperCase();
-
-    userData.executiveResume.title = role;
-
-    userData.executiveResume.phone = phone;
-
-    userData.executiveResume.location = location;
-
-    userData.executiveResume.linkedinUrl = linkedin;
-
-    userData.executiveResume.githubUrl = github;
-
-    userData.executiveResume.summary = bio;
-
-    if (userData.executiveResume.education && userData.executiveResume.education[0]) {
-
-        userData.executiveResume.education[0].degree = degree;
-
-    }
-
-    if (userData.executiveResume.skills) {
-
-        userData.executiveResume.skills.disciplines = skills;
-
-    }
-
-    // Persist to user's isolated storage
-
-    localStorage.setItem(storageKey, JSON.stringify(userData));
-
-    // Update in AppState
-
-    if (AppState.currentUser) {
-
-        AppState.currentUser.name = name;
-
-        AppState.currentUser.domain = role;
-
-        localStorage.setItem('prepsmart_dt_user', JSON.stringify(AppState.currentUser));
-
-    }
-
-    // Update account record
-
-    const accounts = getAccountsDB();
-
-    if (accounts[emailKey]) {
-
-        accounts[emailKey].name = name;
-
-        accounts[emailKey].domain = role;
-
-        localStorage.setItem('prepsmart_accounts', JSON.stringify(accounts));
-
-    }
-
-    applyUserDataToUI(userData);
-
-    updateNavUserPill();
-
-    closeProfileSettingsModal();
-
-    showToast('Profile settings saved successfully!', 'success');
-
+    if (!AppState.currentUser) return;
+    if(document.getElementById('spane-security').classList.contains('active')) { updateAccountPassword(); return; }
+    const get=id=>document.getElementById(id).value.trim(), name=get('set-name');
+    if(!name){showToast('Please enter your full name.','warn');return;}
+    const email=AppState.currentUser.email.toLowerCase(), u=getOrCreateUserData(email);
+    const domain=get('set-domain'), role=get('set-target-role');
+    Object.assign(u,{name,domain,targetRole:role,initial:name.charAt(0).toUpperCase()});
+    const r=u.executiveResume ||= {};
+    Object.assign(r,{name:name.toUpperCase(),title:role,phone:get('set-phone'),location:get('set-location'),linkedinUrl:get('set-linkedin'),githubUrl:get('set-github'),summary:get('set-summary')});
+    if(!Array.isArray(r.education))r.education=[];
+    r.education[0]={...(r.education[0]||{}),institution:get('set-institution'),degree:get('set-degree'),year:get('set-year'),gpa:get('set-gpa')};
+    r.skills={...(r.skills||{}),languages:get('set-skills-languages'),tools:get('set-skills-tools'),disciplines:get('set-skills-tools')};
+    try{
+        localStorage.setItem('prepsmart_userdata_'+email,JSON.stringify(u));
+        Object.assign(AppState.currentUser,{name,domain});
+        localStorage.setItem('prepsmart_dt_user',JSON.stringify(AppState.currentUser));
+        localStorage.setItem('prepsmart_last_active_user',JSON.stringify(AppState.currentUser));
+        const accounts=getAccountsDB();
+        if(accounts[email]){Object.assign(accounts[email],{name,domain});localStorage.setItem('prepsmart_accounts',JSON.stringify(accounts));}
+        applyUserDataToUI(u); updateNavUserPill(); closeProfileSettingsModal();
+        showToast('Profile settings saved successfully!','success');
+    }catch(e){showToast('Could not save profile settings. Check browser storage.','warn');}
 }
 
 function exportUserDataJSON() {
@@ -2625,51 +2428,16 @@ function exportUserDataJSON() {
 }
 
 function updateAccountPassword() {
-
-    const currentPass = document.getElementById('curr-password-input').value;
-
-    const newPass = document.getElementById('new-password-input').value;
-
-    const confirmPass = document.getElementById('confirm-password-input').value;
-
-    if (!newPass || newPass.length < 6) {
-
-        showToast('Password must be at least 6 characters long.', 'warn');
-
-        return;
-
-    }
-
-    if (newPass !== confirmPass) {
-
-        showToast('New passwords do not match.', 'error');
-
-        return;
-
-    }
-
-    const email = AppState.currentUser ? AppState.currentUser.email : 'rohithmadhabathula001@gmail.com';
-
-    const emailKey = email.toLowerCase();
-
-    const accounts = getAccountsDB();
-
-    if (accounts[emailKey]) {
-
-        accounts[emailKey].password = newPass;
-
-        localStorage.setItem('prepsmart_accounts', JSON.stringify(accounts));
-
-        showToast('Password updated successfully!', 'success');
-
-        document.getElementById('curr-password-input').value = '';
-
-        document.getElementById('new-password-input').value = '';
-
-        document.getElementById('confirm-password-input').value = '';
-
-    }
-
+    if(!AppState.currentUser)return;
+    const get=id=>document.getElementById(id).value.trim();
+    const current=get('set-current-pw'), password=get('set-new-pw'), confirm=get('set-confirm-pw');
+    const email=AppState.currentUser.email.toLowerCase(), accounts=getAccountsDB(), account=accounts[email];
+    if(!account || account.password!==current){showToast('Current password is incorrect.','error');return;}
+    if(password.length<6){showToast('Password must be at least 6 characters.','warn');return;}
+    if(password!==confirm){showToast('New passwords do not match.','error');return;}
+    account.password=password;saveAccountToDB(email,account);
+    ['set-current-pw','set-new-pw','set-confirm-pw'].forEach(id=>document.getElementById(id).value='');
+    showToast('Password updated successfully!','success');closeProfileSettingsModal();
 }
 
 function switchAuthTab(tab) {
@@ -2747,6 +2515,10 @@ function navigateTo(viewId) {
         viewId = 'login';
 
     }
+
+    // The public landing page and signed-in workspace share the existing auth flow.
+    document.body.classList.toggle('ps-landing-mode', viewId === 'login');
+    document.body.classList.remove('ps-auth-mode');
 
     // When on login page, never show user profile in top-right corner
 
@@ -2883,7 +2655,7 @@ function populateSpeechVoices() {
 
     if (!select) return;
 
-    select.innerHTML = '';
+    select.innerHTML = '<option value="auto">Automatic persona-matched voice</option>';
 
     // Filter for Indian English voices or Indian accents first
 
@@ -2891,7 +2663,6 @@ function populateSpeechVoices() {
 
         v.lang === 'en-IN' || 
 
-        v.lang === 'hi-IN' || 
 
         v.name.toLowerCase().includes('india') || 
 
@@ -2937,14 +2708,7 @@ function populateSpeechVoices() {
 
         opt.innerText = `${voice.name} (${voice.lang}) ${isIndian ? '🇮🇳 Recommended' : ''}`;
 
-        if (isIndian && !AppState.voiceSettings.webspeechVoiceName) {
-
-            opt.selected = true;
-
-            AppState.voiceSettings.webspeechVoiceName = voice.name;
-
-        }
-
+        if (voice.name === AppState.voiceSettings.webspeechVoiceName) opt.selected=true;
         select.appendChild(opt);
 
     });
@@ -2953,6 +2717,16 @@ function populateSpeechVoices() {
 
 function openVoiceSettingsModal() {
 
+    const v=AppState.voiceSettings;
+    populateSpeechVoices();
+    document.getElementById('engine-mode-select').value=v.engine;
+    document.getElementById('webspeech-voice-select').value=v.webspeechVoiceName || 'auto';
+    document.getElementById('elevenlabs-voice-select').value=v.elevenlabsVoiceId;
+    document.getElementById('voice-rate-slider').value=v.rate;
+    document.getElementById('voice-pitch-slider').value=v.pitch;
+    document.getElementById('rate-display').textContent=v.rate+'x';
+    document.getElementById('pitch-display').textContent=v.pitch;
+    toggleEngineMode(v.engine);
     document.getElementById('voice-settings-modal').style.display = 'flex';
 
 }
@@ -3169,93 +2943,22 @@ const PERSONA_VOICE_CONFIGS = {
 
 };
 
-function getVoiceForPersona(personaKey) {
-
-    if ((!availableVoices || availableVoices.length === 0) && 'speechSynthesis' in window) {
-
-        try {
-
-            availableVoices = window.speechSynthesis.getVoices() || [];
-
-        } catch (e) {}
-
-    }
-
-    const config = PERSONA_VOICE_CONFIGS[personaKey] || PERSONA_VOICE_CONFIGS['aarav'];
-
-    const isFemale = config.gender === 'female';
-
-    const femaleKeywords = ['female', 'heera', 'swara', 'zira', 'kavya', 'samantha', 'victoria', 'karen', 'fiona', 'moira', 'alice', 'catherine'];
-
-    const maleKeywords = ['male', 'ravi', 'hemant', 'david', 'mark', 'george', 'daniel', 'guy', 'richard', 'james'];
-
-    let genderPool = [];
-
-    if (isFemale) {
-
-        genderPool = availableVoices.filter(v => {
-
-            const nameLower = (v.name || '').toLowerCase();
-
-            return femaleKeywords.some(k => nameLower.includes(k)) || (!maleKeywords.some(k => nameLower.includes(k)) && (v.lang || '').startsWith('en'));
-
-        });
-
-    } else {
-
-        genderPool = availableVoices.filter(v => {
-
-            const nameLower = (v.name || '').toLowerCase();
-
-            return maleKeywords.some(k => nameLower.includes(k)) || (!femaleKeywords.some(k => nameLower.includes(k)) && (v.lang || '').startsWith('en'));
-
-        });
-
-    }
-
-    if (genderPool.length === 0) {
-
-        genderPool = availableVoices;
-
-    }
-
-    // Try keyword match first
-
-    for (const kw of config.voiceFilterKeywords) {
-
-        const found = genderPool.find(v => (v.name || '').toLowerCase().includes(kw) || (v.lang || '').toLowerCase().includes(kw));
-
-        if (found) return found;
-
-    }
-
-    // Pick offset voice to guarantee distinct voice index per persona
-
-    if (genderPool.length > 1) {
-
-        const idx = (config.voiceIndexOffset || 0) % genderPool.length;
-
-        return genderPool[idx];
-
-    }
-
-    return genderPool[0] || availableVoices[0] || null;
-
+function getVoiceForPersona(personaKey, preferred = false) {
+    const voices=window.speechSynthesis?.getVoices?.() || [];
+    const english=voices.filter(v=>/^en/i.test(v.lang||''));
+    const chosen=english.find(v=>v.name===AppState.voiceSettings.webspeechVoiceName);
+    if(preferred && chosen)return chosen;
+    const config=PERSONA_VOICE_CONFIGS[personaKey] || PERSONA_VOICE_CONFIGS.aarav;
+    const female=/\b(female|heera|swara|zira|kavya|samantha|victoria|neerja|raveena|aditi|karen|fiona|moira|alice|catherine|aria|jenny|susan)\b/i;
+    const male=/\b(male|ravi|hemant|david|mark|george|daniel|guy|richard|james|prabhat|ryan|alex|fred)\b/i;
+    const gender=config.gender==='female'?female:male, opposite=config.gender==='female'?male:female;
+    const same=english.filter(v=>gender.test(v.name)&&!opposite.test(v.name));
+    if(chosen && same.includes(chosen))return chosen;
+    return same.find(v=>/^en-IN$/i.test(v.lang)) || same[config.voiceIndexOffset%same.length] || english.find(v=>/^en-IN$/i.test(v.lang)&&!opposite.test(v.name)) || english.find(v=>!opposite.test(v.name)) || null;
 }
-
-// Global active utterance set to completely prevent Chrome V8 garbage collection
-
 window._activeUtterances = window._activeUtterances || new Set();
-
 let speechSafetyWatchdog = null;
-
 let speechPulseInterval = null;
-
-/**
-
- * Unlocks browser audio output synchronously during user gesture.
-
- */
 
 function unlockBrowserAudio() {
 
@@ -3379,14 +3082,8 @@ function speakText(text, onCompleteCallback = null, personaOverride = null) {
 
     // If verified ElevenLabs key exists and engine is elevenlabs, use it; otherwise Web Speech
 
-    if (AppState.voiceSettings.engine === 'elevenlabs' && 
-
-        AppState.voiceSettings.elevenlabsKey && 
-
-        AppState.voiceSettings.elevenlabsKey.length > 15) {
-
-        speakWithElevenLabs(cleanText, onCompleteCallback, persona);
-
+    if (AppState.voiceSettings.engine === 'elevenlabs' && window.PrepVoiceTTS?.(cleanText,persona,()=>{setAvatarSpeaking(false);onCompleteCallback?.();},()=>speakWithWebSpeech(cleanText,onCompleteCallback,persona))) {
+        setAvatarSpeaking(true);
     } else {
 
         speakWithWebSpeech(cleanText, onCompleteCallback, persona);
@@ -3539,13 +3236,13 @@ function speakWithWebSpeech(text, onCompleteCallback, personaKey = null) {
 
     // Moderate, clean pitch and rate to avoid synthesizer glitches
 
-    const rawPitch = config.pitch || 1.0;
+    const rawPitch = Number(AppState.voiceSettings.pitch) || 1.0;
 
-    const rawRate = config.rate || 1.0;
+    const rawRate = Number(AppState.voiceSettings.rate) || 1.0;
 
-    utterance.pitch = Math.max(0.88, Math.min(1.18, rawPitch));
+    utterance.pitch = Math.max(0.8, Math.min(1.2, rawPitch * (config.pitch || 1)));
 
-    utterance.rate = Math.max(0.92, Math.min(1.08, rawRate));
+    utterance.rate = Math.max(0.8, Math.min(1.3, rawRate * (config.rate || 1)));
 
     utterance.lang = 'en-IN';
 
@@ -3690,6 +3387,7 @@ function speakWithWebSpeech(text, onCompleteCallback, personaKey = null) {
 }
 
 function stopAllSpeech() {
+    window.PrepVoiceTTSStop?.();
 
     if (speechSafetyWatchdog) {
 
@@ -3815,7 +3513,7 @@ function testJAMVoice() {
 
     playStartChime();
 
-    const sample = `Namaste Rohith! I am Dr. Kavita Reddy, your Fluency Coach. Voice audio is online and ready for your 60-second speech.`;
+    const sample = `Namaste! I am Dr. Kavita Reddy, your Fluency Coach. Voice audio is online and ready for your 60-second speech.`;
 
     speakText(sample, () => {
 
@@ -3826,9 +3524,31 @@ function testJAMVoice() {
 }
 
 function testVoiceSynthesis() {
-
-    testInterviewerVoice();
-
+    unlockBrowserAudio(); stopAllSpeech();
+    const mode=document.getElementById('engine-mode-select').value;
+    const out=document.getElementById('test-voice-status');
+    const rate=Number(document.getElementById('voice-rate-slider').value)||1;
+    const pitch=Number(document.getElementById('voice-pitch-slider').value)||1;
+    const sample='Namaste! This is your selected PrepSmart AI voice. You can adjust the pace and pitch.';
+    out.textContent='Playing sample…';
+    if(mode==='elevenlabs'){
+        const name=document.getElementById('elevenlabs-voice-select').selectedOptions[0]?.textContent.trim().split(' (')[0]||'Voice';
+        const key=document.getElementById('elevenlabs-key-input').value.trim();
+        const voice_id=document.getElementById('elevenlabs-voice-select').value;
+        fetch('/api/tts/elevenlabs',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:'Namaste! I am '+name+'. This is your selected voice.',voice_id,api_key:key})})
+        .then(async r=>{if(!r.ok)throw Error('Voice service or API key unavailable');return r.blob();})
+        .then(blob=>{const url=URL.createObjectURL(blob), audio=new Audio(url);audio.playbackRate=rate;audio.onended=()=>{URL.revokeObjectURL(url);out.textContent='Sample complete';};audio.onerror=()=>{URL.revokeObjectURL(url);out.textContent='Voice playback failed';};return audio.play();})
+        .catch(e=>out.textContent=e.message);return;
+    }
+    if(!window.speechSynthesis){out.textContent='Browser speech synthesis unavailable';return;}
+    const name=document.getElementById('webspeech-voice-select').value;
+    const voice=speechSynthesis.getVoices().find(v=>v.name===name)||getVoiceForPersona(AppState.interviewPersona||'aarav');
+    const u=new SpeechSynthesisUtterance(sample);
+    if(voice){u.voice=voice;u.lang=voice.lang;}else u.lang='en-IN';
+    u.rate=rate;u.pitch=pitch;window._activeUtterances.add(u);
+    u.onend=()=>{window._activeUtterances.delete(u);out.textContent='Sample complete';};
+    u.onerror=()=>{window._activeUtterances.delete(u);out.textContent='Requested voice unavailable on this device';};
+    speechSynthesis.speak(u);
 }
 
 // ==========================================================================
@@ -5419,11 +5139,7 @@ function selectInterviewerPersona(persona, updatePreview = true) {
 
     const config = PERSONA_VOICE_CONFIGS[persona] || PERSONA_VOICE_CONFIGS['aarav'];
 
-    AppState.voiceSettings.pitch = config.pitch;
-
-    AppState.voiceSettings.rate = config.rate;
-
-    AppState.voiceSettings.elevenlabsVoiceId = config.elevenlabsVoiceId;
+    // Persona selection must not overwrite saved voice controls.
 
     if (persona === 'priya') {
 
@@ -7244,35 +6960,94 @@ function stopGDSimulation() {
 // ==========================================================================
 
 const JAMTopicsList = [
-
-    "Sustainable Cities: Urban Green Corridors",
-
-    "Why First-Principles Thinking Outperforms Rote Learning",
-
-    "The Ethics of Autonomous AI Agents in Healthcare",
-
-    "How Failure is the Greatest Catalyst in Design Thinking",
-
-    "Digital Nomads and the Evolution of the Knowledge Economy"
-
+    "Sustainable cities and green urban spaces",
+    "The importance of learning from failure",
+    "AI in everyday life",
+    "Why communication matters in engineering",
+    "Digital privacy and personal responsibility",
+    "Online education versus classroom learning",
+    "Teamwork in college projects",
+    "The role of renewable energy",
+    "How to manage time effectively",
+    "The value of internships",
+    "Road safety and responsible driving",
+    "Social media and student wellbeing",
+    "Financial literacy for young adults",
+    "Water conservation at home",
+    "The future of remote work",
+    "Why critical thinking is important",
+    "The impact of automation on careers",
+    "Should coding be taught in every branch?",
+    "Building inclusive communities",
+    "How to handle constructive feedback",
+    "The benefits of reading",
+    "Electric vehicles and transportation",
+    "Work-life balance for students",
+    "The role of ethics in technology",
+    "How to overcome stage fear",
+    "The importance of lifelong learning",
+    "Responsible use of smartphones",
+    "Making public transport better",
+    "The future of space exploration",
+    "The power of active listening",
+    "Should college attendance be mandatory?",
+    "The impact of climate change on agriculture",
+    "Learning a new language",
+    "The importance of cybersecurity",
+    "How startups solve everyday problems",
+    "The value of volunteering",
+    "Why teamwork beats individual talent",
+    "The future of smart homes",
+    "Digital payments and security",
+    "How to prepare for a job interview",
+    "The value of a side project",
+    "Mental wellbeing during exams",
+    "Quality education for all",
+    "The role of creativity in STEM",
+    "How students can reduce waste",
+    "What makes a good leader?",
+    "Can technology improve healthcare?",
+    "The importance of adaptability",
+    "How to build a good habit",
+    "The future of robotics",
+    "The role of research in education",
+    "Why clear writing matters",
+    "The impact of tourism on local communities",
+    "Learning through practical experiments",
+    "Balancing ambition and patience",
+    "How to make cities accessible",
+    "Why punctuality matters",
+    "The benefits of sport in college",
+    "What makes a good mentor?",
+    "The future of public libraries"
 ];
-
+let jamSelectedTopic = null, jamTopicOwner = null;
 let jamWebcamStream = null;
 let jamRec = null;
 let jamFinalTranscript = '';
 
 function spinNewJAMTopic() {
-
-    const idx = Math.floor(Math.random() * JAMTopicsList.length);
-
-    document.getElementById('jam-topic-display').innerText = `"${JAMTopicsList[idx]}"`;
-
-    showToast('New JAM topic spun!', 'info');
-
+    if(AppState.isJAMActive)return;
+    const key='prepsmart.jam.topics.v2.'+((AppState.currentUser?.id ? 'server:'+AppState.currentUser.id : AppState.currentUser?.email)||'local');
+    jamTopicOwner=key;
+    let used=[]; try{used=JSON.parse(localStorage.getItem(key)||'[]');if(!Array.isArray(used))used=[];}catch(e){}
+    let remaining=JAMTopicsList.filter(t=>!used.includes(t));
+    if(!remaining.length){showToast('All JAM topics completed. Starting a new cycle.','info');used=jamSelectedTopic?[jamSelectedTopic]:[];remaining=JAMTopicsList.filter(t=>!used.includes(t));}
+    jamSelectedTopic=remaining[Math.floor(Math.random()*remaining.length)];
+    try{localStorage.setItem(key,JSON.stringify([...used,jamSelectedTopic]));}catch(e){}
+    document.getElementById('jam-topic-display').textContent='"'+jamSelectedTopic+'"';
 }
 
-function startJAMChallenge() {
-
+async function startJAMChallenge() {
+    if(AppState.isJAMActive)return;
+    if(!navigator.mediaDevices?.getUserMedia){showToast('Camera and microphone require HTTPS and browser permission.','warn');return;}
+    const button=document.getElementById('btn-start-jam'); button.disabled=true;
+    unlockBrowserAudio();
+    try{jamWebcamStream=await navigator.mediaDevices.getUserMedia({video:true,audio:true});}
+    catch(e){showToast('Please allow both camera and microphone before starting JAM.','warn');return;}
+    finally{button.disabled=false;}
+    if(AppState.currentView!=='jam'){jamWebcamStream.getTracks().forEach(t=>t.stop());jamWebcamStream=null;return;}
+    if(!jamSelectedTopic||jamTopicOwner!=='prepsmart.jam.topics.v2.'+((AppState.currentUser?.id ? 'server:'+AppState.currentUser.id : AppState.currentUser?.email)||'local'))spinNewJAMTopic();
     unlockBrowserAudio();
 
     playStartChime();
@@ -7287,6 +7062,9 @@ function startJAMChallenge() {
 
     AppState.jamTranscript = '';
     jamFinalTranscript = '';
+    for (const id of ['jam-filler-count','jam-word-count']) document.getElementById(id).innerText='0';
+    document.getElementById('jam-fluency-score').innerText='--';
+    document.getElementById('jam-transcript-box').innerText='Listening will start after the coach prompt.';
 
     const startBtn = document.getElementById('btn-start-jam');
 
@@ -7310,37 +7088,9 @@ function startJAMChallenge() {
 
     const jamRecPill = document.getElementById('jam-rec-pill');
 
-    if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-
-        navigator.mediaDevices.getUserMedia({ video: true, audio: true })
-
-            .then(stream => {
-
-                jamWebcamStream = stream;
-
-                if (jamVideo) {
-
-                    jamVideo.srcObject = stream;
-
-                    jamVideo.style.display = 'block';
-
-                    jamVideo.play();
-
-                }
-
-                if (jamPlaceholder) jamPlaceholder.style.display = 'none';
-
-                if (jamRecPill) jamRecPill.style.display = 'flex';
-
-            })
-
-            .catch(err => {
-
-                console.warn('JAM webcam access error:', err);
-
-            });
-
-    }
+    jamVideo.srcObject=jamWebcamStream;jamVideo.style.display='block';jamVideo.play().catch(()=>{});
+    if(jamPlaceholder)jamPlaceholder.style.display='none';
+    if(jamRecPill)jamRecPill.style.display='flex';
 
     // 2. Dr. Kavita Reddy (Coach) introduces the challenge with Female Voice
 
@@ -7361,6 +7111,7 @@ function startJAMChallenge() {
     const jamPrompt = `Namaste ${firstName}. Your topic is ${topic}. Speak with confidence. Your 60 seconds start now!`;
 
     speakText(jamPrompt, () => {
+        if(!AppState.isJAMActive)return;
 
         // Start 60s Countdown Timer after prompt
 
@@ -7371,6 +7122,7 @@ function startJAMChallenge() {
         const totalDash = 440;
 
         AppState.jamTimerInterval = setInterval(() => {
+            if (!jamWebcamStream?.getTracks().every(t=>t.readyState==='live' && t.enabled)){cancelJAMChallenge();showToast('JAM stopped: camera or microphone disconnected.','warn');return;}
 
             AppState.jamTimeRemaining--;
 
@@ -7413,7 +7165,8 @@ function startJAMSpeechRecognition() {
 
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 
-    if (!SpeechRecognition || !AppState.isJAMActive) return;
+    if (!AppState.isJAMActive) return;
+    if (!SpeechRecognition) { document.getElementById('jam-mic-badge').innerText='Speech recognition unavailable in this browser'; return; }
 
     stopJAMSpeechRecognition();
 
@@ -7486,14 +7239,18 @@ function startJAMSpeechRecognition() {
 
     };
 
-    recog.onerror = () => { };
+    recog.onerror = (e) => { if (AppState.isJAMActive && jamRec === recog && e.error !== 'no-speech' && e.error !== 'aborted') {
+        document.getElementById('jam-mic-badge').innerText='Speech recognition unavailable ('+e.error+')';
+        stopJAMSpeechRecognition();
+    } };
 
-    try { recog.start(); } catch (e) {}
+    try { recog.start(); } catch (e) { document.getElementById('jam-mic-badge').innerText='Could not start speech recognition'; }
 
 }
 
 function finishJAMChallenge() {
 
+    jamSelectedTopic=null;
     AppState.isJAMActive = false;
 
     clearInterval(AppState.jamTimerInterval);
@@ -7534,14 +7291,18 @@ function finishJAMChallenge() {
 
     document.getElementById('jam-res-pace').innerText = words === 0 ? '0 Words captured' : `${Math.round(words)} Words (${words >= 85 ? 'Optimal Dynamic' : 'Steady'})`;
 
-    document.getElementById('jam-res-pauses').innerText = `${fillers} Fillers`;
-
+    document.getElementById('jam-res-pauses').innerText = words ? `${fillers} Fillers` : 'Not measured';
+    document.getElementById('jam-res-comment').innerText = words === 0
+        ? 'No speech was captured. Check microphone permissions and browser speech recognition. Content and delivery cannot be assessed.'
+        : 'Transcript-based practice estimate only. '+(words<20?'Try developing your idea with an example. ':'')+(fillers?'Replace repeated fillers with short pauses. ':'')+'Review the transcript for recognition errors. This does not measure content accuracy or confidence.';
+    const video=document.getElementById('jam-user-video'); if(video)video.srcObject=null;
     evalBox.scrollIntoView({ behavior: 'smooth' });
 
 }
 
 function cancelJAMChallenge() {
 
+    stopAllSpeech(); jamSelectedTopic=null;
     AppState.isJAMActive = false;
 
     clearInterval(AppState.jamTimerInterval);

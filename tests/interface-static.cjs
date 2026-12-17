@@ -1,0 +1,41 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const vm=require('node:vm');
+const root=path.resolve(__dirname,'..');
+const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+const css=fs.readFileSync(path.join(root,'interface.css'),'utf8');
+const script=fs.readFileSync(path.join(root,'interface.js'),'utf8');
+const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);
+assert.equal(ids.length,new Set(ids).size,'No duplicate IDs');
+const landing=html.slice(html.indexOf('id="ps-landing"'),html.indexOf('<!-- Background Animated Glow Blobs -->'));
+assert.equal([...landing.matchAll(/<details>/g)].length,6);
+assert.equal([...landing.matchAll(/<article class="ps-feature-row/g)].length,3);
+assert.equal([...landing.matchAll(/<article class="ps-plan/g)].length,3);
+for(const m of landing.matchAll(/href="#([^"]+)"/g))assert(ids.includes(m[1]),m[1]);
+for(const m of html.matchAll(/(?:<script src|<link rel="stylesheet" href)="([^"]+)"/g)){
+ if(!m[1].startsWith('https://'))assert(fs.existsSync(path.join(root,m[1])),m[1]);
+}
+assert(!html.match(/id="login-password"[^>]*\bvalue=/s),'No prefilled password');
+assert(!html.match(/id="login-email"[^>]*\bvalue=/s),'No prefilled email');
+assert.match(css,/@media\(max-width:600px\)/);
+assert.match(css,/#doom-launch \.ps-chat-mark\{display:inline-block\}/);
+const make=(dataset={})=>({dataset,attrs:new Map(),listeners:{},classList:{values:new Set(),add(k){this.values.add(k)},remove(k){this.values.delete(k)},toggle(k,force){if(force)this.add(k);else this.remove(k)}},addEventListener(k,fn){this.listeners[k]=fn},setAttribute(k,v){this.attrs.set(k,v)},getAttribute(k){return this.attrs.get(k)},focus(){this.focused=true},click(){this.clicked=true;this.listeners.click?.()}});
+const menu=make(), auth=make({psAuth:'register'}), home=make(), doom=make(), card=make(), launch=make(), register=make(), year=make(), wordmark=make(), anchor=make(), landingEl=make(),body=make();
+landingEl.querySelector=s=>s==='.ps-menu-toggle'?menu:wordmark;
+landingEl.querySelectorAll=()=>[anchor];
+const nodes={'ps-landing':landingEl,'doom-launch':launch,'reg-name':register,'ps-year':year};
+const selectors={'[data-ps-auth]':[auth],'[data-ps-home]':[home],'[data-ps-doom]':[doom],'#view-dashboard .feature-card':[card]};
+let tab,view;
+const document={body,getElementById:id=>nodes[id],querySelectorAll:q=>selectors[q]||[],addEventListener(){}};
+vm.runInNewContext(script,{document,window:{AppState:{currentUser:null},scrollTo(){}},switchAuthTab:v=>tab=v,navigateTo:v=>view=v,Date});
+menu.click();assert.equal(menu.getAttribute('aria-expanded'),'true');
+anchor.click();assert.equal(menu.getAttribute('aria-expanded'),'false');
+auth.click();assert.equal(tab,'register');assert(body.classList.values.has('ps-auth-mode'));assert(register.focused);
+home.click();assert.equal(view,'login');assert(wordmark.focused);
+doom.click();assert(launch.clicked);
+card.listeners.keydown({key:'Enter',preventDefault(){}});assert(card.clicked);
+assert.equal(card.getAttribute('role'),'button');
+console.log('PASS: landing sections, links, responsive rules, auth navigation, menu, Doom launcher and dashboard keyboard handlers');
+
+assert(!/onclick="openVoiceSettingsModal\(\)"/.test(html),'No public voice settings shortcut');

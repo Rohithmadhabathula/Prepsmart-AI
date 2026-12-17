@@ -592,7 +592,7 @@ function pptScoreCandidate(c, topicTokens, queryTokens, isCurated = false) {
         if (tokens.has(q) || (q.length > 3 && [...tokens].some(x => x.length > 3 && (x.includes(q) || q.includes(x))))) queryHits++;
     }
     const meaningfulMeta = (metaLow.match(/[a-z0-9]{2,}/g) || []).filter(w => !['file', 'jpg', 'jpeg', 'png', 'webp', 'image', 'photo', 'untitled'].includes(w));
-    if (!isCurated && meaningfulMeta.length && topicHits === 0 && queryHits === 0) return -50;
+    if ((topicTokens.length && topicHits === 0) || !queryHits || (!meaningfulMeta.length && !topicHits)) return -50;
     let sc = topicHits * 4 + queryHits * 2;
     if (c.w && c.h && c.w / c.h >= 1.15 && c.w / c.h <= 2.15) sc += 2;
     return sc;
@@ -767,7 +767,7 @@ async function pptPopulateDeckVisuals(deck, visualMode = 'smart') {
     } catch (e) { }
 
     // If mode is 'smart' and any slide still lacks an online photo (e.g. server offline or backend network blocked), try browser CORS photo search.
-    if (visualMode === 'smart' && deck.slides.some(s => s.imageSource !== 'photo')) {
+    if (!backendOk && visualMode === 'smart' && deck.slides.some(s => s.imageSource !== 'photo')) {
         const seenUrls = new Set();
         const themeSpec = pptGetThemeSpec(pptTheme);
         for (let i = 0; i < deck.slides.length; i++) {
@@ -1165,14 +1165,14 @@ async function pptRequest(path, data) {
             body: JSON.stringify(data)
         });
     } catch (netErr) {
-        const err = new Error('Python server is not reachable. Start "python server.py" and open http://127.0.0.1:5050.');
+        const err = new Error('The AI API is unreachable. On the deployed site, check the deployment and API Keys; for local use, start python server.py.');
         err.code = 'backend_unreachable';
         throw err;
     }
 
     const ct = r.headers.get('content-type') || '';
     if (!ct.includes('application/json')) {
-        const err = new Error('PPT backend API unavailable (ensure you opened http://127.0.0.1:5050 via "python server.py").');
+        const err = new Error('PPT API unavailable. Check the deployment or start python server.py for local use.');
         err.code = 'backend_unreachable';
         throw err;
     }
@@ -1537,7 +1537,7 @@ function pptReadAudio(m, now) {
     const db = 20 * Math.log10(Math.max(1e-8, Math.sqrt(sum / m.audioBuffer.length))); s.audioSeconds += dt;
     if (db < -48) { s.quietSeconds += dt; s.quietRun += dt; return; }
     if (s.quietRun >= 2 && s.activeFrames > 0) s.longPauses++; s.quietRun = 0; s.activeFrames++; if (peak >= .98) s.clipped++;
-    const f = pptPitch(m.audioBuffer, m.audioContext.sampleRate); if (f !== null) { s.pitches.push(f); s.levels.push(db); }
+    const f = pptPitch(m.audioBuffer, m.audioContext.sampleRate); s.levels.push(db); if (f !== null) s.pitches.push(f);
 }
 function pptReadFace(m, now) {
     const s = m.metrics, v = pptEl('ppt-camera'); if (!s || !m.faceModel || !m.stream?.getVideoTracks().some(t => t.readyState === 'live' && t.enabled && !t.muted) || v.readyState < 2 || v.currentTime === s.previousFaceTime) return;
@@ -1551,13 +1551,13 @@ function pptReadFace(m, now) {
 function pptSummarize(s) {
     if (!s) return { voice: null, face: null }; const range = (a) => a.length >= 10 ? pptRound(pptPercentile(a, .9) - pptPercentile(a, .1), 2) : null;
     let voice = null, face = null;
-    if (s.audioSeconds >= 3) { const reliable = s.pitches.length >= 15; voice = { sampledSeconds: pptRound(s.audioSeconds, 1), voicedSamples: s.pitches.length, quietPercent: pptRound(100 * s.quietSeconds / s.audioSeconds), longPauses: s.longPauses, clippedPercent: s.activeFrames ? pptRound(100 * s.clipped / s.activeFrames) : null, pitchHz: reliable ? pptRound(pptPercentile(s.pitches, .5)) : null, pitchVariation: reliable ? pptRound(12 * Math.log2(pptPercentile(s.pitches, .9) / pptPercentile(s.pitches, .1)), 1) : null, levelDb: reliable ? pptRound(pptPercentile(s.levels, .5), 1) : null, levelVariation: reliable ? pptRound(pptPercentile(s.levels, .9) - pptPercentile(s.levels, .1), 1) : null }; }
+    if (s.audioSeconds >= 3) { const reliable = s.pitches.length >= 15; voice = { sampledSeconds: pptRound(s.audioSeconds, 1), voicedSamples: s.pitches.length, quietPercent: pptRound(100 * s.quietSeconds / s.audioSeconds), longPauses: s.longPauses, clippedPercent: s.activeFrames ? pptRound(100 * s.clipped / s.activeFrames) : null, pitchHz: reliable ? pptRound(pptPercentile(s.pitches, .5)) : null, pitchVariation: reliable ? pptRound(12 * Math.log2(pptPercentile(s.pitches, .9) / pptPercentile(s.pitches, .1)), 1) : null, levelDb: s.levels.length >= 10 ? pptRound(pptPercentile(s.levels, .5), 1) : null, levelVariation: s.levels.length >= 10 ? pptRound(pptPercentile(s.levels, .9) - pptPercentile(s.levels, .1), 1) : null }; }
     if (s.faceFrames >= 10) face = { frames: s.faceFrames, visiblePercent: pptRound(100 * s.visible / s.faceFrames), centeredPercent: s.visible ? pptRound(100 * s.centered / s.visible) : null, smileVariation: range(s.smile), browVariation: range(s.brow), mouthVariation: range(s.mouth) };
     return { voice, face };
 }
 function pptDeliveryFeedback(delivery) {
     const { voice: v, face: f } = delivery, lines = [];
-    if (v) { lines.push(`Voice: ${v.sampledSeconds}s sampled; quiet audio ${v.quietPercent}%; completed quiet gaps ≥2s: ${v.longPauses}.`); if (v.pitchHz !== null) { lines.push(`Pitch: median ${v.pitchHz} Hz; variation ${v.pitchVariation} semitones (10th–90th percentile). Relative microphone level: ${v.levelDb} dBFS; variation ${v.levelVariation} dB.`); if (v.pitchVariation < 2) lines.push('Practice emphasizing key words with gentle pitch changes.'); if (v.levelDb < -35) lines.push('Check microphone distance and practise speaking clearly.'); } else lines.push('Not enough periodic voiced audio to estimate pitch or volume variation.'); if (v.clippedPercent >= 5) lines.push('Audio peaks may be clipping; reduce microphone gain or move back.'); if (v.longPauses >= 2) lines.push('Review the longer quiet gaps and use intentional pauses between ideas.'); } else lines.push('Voice: unavailable (needs at least 3 seconds of valid microphone sampling).');
+    if (v) { lines.push(`Voice: ${v.sampledSeconds}s sampled; quiet audio ${v.quietPercent}%; completed quiet gaps ≥2s: ${v.longPauses}.`); if (v.pitchHz !== null) { lines.push(`Pitch: median ${v.pitchHz} Hz; variation ${v.pitchVariation} semitones (10th–90th percentile).`); if (v.pitchVariation < 2) lines.push('Practice emphasizing key words with gentle pitch changes.'); } else lines.push('Not enough periodic voiced audio to estimate pitch.'); if(v.levelDb !== null){lines.push(`Relative microphone level: ${v.levelDb} dBFS; variation ${v.levelVariation} dB.`);if(v.levelDb < -35)lines.push('Check microphone distance and practise speaking clearly.');} if (v.clippedPercent >= 5) lines.push('Audio peaks may be clipping; reduce microphone gain or move back.'); if (v.longPauses >= 2) lines.push('Review the longer quiet gaps and use intentional pauses between ideas.'); } else lines.push('Voice: unavailable (needs at least 3 seconds of valid microphone sampling).');
     if (f) { lines.push(`Camera: face visible in ${f.visiblePercent}% of ${f.frames} sampled frames${f.centeredPercent === null ? '' : `; nose in central frame area ${f.centeredPercent}% of detected frames`}.`); if (f.smileVariation !== null && f.browVariation !== null && f.mouthVariation !== null) lines.push(`Observed facial movement (blendshape range, 0–1): smile ${f.smileVariation}, brow ${f.browVariation}, mouth ${f.mouthVariation}. These describe movement, not emotion or confidence.`); else lines.push('Insufficient tracked facial movement data.'); if (f.visiblePercent < 70) lines.push('Check lighting and camera position so your face remains visible.'); else if (f.centeredPercent < 70) lines.push('Adjust framing if useful; you do not need to stare at the camera.'); else if (f.smileVariation !== null && f.browVariation !== null) lines.push('Review whether your natural facial movements support key points. A neutral expression is also appropriate; no expression is required.'); } else lines.push('Camera: unavailable (needs at least 10 analyzed frames; check model loading and permissions).');
     return lines.join('\n');
 }
@@ -1574,25 +1574,30 @@ function pptDeliveryComparison(records, prior) { const mean = (arr) => arr.lengt
 
 async function pptMockStart() {
     if (!AppState.currentDeck || pptMock) return; stopAllSpeech(); pptCoaching = false;
-    const m = { deck: AppState.currentDeck, idx: 0, records: [], stream: null, rec: null, metrics: null, faceStatus: 'unavailable', audioStatus: 'unavailable', ready: false, user: AppState.currentUser?.email || AppState.currentUser?.name || 'guest' }; pptMock = m;
+    const m = { deck: AppState.currentDeck, idx: 0, records: [], stream: null, rec: null, metrics: null, faceStatus: 'unavailable', audioStatus: 'unavailable', ready: false, user: (AppState.currentUser?.id ? 'server:'+AppState.currentUser.id : AppState.currentUser?.email) || AppState.currentUser?.name || 'guest' }; pptMock = m;
+    document.querySelector('.ppt-viewer-panel')?.classList.add('ppt-mock-fullscreen');
     pptEl('ppt-results').textContent = ''; pptEl('ppt-mock').hidden = false; pptEl('ppt-coach-status').textContent = ''; pptEl('ppt-mock-status').textContent = 'Requesting camera and microphone permissions…'; pptDeliveryStatus(m);
     // Create/resume context in the user gesture; separate device requests allow partial access.
     try { const C = window.AudioContext || window.webkitAudioContext; if (C) { m.audioContext = new C(); m.audioContext.resume().catch(() => { }); } } catch (e) { }
     m.stream = new MediaStream();
     for (const kind of ['video', 'audio']) { if (pptMock !== m) return; try { const stream = await navigator.mediaDevices.getUserMedia(kind === 'video' ? { video: { width: { ideal: 640 }, height: { ideal: 480 } } } : { audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: false } }); if (pptMock !== m) { stream.getTracks().forEach(t => t.stop()); return; } stream.getTracks().forEach(t => m.stream.addTrack(t)); } catch (e) { if (pptMock !== m) return; } }
     pptEl('ppt-camera').srcObject = m.stream.getVideoTracks().length ? m.stream : null;
+    if(m.stream.getVideoTracks().length) pptEl('ppt-camera').play().catch(()=>{});
+    if(m.audioContext?.state==='suspended')m.audioContext.resume().catch(()=>{});
     m.ready = true; pptStartDelivery(m); pptMockSlide();
 }
-function pptMockSlide() { const m = pptMock; if (!m?.ready) return; AppState.currentSlideIdx = m.idx; renderCurrentSlide(); pptEl('slide-dots').style.pointerEvents = 'none'; pptEl('ppt-transcript').value = ''; m.start = Date.now(); m.metrics = pptFreshMetrics(); pptEl('ppt-mock-status').textContent = `Present slide ${m.idx + 1} of ${m.deck.slides.length}. Speak naturally or type your response if speech recognition is unavailable. For delivery analysis, speak for at least a few seconds.`; const SR = window.SpeechRecognition || window.webkitSpeechRecognition; if (SR) { const r = new SR(); m.rec = r; r.lang = 'en-IN'; r.continuous = true; r.onresult = e => { if (pptMock !== m || m.rec !== r) return; for (let i = e.resultIndex; i < e.results.length; i++) if (e.results[i].isFinal) pptEl('ppt-transcript').value += ' ' + e.results[i][0].transcript; }; r.onerror = () => { if (pptMock === m && m.rec === r) pptEl('ppt-mock-status').textContent = 'Speech recognition unavailable; type or correct your transcript. Acoustic analysis can continue independently.'; }; try { r.start(); } catch (e) { } } }
-function pptMockCancel() { const m = pptMock; pptMock = null; if (m) { if (m.rec) { m.rec.onresult = null; m.rec.onerror = null; try { m.rec.abort(); } catch (e) { } } pptStopDelivery(m); if (m.stream) m.stream.getTracks().forEach(t => t.stop()); } pptEl('ppt-camera').srcObject = null; pptEl('ppt-mock').hidden = true; pptEl('slide-dots').style.pointerEvents = ''; if (m) renderCurrentSlide(); }
+function pptMockSlide() { const m = pptMock; if (!m?.ready) return; AppState.currentSlideIdx = m.idx; renderCurrentSlide(); pptEl('slide-dots').style.pointerEvents = 'none'; pptEl('ppt-transcript').value = ''; m.start = Date.now(); m.metrics = pptFreshMetrics(); pptEl('ppt-mock-status').textContent = `Present slide ${m.idx + 1} of ${m.deck.slides.length}. Speak naturally or type your response if speech recognition is unavailable. For delivery analysis, speak for at least a few seconds.`; const SR = window.SpeechRecognition || window.webkitSpeechRecognition; if (SR) { const r = new SR(); m.rec = r; r.lang = 'en-IN'; r.continuous = true; r.interimResults = true; let previousInterim = ''; r.onresult = e => { if (pptMock !== m || m.rec !== r) return; const field = pptEl('ppt-transcript'); if (previousInterim && field.value.endsWith(previousInterim)) field.value = field.value.slice(0,-previousInterim.length); let interim = ''; for (let i = e.resultIndex; i < e.results.length; i++) { if (e.results[i].isFinal) field.value += ' ' + e.results[i][0].transcript; else interim += ' ' + e.results[i][0].transcript; } previousInterim = interim; field.value += interim; }; r.onerror = () => { if (pptMock === m && m.rec === r) pptEl('ppt-mock-status').textContent = 'Speech recognition unavailable; type or correct your transcript. Acoustic analysis can continue independently.'; }; try { r.start(); } catch (e) { } } }
+function pptMockCancel() { const m = pptMock; pptMock = null; document.querySelector('.ppt-viewer-panel')?.classList.remove('ppt-mock-fullscreen'); if (m) { if (m.rec) { m.rec.onresult = null; m.rec.onerror = null; try { m.rec.abort(); } catch (e) { } } pptStopDelivery(m); if (m.stream) m.stream.getTracks().forEach(t => t.stop()); } pptEl('ppt-camera').srcObject = null; pptEl('ppt-mock').hidden = true; pptEl('slide-dots').style.pointerEvents = ''; if (m) renderCurrentSlide(); }
 async function pptMockNext() {
     const m = pptMock; if (!m?.ready) return; const transcript = pptEl('ppt-transcript').value.trim(); if (!transcript) { showToast('Provide your spoken transcript or typed response first.', 'warn'); return; } if (m.rec) { m.rec.onresult = null; m.rec.onerror = null; try { m.rec.abort(); } catch (e) { } m.rec = null; }
     m.records.push({ slide: m.deck.slides[m.idx], transcript, seconds: Math.max(1, (Date.now() - m.start) / 1000), delivery: pptSummarize(m.metrics) }); m.idx++; if (m.idx < m.deck.slides.length) { pptMockSlide(); return; }
-    pptMockCancel(); const out = pptEl('ppt-results'); const key = 'ppt-score:' + (AppState.currentUser?.name || 'guest') + ':' + m.deck.title; const deliveryKey = 'ppt-delivery-v3:' + m.user + ':' + JSON.stringify(m.deck.slides.map(s => [s.title, s.bullets])); let prior = null, priorDelivery = null; try { prior = localStorage.getItem(key); priorDelivery = JSON.parse(localStorage.getItem(deliveryKey) || 'null'); } catch (e) { }
-    const progressId = window.PrepProgress?.add(m.user, 'ppt', { detail: `${m.records.length} slides`, seconds: m.records.reduce((a, r) => a + r.seconds, 0), metrics: window.PrepProgress.delivery(m.records.map(r => r.delivery)) }); const comparison = pptDeliveryComparison(m.records, priorDelivery); try { localStorage.setItem(deliveryKey, JSON.stringify(comparison.current)); } catch (e) { }
-    const report = 'DELIVERY ANALYSIS (local measurements, not emotion or confidence scores)\n' + m.records.map((r, i) => `Slide ${i + 1}: ${r.slide.title}\n${pptDeliveryFeedback(r.delivery)}`).join('\n\n') + comparison.text;
-    out.style.whiteSpace = 'pre-wrap'; out.textContent = 'Evaluating transcript…\n\n' + report;
-    try { const j = await pptRequest('evaluate', { records: m.records.map(({ delivery, ...r }) => r), ai_config: pptGetAIConfig() }); window.PrepProgress?.score(m.user, progressId, j.score); if (pptMock || AppState.currentDeck !== m.deck || (AppState.currentUser?.email || AppState.currentUser?.name || 'guest') !== m.user || out.textContent !== 'Evaluating transcript…\n\n' + report) return; try { localStorage.setItem(key, String(j.score)); } catch (e) { } out.textContent = `Content score: ${j.score}/100 — ${j.score >= 80 ? 'Ready to present (content assessment)' : 'Keep practising'}\n${prior !== null ? 'Content score change from previous attempt: ' + (j.score - Number(prior)) + ' points\n' : ''}${j.feedback}\n\n${report}`; } catch (e) { if (!pptMock && AppState.currentDeck === m.deck && (AppState.currentUser?.email || AppState.currentUser?.name || 'guest') === m.user && out.textContent === 'Evaluating transcript…\n\n' + report) out.textContent = 'AI content evaluation unavailable: ' + e.message + '\n\n' + report; }
+    const out = pptEl('ppt-results');
+    try {pptMockCancel();} catch(e){pptMock=null;document.querySelector('.ppt-viewer-panel')?.classList.remove('ppt-mock-fullscreen');}
+    AppState.currentSlideIdx=0; try {renderCurrentSlide();} catch(e) {} const key = 'ppt-score:' + (AppState.currentUser?.name || 'guest') + ':' + m.deck.title; const deliveryKey = 'ppt-delivery-v3:' + m.user + ':' + JSON.stringify(m.deck.slides.map(s => [s.title, s.bullets])); let prior = null, priorDelivery = null; try { prior = localStorage.getItem(key); priorDelivery = JSON.parse(localStorage.getItem(deliveryKey) || 'null'); } catch (e) { }
+    let progressId; try { progressId = window.PrepProgress?.add(m.user, 'ppt', { detail: `${m.records.length} slides`, seconds: m.records.reduce((a, r) => a + r.seconds, 0), metrics: window.PrepProgress.delivery(m.records.map(r => r.delivery)) }); } catch(e) {} const comparison = pptDeliveryComparison(m.records, priorDelivery); try { localStorage.setItem(deliveryKey, JSON.stringify(comparison.current)); } catch (e) { }
+    const report = 'DELIVERY ANALYSIS (local measurements, not emotion or confidence scores)\n' + m.records.map((r, i) => `Slide ${i + 1}: ${r.slide.title}\n${pptDeliveryFeedback(r.delivery)}\nYour transcript: ${r.transcript}`).join('\n\n') + comparison.text;
+    out.style.whiteSpace = 'pre-wrap'; out.textContent = 'Evaluating transcript…\n\n' + report; out.scrollIntoView({behavior:'smooth',block:'start'});
+    try { const j = await pptRequest('evaluate', { records: m.records.map(({ delivery, ...r }) => r), ai_config: pptGetAIConfig() }); try { window.PrepProgress?.score(m.user, progressId, j.score); } catch(e) {} if (pptMock || AppState.currentDeck !== m.deck || ((AppState.currentUser?.id ? 'server:'+AppState.currentUser.id : AppState.currentUser?.email) || AppState.currentUser?.name || 'guest') !== m.user || out.textContent !== 'Evaluating transcript…\n\n' + report) return; try { localStorage.setItem(key, String(j.score)); } catch (e) { } out.textContent = `Content score: ${j.score}/100 — ${j.score >= 80 ? 'Ready to present (content assessment)' : 'Keep practising'}\n${prior !== null ? 'Content score change from previous attempt: ' + (j.score - Number(prior)) + ' points\n' : ''}${j.feedback}\n\n${report}`; } catch (e) { if (!pptMock && AppState.currentDeck === m.deck && ((AppState.currentUser?.id ? 'server:'+AppState.currentUser.id : AppState.currentUser?.email) || AppState.currentUser?.name || 'guest') === m.user && out.textContent === 'Evaluating transcript…\n\n' + report) out.textContent = 'AI content evaluation unavailable: ' + e.message + '\n\n' + report; }
 }
 
 const pptOldSample = typeof loadSamplePPTTopic === 'function' ? loadSamplePPTTopic : null;
