@@ -1,9 +1,15 @@
 {
   "version": 2,
   "functions": {
-    "api/index.py": {"includeFiles": "{server.py,auth_store.py,auth_api.py,*_ai.py,assets/**}", "maxDuration": 60}
+    "api/index.py": {
+      "includeFiles": "{server.py,auth_store.py,auth_api.py,*_ai.py,assets/**}",
+      "maxDuration": 60
+    }
   },
   "rewrites": [
-    {"source": "/api/:path*", "destination": "/api/index.py?__prep_route=:path*"}
+    {
+      "source": "/api/:path*",
+      "destination": "/api/index"
+    }
   ]
 }
