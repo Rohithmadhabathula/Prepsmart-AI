@@ -15,10 +15,16 @@
     let heygenSdkPromise = null;
     let current = null;
 
-    fetch('/api/avatar/config', { cache: 'no-store', credentials: 'same-origin' })
-        .then(r => (r.ok ? r.json() : null))
-        .then(c => { settings = c; })
-        .catch(() => { });
+    let configVersion = 0;
+    function refreshConfig() {
+        const version = ++configVersion;
+        return fetch('/api/avatar/config', { cache: 'no-store', credentials: 'same-origin' })
+            .then(r => (r.ok ? r.json() : null))
+            .then(c => { if (version === configVersion) settings = c; })
+            .catch(() => { if (version === configVersion) settings = null; });
+    }
+    function clearConfig() { ++configVersion; settings = null; cancel(); }
+    refreshConfig();
 
     function loadDidSDK() {
         if (!didSdkPromise) {
@@ -36,8 +42,9 @@
 
     function getMergedConfig() {
         const srv = settings || {};
-        const localDid = window.PrepAIConfig?.getDidConfig?.();
-        const localRest = window.PrepAIConfig?.getAvatarKeys?.();
+        const serverMode = window.PrepServerAuth?.mode?.() === 'server';
+        const localDid = serverMode ? null : window.PrepAIConfig?.getDidConfig?.();
+        const localRest = serverMode ? null : window.PrepAIConfig?.getAvatarKeys?.();
         const agents = Object.assign({}, srv.agents || {}, localDid?.agents || {});
         return {
             clientKey: localDid?.clientKey || srv.clientKey || '',
@@ -296,7 +303,7 @@
 
         // Priority 3: D-ID Talks REST HD Video (DID_API_KEY + auto portrait upload + optional ElevenLabs audio)
         status('Generating HD talking avatar video…');
-        watchdog(40000);
+        watchdog(57000);
         (async () => {
             try {
                 const elKey = window.PrepAIConfig?.getElevenLabs?.()?.api_key || '';
@@ -331,7 +338,7 @@
         return true;
     }
 
-    window.PrepAvatar = { play, cancel, hasVideoProvider, getEngineLabel };
+    window.PrepAvatar = { play, cancel, hasVideoProvider, getEngineLabel, refreshConfig, clearConfig };
     window.addEventListener('pagehide', cancel);
 
     // Reuse existing universal speech path across GD, JAM, and PPT narration

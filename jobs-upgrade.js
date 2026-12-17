@@ -111,8 +111,8 @@
             h4.textContent = 'No Live Matching Postings Found';
             const p = document.createElement('p');
             p.style.cssText = 'font-size:0.9rem;opacity:0.85;margin:8px 0 14px;';
-            p.textContent = (AppState.jobFilterPortal || 'all').toLowerCase() === 'naukri' && !window.PrepAIConfig?.getJobKeys?.()?.jsearch_key
-                ? 'Direct Naukri live cards in-app require a JSearch (RapidAPI) key in API Keys. Open live Naukri results directly or switch to All Portals / LinkedIn.'
+            p.textContent = (AppState.jobFilterPortal || 'all').toLowerCase() === 'naukri'
+                ? 'No matching Naukri listings were returned. Try another search or open the Naukri portal directly.'
                 : 'Try broader keywords, switch to All Portals, or open the live portal search links above.';
             const actions = document.createElement('div');
             actions.style.cssText = 'display:flex;justify-content:center;gap:10px;flex-wrap:wrap;';
@@ -247,13 +247,8 @@
             const p = String(j.portal || '').toLowerCase();
             const matchesPortal = portal === 'all' || p === portal.toLowerCase();
             const matchesType = oppType === 'all' || j.type === oppType;
-            const matchesQuery = !q || (
-                j.title.toLowerCase().includes(q) ||
-                j.company.toLowerCase().includes(q) ||
-                j.location.toLowerCase().includes(q) ||
-                j.portal.toLowerCase().includes(q) ||
-                (j.skills || []).some(s => s.toLowerCase().includes(q))
-            );
+            const haystack = [j.title,j.company,j.location,j.portal,...(j.skills || [])].join(' ').toLowerCase();
+            const matchesQuery = !q || q.split(/\s+/).every(word => haystack.includes(word));
             return matchesPortal && matchesType && matchesQuery;
         });
 
@@ -266,6 +261,7 @@
         }
         liveFetchController = typeof AbortController === 'function' ? new AbortController() : null;
 
+        const thisRequest = liveFetchController;
         const q = ($('job-search-input')?.value || '').trim();
         const portal = AppState.jobFilterPortal || 'all';
         const oppType = AppState.jobFilterType || 'all';
@@ -301,6 +297,7 @@
                 })
             });
             const data = await res.json();
+            if (thisRequest !== liveFetchController) return;
             if (!res.ok) throw Error(data.error || 'Live portal sync failed');
 
             hasFetchedOnce = true;
@@ -319,7 +316,7 @@
                 showToast(`Synced ${AppState.jobsList.length} live postings!`, 'success');
             }
         } catch (err) {
-            if (err?.name === 'AbortError') return;
+            if (err?.name === 'AbortError' || thisRequest !== liveFetchController) return;
             AppState.jobsList = [];
             renderBanner('Live feed error: ' + err.message);
             applyLocalFilters();

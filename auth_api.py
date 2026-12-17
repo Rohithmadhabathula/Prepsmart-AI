@@ -1,0 +1,121 @@
+"""Flask account endpoints. Browser receives an opaque HttpOnly session cookie."""
+import os
+from flask import Blueprint, g, jsonify, request
+from auth_store import AuthError, Store, SESSION_SECONDS, secure_mode
+auth_api=Blueprint('auth_api',__name__)
+COOKIE='prepsmart_session'
+_store=None
+
+def store():
+    global _store
+    if _store is None:
+        db=Store();db.init();_store=db
+    return _store
+
+def error(message,status):
+    return jsonify(error=message),status
+
+def make_session(user):
+    response=jsonify(user=user)
+    response.set_cookie(COOKIE,store().issue(user['id']),max_age=SESSION_SECONDS,httponly=True,
+                        secure=bool(os.environ.get('VERCEL')) or os.environ.get('PREPSMART_HTTPS')=='1',samesite='Lax',path='/')
+    return response
+
+def account_gate():
+    if not request.path.startswith('/api/'):return None
+    if not secure_mode():
+        if request.path.startswith(('/api/auth/','/api/admin/')) and request.path!='/api/auth/status':
+            return error('Server accounts are disabled in local demo mode.',403)
+        return None
+    # No private services, account info or upstream AI work without a valid session.
+    if request.path in ('/api/health','/api/auth/status','/api/auth/login','/api/auth/register'):
+        return None
+    try:g.ps_user=store().session(request.cookies.get(COOKIE))
+    except Exception:return error('Account service unavailable.',503)
+    if not g.ps_user:return error('Sign in to continue.',401)
+    if request.path.startswith('/api/admin/') and g.ps_user['role']!='admin':
+        return error('Administrator access required.',403)
+    if (request.method=='POST' or request.path=='/api/jobs/live') and not request.path.startswith(('/api/auth/','/api/admin/')):
+        try:
+            if not store().limit('module:'+g.ps_user['id'],60,60):return error('Too many module requests. Try again shortly.',429)
+            if request.path in ('/api/avatar/talk','/api/avatar/heygen-token'):
+                if not store().limit('avatar:'+g.ps_user['id'],12,3600):return error('Hourly avatar pilot limit reached. Audio mode remains available.',429)
+                cap=max(1,min(1000,int(os.environ.get('PREPSMART_AVATAR_DAILY_LIMIT','30'))))
+                if not store().limit('avatar:all',cap,86400):return error('Daily avatar pilot limit reached. Audio mode remains available.',429)
+        except Exception:return error('Account service unavailable.',503)
+    return None
+
+def body():
+    d=request.get_json(silent=True)
+    return d if isinstance(d,dict) else {}
+
+@auth_api.get('/api/auth/status')
+def status():
+    return jsonify(mode='server' if secure_mode() else 'demo')
+
+@auth_api.post('/api/auth/register')
+def register():
+    d=body()
+    try:
+        db=store()
+        if not db.limit('register:'+str(request.remote_addr),20):return error('Too many registration attempts. Try later.',429)
+        user=db.create(d.get('email'),d.get('name'),d.get('password'),d.get('domain',''))
+        return make_session(user)
+    except AuthError as e:return error(str(e),400)
+    except Exception:return error('Account service unavailable.',503)
+
+@auth_api.post('/api/auth/login')
+def login():
+    d=body()
+    try:
+        db=store()
+        if not db.limit('login:'+str(request.remote_addr),80) or not db.limit('login-email:'+str(d.get('email','')).strip().lower()[:254],10):return error('Too many attempts. Try again later.',429)
+        return make_session(db.authenticate(d.get('email'),d.get('password')))
+    except AuthError as e:return error(str(e),401)
+    except Exception:return error('Account service unavailable.',503)
+
+@auth_api.get('/api/auth/session')
+def session():
+    return jsonify(user=g.ps_user)
+
+@auth_api.post('/api/auth/logout')
+def logout():
+    store().revoke(request.cookies.get(COOKIE))
+    response=jsonify(ok=True);response.delete_cookie(COOKIE,path='/');return response
+
+@auth_api.post('/api/auth/profile')
+def profile():
+    try:return jsonify(user=store().profile(g.ps_user['id'],body()))
+    except AuthError as e:return error(str(e),400)
+    except Exception:return error('Account service unavailable.',503)
+
+@auth_api.post('/api/auth/password')
+def password():
+    d=body()
+    if not store().limit('password:'+g.ps_user['id'],10):return error('Too many attempts. Try later.',429)
+    try:
+        store().change_password(g.ps_user,d.get('current'),d.get('password'))
+        return make_session(g.ps_user)
+    except AuthError as e:return error(str(e),400)
+    except Exception:return error('Account service unavailable.',503)
+
+@auth_api.get('/api/admin/users')
+def users():
+    try:return jsonify(users=store().list_users())
+    except Exception:return error('Account service unavailable.',503)
+
+@auth_api.post('/api/admin/users/status')
+def user_status():
+    d=body()
+    if not isinstance(d.get('id'),str) or type(d.get('active')) is not bool:return error('Invalid user status.',400)
+    try:store().set_active(d['id'],d['active']);return jsonify(ok=True)
+    except AuthError as e:return error(str(e),400)
+    except Exception:return error('Account service unavailable.',503)
+
+def init_auth(app):
+    app.register_blueprint(auth_api)
+    app.before_request(account_gate)
+    @app.after_request
+    def private_cache(response):
+        if request.path.startswith('/api/') and secure_mode():response.headers['Cache-Control']='no-store'
+        return response

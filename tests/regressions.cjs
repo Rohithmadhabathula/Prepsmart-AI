@@ -1,0 +1,22 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const path = require('node:path');
+const root=path.resolve(__dirname,'..');
+const source=fs.readFileSync(path.join(root,'app.js'),'utf8');
+const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+const ids=new Set([...html.matchAll(/\bid="([^"]+)"/g)].map(x=>x[1]));
+const section=source.slice(source.indexOf('function openProfileSettingsModal'),source.indexOf('function switchAuthTab'));
+for(const id of [...section.matchAll(/(?:getElementById\(|get\(|put\(|txt\()'([^']+)'/g)].map(x=>x[1])) assert(ids.has(id),id);
+for(const id of ['set-name','set-email','set-target-role','set-current-pw','set-new-pw','set-confirm-pw','settings-save-button'])assert(ids.has(id));
+const elements=new Map(), data=new Map();
+const element=id=>elements.get(id)||elements.set(id,{value:'',textContent:'',style:{},classList:{toggle(){},contains(){return false;}}}).get(id);
+const ctx=vm.createContext({console,document:{getElementById:element,querySelectorAll:()=>[]},window:{},localStorage:{getItem:k=>data.get(k)||null,setItem:(k,v)=>data.set(k,v)},AppState:{currentUser:{email:'test@example.com'},isJAMActive:false},showToast(){},Math,JSON});
+const jam=source.slice(source.indexOf('const JAMTopicsList'),source.indexOf('async function startJAMChallenge'));
+vm.runInContext(jam,ctx);let seen=new Set();
+for(let i=0;i<60;i++){vm.runInContext('spinNewJAMTopic()',ctx);seen.add(element('jam-topic-display').textContent)}
+assert.equal(seen.size,60);
+const login=source.slice(source.indexOf('function submitLogin'),source.indexOf('function quickGuestLogin'));
+assert.match(login,/password\.length < 6/);assert.match(login,/already exists/);
+assert.match(section,/account\.password!==current/);
+console.log('PASS: profile IDs, password validation and 60 unique JAM topics');

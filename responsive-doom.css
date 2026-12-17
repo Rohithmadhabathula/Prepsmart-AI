@@ -1,0 +1,193 @@
+/* Scoped responsive improvements; existing PrepSmart visual identity retained. */
+[hidden]{display:none!important}
+#doom-launch{position:fixed;right:clamp(12px,2vw,24px);bottom:clamp(12px,2vw,24px);z-index:2200;display:flex;align-items:center;gap:8px;border:1px solid #a7a5ff;background:#5148d9;color:white;border-radius:999px;padding:13px 17px;font-size:14px;font-weight:700;box-shadow:0 8px 30px #0007;cursor:pointer}
+#doom-launch:hover{background:#665ef1}
+#doom-launch:focus-visible,#doom-panel button:focus-visible,#doom-panel textarea:focus-visible{outline:2px solid #82e9ff;outline-offset:3px}
+#doom-panel{position:fixed;right:clamp(12px,2vw,24px);bottom:82px;width:min(400px,calc(100vw - 24px));height:min(590px,calc(100dvh - 104px));display:flex;flex-direction:column;z-index:2201;border:1px solid #4e5272;border-radius:20px;background:#131a2b;color:#eaf0ff;box-shadow:0 18px 60px #0009;overflow:hidden;font-family:inherit;font-size:14px;line-height:1.4}
+.doom-header{display:flex;align-items:center;gap:10px;padding:16px;background:#232b44;border-bottom:1px solid #ffffff1b}
+.doom-header h2{font-size:18px;line-height:1.2;margin:0;color:#f8faff}.doom-header p{font-size:12px;margin:3px 0 0;color:#c8d0e4}
+.doom-mark{display:grid;place-items:center;width:38px;height:38px;border-radius:11px;background:#5148d9;font-size:18px}
+.doom-close{margin-left:auto;background:transparent;border:0;color:#eaf0ff;font-size:18px;padding:10px;cursor:pointer}
+.doom-messages{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding:14px}
+.doom-message{padding:10px 12px;border-radius:12px;max-width:95%;flex-shrink:0;overflow-wrap:anywhere}
+.doom-message.assistant{align-self:flex-start;background:#29334c}.doom-message.user{align-self:flex-end;background:#5148d9}
+.doom-message strong{font-size:11px;color:#dae2ff;display:block;margin-bottom:3px}.doom-message p{margin:0;white-space:pre-wrap;font-size:14px}
+.doom-chips{display:flex;gap:6px;padding:7px 11px;overflow-x:auto;flex-shrink:0}
+.doom-chips button{border:1px solid #565d83;background:#202940;color:#eaf0ff;border-radius:20px;white-space:nowrap;padding:7px 10px;cursor:pointer;font-size:12px}
+.doom-status{font-size:11px;color:#b6c4df;padding:3px 13px;margin:0;overflow-wrap:anywhere}
+.doom-form{display:flex;gap:8px;padding:10px 12px 14px;align-items:center}.doom-form textarea{flex:1;min-width:0;resize:none;border:1px solid #515976;border-radius:10px;background:#0d1422;color:#f5f7ff;padding:9px;font:inherit}.doom-form button{flex-shrink:0;width:42px;height:42px;border:0;border-radius:11px;color:white;background:#5148d9;cursor:pointer}.doom-form button:disabled{opacity:.5;cursor:wait}
+.doom-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.toast-stack{bottom:84px}
+.nav-links{min-width:0}
+@media(max-width:1450px){
+ .top-nav{flex-wrap:wrap;gap:10px;border-radius:18px;padding:12px 16px;top:6px}
+ .nav-links:not([style*="display: none"]){order:3;flex-basis:100%;display:flex!important;overflow-x:auto;justify-content:flex-start;scrollbar-width:thin;padding-bottom:4px}
+ .nav-links .nav-btn{flex-shrink:0;white-space:nowrap}
+ .nav-actions{margin-left:auto;min-width:0}
+}
+@media(max-width:768px){
+ .top-nav{top:0;margin:0;border-radius:0;padding:10px}.nav-brand{min-width:0;gap:7px}.brand-name{font-size:1.05rem}.brand-sub,.brand-badge{display:none}
+ .nav-actions{gap:5px;flex-wrap:wrap}.nav-actions #api-keys-btn span{display:none}.user-meta{max-width:100px;overflow:hidden;text-overflow:ellipsis}
+ .nav-links:not([style*="display: none"]){display:flex!important}
+ .app-main{padding-left:12px!important;padding-right:12px!important;min-width:0}
+ .view-section,.glass-panel,.ppt-studio-layout>*{min-width:0;max-width:100%}
+ .form-grid-2col,.form-row,.gd-roundtable-layout,.jam-session-grid,.scorecard-metrics-grid,.autofill-form-grid{display:grid!important;grid-template-columns:minmax(0,1fr)!important}
+ .app-modal-box{max-width:calc(100vw - 24px)!important;max-height:calc(100dvh - 24px);overflow:auto}
+ .settings-tabs-strip{overflow-x:auto}.settings-tab-btn{white-space:nowrap}
+ .user-profile-dropdown{max-width:calc(100vw - 20px);right:0}
+ .subview-header,.subview-actions,.modal-footer{flex-wrap:wrap}
+ .slide-dots-container{flex-wrap:wrap}
+ #iv-root .iv-cam video{max-width:100%}
+ .toast-stack{right:10px;max-width:calc(100vw - 20px)}
+}
+@media(max-width:380px){#doom-launch{padding:12px}#doom-launch span{display:none}.doom-header{padding:10px}.doom-chips{padding:4px 8px}.doom-form{padding:8px}}
+@media(prefers-reduced-motion:reduce){#doom-launch,#doom-panel{scroll-behavior:auto;transition:none}}
+
+/* PrepSmart AI - PPT responsive layout correction */
+.ppt-studio-layout > .ppt-config-panel,
+.ppt-studio-layout > .ppt-viewer-panel {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+#view-ppt .viewer-top-bar,
+#view-ppt .deck-controls {
+    flex-wrap: wrap;
+}
+
+#view-ppt .deck-meta {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+@media (min-width: 769px) and (max-width: 1200px) {
+    #view-ppt .ppt-studio-layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+
+/* PrepSmart AI - Mobile module responsiveness */
+@media (max-width: 768px) {
+
+    /* Group Discussion */
+    #view-gd .gd-controls-right {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: 100%;
+        flex: 0 1 auto;
+        box-sizing: border-box;
+    }
+
+    #view-gd .gd-controls-right button,
+    #view-gd #gd-topic-mode {
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: 100%;
+        white-space: normal;
+        box-sizing: border-box;
+    }
+
+    #view-gd #gd-status {
+        max-width: 100%;
+        overflow-wrap: anywhere;
+    }
+
+    #view-gd .gd-peer-video-wrap,
+    #view-gd .gd-user-video-feed,
+    #view-gd .gd-video-placeholder,
+    #view-gd .speaking-ring {
+        min-width: 0 !important;
+        max-width: 100%;
+        box-sizing: border-box;
+    }
+
+    /* Job Matcher */
+    #view-jobs .portal-filters {
+        display: flex;
+        flex-wrap: wrap;
+        width: 100%;
+        min-width: 0 !important;
+        max-width: 100%;
+        gap: 8px;
+        box-sizing: border-box;
+    }
+
+    #view-jobs .portal-pill {
+        flex-shrink: 1;
+        min-width: 0;
+        max-width: 100%;
+        white-space: normal;
+    }
+
+    /* JAM camera */
+    #view-jam #jam-camera-placeholder {
+        min-width: 0 !important;
+        max-width: 100%;
+        box-sizing: border-box;
+        overflow-wrap: anywhere;
+    }
+}
+
+
+/* PrepSmart AI - Mobile parent layout correction */
+@media (max-width: 768px) {
+
+    #view-gd .gd-topic-banner {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 16px;
+        padding: 16px;
+        min-width: 0;
+        max-width: 100%;
+        box-sizing: border-box;
+    }
+
+    #view-gd .gd-topic-banner > div {
+        flex: 0 1 auto !important;
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: 100%;
+        box-sizing: border-box;
+        overflow-wrap: anywhere;
+    }
+
+    #view-gd #gd-custom-topic {
+        min-width: 0;
+        max-width: 100%;
+        box-sizing: border-box;
+    }
+
+    #view-jobs .portal-filters {
+        flex-wrap: wrap !important;
+        flex: 1 1 100%;
+        min-width: 0 !important;
+        max-width: 100%;
+    }
+
+    #view-jobs .portal-filters:parent {
+        min-width: 0;
+    }
+
+    #view-jobs div:has(> .portal-filters) {
+        flex-wrap: wrap !important;
+        min-width: 0;
+        max-width: 100%;
+    }
+}
+
+
+#voice-settings-btn[hidden]{display:none!important}
+
+/* Immersive rehearsal, with accessible controls and editable speech transcript. */
+.ppt-viewer-panel.ppt-mock-fullscreen {position:fixed!important;inset:0!important;z-index:10000!important;overflow:auto!important; background:#101827!important;padding:clamp(12px,2vw,32px)!important; border-radius:0!important;}
+.ppt-mock-fullscreen #slide-canvas-wrapper {width:min(100%, 110vh);margin-inline:auto;flex-shrink:0;}
+.ppt-mock-fullscreen #ppt-camera {position:fixed;top:12px;right:12px;z-index:10001;width:clamp(90px,15vw,200px)!important;border-radius:10px;border:2px solid #fff;}
+.ppt-mock-fullscreen #ppt-training {margin-top:10px;}
+.ppt-mock-fullscreen .viewer-top-bar,.ppt-mock-fullscreen .ppt-visual-toolbar,.ppt-mock-fullscreen .slide-nav-bar {display:none!important;}
+.ppt-mock-fullscreen #ppt-transcript {width:100%;min-height:80px;}
