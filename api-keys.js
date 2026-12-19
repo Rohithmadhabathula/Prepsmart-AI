@@ -356,7 +356,7 @@
         const badge = document.getElementById('api-keys-badge');
         if (!badge) return;
         const ready = effectiveAIReady();
-        badge.textContent = ready ? 'AI Ready' : 'Setup Keys';
+        badge.textContent = ready ? 'AI Configured' : 'Setup Keys';
         badge.style.background = ready ? 'rgba(16,185,129,0.22)' : 'rgba(245,158,11,0.22)';
         badge.style.color = ready ? '#6ee7b7' : '#fcd34d';
     }
