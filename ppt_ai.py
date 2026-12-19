@@ -188,6 +188,24 @@ def _extract_json(text):
     raise AIModelError('Model returned invalid JSON.', 502, 'ai_bad_response')
 
 
+_groq_model_cache = {}
+
+def _groq_replacement(base, headers, rejected):
+    """Choose a known chat-capable model actually listed for this account."""
+    if base.rstrip('/') != PROVIDERS['groq'][0]:
+        return None
+    try:
+        req = urllib.request.Request(base + '/models', headers=headers)
+        with urllib.request.urlopen(req, timeout=5) as res:
+            available = {m.get('id') for m in json.load(res).get('data', []) if m.get('active', True)}
+        for candidate in ('llama-3.3-70b-versatile', 'openai/gpt-oss-120b', 'openai/gpt-oss-20b', 'llama-3.1-8b-instant', 'qwen/qwen3-32b'):
+            if candidate != rejected and candidate in available:
+                return candidate
+    except Exception:
+        pass
+    return None
+
+
 def model(prompt, data, config=None, *, interactive=False):
     """Call the configured OpenAI-compatible chat completion endpoint and return parsed JSON."""
     cfg = resolve_ai_config(config)
@@ -232,7 +250,15 @@ def model(prompt, data, config=None, *, interactive=False):
         {'role': 'user', 'content': json.dumps(data, ensure_ascii=False)},
     ]
 
-    for use_json_format in (True, False):
+    original_model = model_name
+    cache_key = (base, original_model)
+    if cfg['provider'] == 'groq':
+        cached = _groq_model_cache.get(cache_key)
+        if cached and cached[0] > time.monotonic():
+            model_name = cached[1]
+    retried_model = False
+    use_json_format = True
+    for _attempt in range(4):
         payload = {'model': model_name, 'messages': messages, 'temperature': 0.2}
         if interactive:
             payload['max_tokens'] = 256
@@ -244,7 +270,7 @@ def model(prompt, data, config=None, *, interactive=False):
             headers=headers,
         )
         try:
-            with urllib.request.urlopen(req, timeout=15 if interactive else 180) as res:
+            with urllib.request.urlopen(req, timeout=12 if interactive else (22 if os.environ.get('VERCEL') else 180)) as res:
                 raw = json.load(res)
             content = raw['choices'][0]['message']['content']
             return _extract_json(content)
@@ -255,6 +281,7 @@ def model(prompt, data, config=None, *, interactive=False):
             except Exception:
                 pass
             if use_json_format and exc.code in (400, 422) and 'response_format' in err_body.lower():
+                use_json_format = False
                 continue
             if exc.code in (401, 403):
                 raise AIModelError(
@@ -263,6 +290,14 @@ def model(prompt, data, config=None, *, interactive=False):
                     'ai_auth_error',
                 ) from exc
             if exc.code == 404:
+                if cfg['provider'] == 'groq' and not retried_model:
+                    retried_model = True
+                    replacement = _groq_replacement(base, headers, model_name)
+                    if replacement:
+                        model_name = replacement
+                        _groq_model_cache[cache_key] = (time.monotonic() + 300, replacement)
+                        use_json_format = True
+                        continue
                 raise AIModelError(
                     f'Configured model "{model_name}" or endpoint was not found (404).',
                     502,
