@@ -1028,11 +1028,11 @@ async function pptRefreshAIStatus() {
         const s = await res.json();
         if (s.configured) {
             badge.className = 'ppt-ai-badge is-ready';
-            badge.textContent = `AI Ready: ${s.provider} (${s.model})`;
+            badge.textContent = `AI Configured: ${s.provider} (${s.model})`;
             if (help) {
                 help.textContent = s.ollama_running
                     ? `Local Ollama detected (${s.ollama_models.join(', ') || s.model}).`
-                    : `Connected via server configuration (${s.provider}).`;
+                    : `Server credentials configured (${s.provider}); availability is checked when generating.`;
             }
         } else if (s.ollama_running) {
             badge.className = 'ppt-ai-badge is-offline';
