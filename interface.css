@@ -314,3 +314,33 @@ body:not(.ps-landing-mode):not(.ps-auth-mode) .view-section.active:not(#view-das
 #ps-admin-dialog .btn-primary {background:#2e5bff;color:#fff;}
 #ps-admin-dialog :focus-visible {outline:3px solid #2e5bff;outline-offset:2px;}
 #ps-admin-dialog button:disabled {opacity:.65;cursor:wait;}
+
+/* Mobile defect fixes: keep actual content within the viewport. */
+@media (max-width:768px){
+  #view-gd .gd-peers-row{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;min-width:0}
+  #view-gd .gd-peer-card{min-width:0;padding:12px;overflow-wrap:anywhere}
+  #view-gd .peer-photo-wrapper,#view-gd .gd-peer-video-wrap{width:76px;height:auto;aspect-ratio:1;max-width:100%;flex-shrink:0}
+  #view-gd .gd-peer-photo{width:100%;height:100%;object-fit:cover}
+  #view-gd #btn-raise-hand{width:100%;min-width:0;white-space:normal;justify-content:center}
+  #view-gd .gd-stream-container{min-width:0;padding:14px}
+  #view-gd .stream-header{flex-wrap:wrap;gap:8px}
+  #view-gd .gd-user-input-bar{display:flex;flex-wrap:wrap;gap:8px}
+  #view-gd .gd-user-input-bar input{flex:1 1 150px;min-width:0;width:100%}
+  #view-gd .gd-user-input-bar button{flex:1 1 auto}
+  #view-ppt .ppt-studio-layout{grid-template-columns:minmax(0,1fr);min-width:0}
+  #view-ppt .slide-canvas-wrapper{width:100%!important;max-width:100%!important;min-width:0!important;min-height:0;aspect-ratio:auto;height:auto;padding:14px!important;box-sizing:border-box}
+  #view-ppt .slide-canvas,#view-ppt .slide-split-grid,#view-ppt .slide-body-card,#view-ppt .slide-media-panel{min-width:0;max-width:100%;overflow-wrap:anywhere}
+  #view-ppt .slide-split-grid.has-media{grid-template-columns:minmax(0,1fr)}
+  #view-ppt .slide-split-grid.has-media.is-alt .slide-body-card{display:block!important;order:initial}
+  #view-ppt .slide-main-title,#view-ppt .slide-canvas-wrapper[data-ppt-layout="hero"] .slide-main-title{font-size:1.2rem}
+  #view-ppt .slide-header{flex-wrap:wrap;gap:6px}
+  #view-ppt .slide-bullet-item>div{min-width:0;overflow-wrap:anywhere}
+  #view-ppt .slide-media-img{max-width:100%;height:auto}
+  #view-ppt .ppt-visual-actions,#view-ppt .ppt-visual-actions input{min-width:0;max-width:100%}
+  body:not(.ps-landing-mode):not(.ps-auth-mode) .app-main{padding-bottom:90px}
+  #main-nav{position:relative;top:auto;gap:6px;padding:8px}
+  #main-nav .nav-brand{flex:1 1 auto;min-width:0}
+  #main-nav .nav-actions{max-width:100%;min-width:0}
+  #doom-launch{right:12px;bottom:max(12px,env(safe-area-inset-bottom));width:44px;height:44px}
+  body:has(#view-gd.active) #doom-launch{bottom:auto;top:8px;right:8px}
+}
