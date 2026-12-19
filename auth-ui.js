@@ -46,6 +46,8 @@
             if(mode==='server'){
                 $('reg-password').minLength=12;$('reg-password').placeholder='At least 12 characters';
                 $('api-keys-btn').hidden=true;
+                const note=document.querySelector('.auth-note');
+                if(note)note.textContent='Your account is stored on the server. Some practice data may remain on this device. Use a unique password.';
             }
             return mode;
         }catch(e){mode='unavailable';return mode;}
