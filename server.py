@@ -48,6 +48,7 @@ if not secure_mode():
     CORS(app)
 app.config['MAX_CONTENT_LENGTH'] = 16 * 1024 * 1024
 from ppt_ai import ppt_api
+import slides_ai  # Register PowerPoint preparation routes before mounting ppt_api.
 app.register_blueprint(ppt_api)
 from interview_ai import iv_api
 app.register_blueprint(iv_api)

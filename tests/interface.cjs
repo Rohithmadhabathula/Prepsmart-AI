@@ -40,6 +40,7 @@ const path = require('node:path');
    await page.locator('.ps-header-actions [data-ps-auth=register]').click();
    await page.locator('#reg-name').fill('Test Student');
    await page.locator('#reg-email').fill('interface-test@example.com');
+   await page.locator('#reg-age').fill('20');await page.locator('#reg-education').selectOption('undergraduate');
    await page.locator('#reg-password').fill('TestOnlyPassword123');
    await page.locator('#form-register button[type=submit]').click();
    await page.locator('#view-dashboard').waitFor({state:'visible'});

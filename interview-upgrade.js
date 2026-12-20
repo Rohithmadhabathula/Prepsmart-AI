@@ -969,6 +969,7 @@
     }
 
     async function start() {
+        if (window.PrepStudy?.blocked('interview')) return;
         if (starting || session) return;
         const b = $('iv-branch').value, t = $('iv-type').value;
         if (!branches[b] || !t) {

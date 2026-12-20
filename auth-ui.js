@@ -16,6 +16,13 @@
     function hideAdmin(){const dialog=$('ps-admin-dialog');if(dialog?.open)dialog.close();$('ps-admin-button').hidden=true;}
     function signedOut() {
         account=null;profileData=null;hideAdmin();
+        window.PrepDeck?.clear();
+        $('ps-feedback-button').hidden=true;
+        if($('ps-feedback-dialog').open)$('ps-feedback-dialog').close();
+        $('ps-feedback-text').value='';
+        for(const id of ['ps-account-counts','ps-inbox','ps-module-list','ps-services'])$(id).replaceChildren();
+        list.replaceChildren(); $('ps-admin-log').replaceChildren(); users=[]; loadId++;
+        $('ps-admin-search').value=''; $('ps-admin-filter').value='';
         window.PrepAvatar?.clearConfig?.();
         AppState.currentUser=null;AppState.currentUserData=null;
         AppState.jobsList=[];AppState.currentDeck=null;AppState.currentUserResumeData=null;
@@ -30,11 +37,12 @@
     }
     function activate(u, go=true) {
         if(!u||typeof u.id!=='string'||typeof u.email!=='string')throw Error('Invalid account response.');
-        account=u;profileData=profileFor(u);
+        account={...u,paused:u.paused||account?.paused||[]};profileData=profileFor(u);
+        $('ps-feedback-button').hidden=false;
         AppState.currentUser={id:u.id,name:u.name,email:u.email,domain:u.domain,role:u.role};
         AppState.jobsList=[];if($('dash-recent-list'))$('dash-recent-list').replaceChildren();
         updateNavUserPill();applyUserDataToUI(profileData);
-        window.PrepAvatar?.refreshConfig?.();window.PrepAIConfig?.refreshStatus?.();
+        if(u.access==='full'||u.role==='admin'){window.PrepAvatar?.refreshConfig?.();window.PrepAIConfig?.refreshStatus?.();}
         $('ps-admin-button').hidden=u.role!=='admin';
         if(go)navigateTo('dashboard');
     }
@@ -68,7 +76,7 @@
         if(busy)return;busy=true;const t=++operation;
         const prefix=kind==='login'?'login':'reg';
         const data={email:$(prefix+'-email').value.trim(),password:$(prefix+'-password').value};
-        if(kind==='register'){data.name=$('reg-name').value.trim();data.domain=$('reg-domain').value.trim();}
+        if(kind==='register'){data.name=$('reg-name').value.trim();data.domain=$('reg-domain').value.trim();data.age=$('reg-age').valueAsNumber;data.education=$('reg-education').value;}
         const button=document.querySelector('#form-'+(kind==='login'?'login':'register')+' button[type=submit]');
         if(button)button.disabled=true;
         try{const j=await request('auth/'+kind,data);if(t===operation){$(prefix+'-password').value='';activate(j.user);}}
@@ -79,7 +87,7 @@
     submitRegister=()=>auth('register');
     quickLoginAs=async function(...args){if(await ready==='demo')return legacy.quickLoginAs(...args);message('Sign in using your account.');};
     handleLogout=async function(){
-        if(await ready==='demo')return legacy.handleLogout();
+        if(await ready==='demo'){window.PrepDeck?.clear();return legacy.handleLogout();}
         try{await request('auth/logout',{});operation++;signedOut();showToast('Signed out.','success');}
         catch(e){showToast('Sign out could not be confirmed. Try again.','warn');}
     };
@@ -107,30 +115,141 @@
     };
     const adminButton=$('ps-admin-button'), dialog=$('ps-admin-dialog'), list=$('ps-admin-users'), adminStatus=$('ps-admin-status');
     const cell=(parent,text)=>{const e=document.createElement('td');e.textContent=String(text);parent.append(e);return e;};
+    let users=[],loadId=0;
+    const actions={pause_module:'Paused module',resume_module:'Resumed module',resolve:'Resolved feedback',reopen:'Reopened feedback',disable:'Disable', enable:'Enable',sign_out:'Sign out everywhere',reset_details:'Reset study details'};
+    const filter=$('ps-admin-filter'), search=$('ps-admin-search');
+    function renderUsers(){
+        const query=search.value.trim().toLowerCase();
+        const results=users.filter(u=>(!query||(u.name+' '+u.email).toLowerCase().includes(query)) &&
+            (!filter.value || (filter.value==='disabled'?!u.active:u.access===filter.value)));
+        list.replaceChildren();
+        for(const u of results){
+            const row=document.createElement('tr');
+            cell(row,u.name);cell(row,u.email);cell(row,u.role);
+            const level=window.PrepStudy?.educationLabel(u.education);
+            const access=u.role==='admin'||u.access==='full'?'Full':u.access==='student'?'Study tools':'Details needed';
+            cell(row,level?[access,u.age_band==='adult'?'18+':'Under 18',level].join(' · '):access);
+            cell(row,u.active?'Active':'Disabled');
+            const action=cell(row,'');
+            if(u.role==='user'){
+                for(const key of [u.active?'disable':'enable','sign_out','reset_details']){
+                    const b=document.createElement('button');
+                    b.type='button';b.className='btn btn-secondary btn-sm';b.textContent=actions[key];
+                    b.onclick=async()=>{
+                        const statusChange=key==='enable'||key==='disable';
+                        const detail=key==='reset_details'?' This signs the user out. They must re-enter age and education at next login.':'';
+                        if(key!=='enable'&&!confirm(actions[key]+' for '+u.email+'?'+detail))return;
+                        b.disabled=true;
+                        try{
+                            await request('admin/users/'+(statusChange?'status':'action'),
+                                statusChange?{id:u.id,active:!u.active}:{id:u.id,action:key});
+                            await loadAdmin();
+                        }catch(e){adminStatus.textContent=e.message;b.disabled=false;}
+                    };
+                    action.append(b);
+                }
+            }else action.textContent='Protected';
+            const columns = ['Name','Email','Role','Access','Status','Actions'];
+            Array.from(row.cells).forEach((td,i)=>{td.dataset.label=columns[i];});
+            list.append(row);
+        }
+        adminStatus.textContent=results.length+(query||filter.value?' of '+users.length:'')+
+            (users.length===1?' account':' accounts')+(users.length===500?' (latest 500)':'');
+    }
+    filter.addEventListener('change',renderUsers);
+    search.addEventListener('input',renderUsers);
+    function page(name){
+        dialog.scrollTop=0;
+        for(const btn of document.querySelectorAll('[data-admin-page]')){
+            const active=btn.dataset.adminPage===name;
+            $('admin-'+btn.dataset.adminPage).hidden=!active;
+            btn.setAttribute('aria-pressed',String(active));
+        }
+    }
+    for(const btn of document.querySelectorAll?.('[data-admin-page]')||[]){
+        btn.onclick=()=>page(btn.dataset.adminPage);
+    }
+    const modules={ppt:'AI PPT Maker',doom:'Doom',interview:'Mock Interview',gd:'Group Discussion',jam:'JAM',resume:'ATS Resume',jobs:'Job Matcher'};
+    function control(parent,title,caption,buttonText,path,data,warning){
+        const box=document.createElement('article'),text=document.createElement('div');
+        const heading=document.createElement('strong'),info=document.createElement('p');
+        heading.textContent=title;info.textContent=caption;
+        const button=document.createElement('button');button.className='btn btn-sm btn-secondary';
+        button.type='button';button.textContent=buttonText;
+        button.onclick=async()=>{
+            if(warning&&!confirm(warning))return;
+            button.disabled=true;
+            try{await request(path,data);await loadAdmin();}
+            catch(e){adminStatus.textContent=e.message;button.disabled=false;}
+        };
+        text.append(heading,info);box.append(text,button);parent.append(box);
+    }
+    function renderOverview(data){
+        const totals=$('ps-account-counts'),controls=$('ps-module-list'),inbox=$('ps-inbox');
+        totals.replaceChildren();controls.replaceChildren();inbox.replaceChildren();
+        if(data.counts){
+            for(const [key,label] of Object.entries({total:'Accounts',active:'Active',student:'Study only',pending:'Details needed'})){
+                const item=document.createElement('div'),number=document.createElement('strong');
+                number.textContent=data.counts[key];item.append(number,label);totals.append(item);
+            }
+        }
+        account.paused=data.paused||[];
+        $('ps-admin-filter').title='Filter the latest 500 registered accounts';
+        for(const [module,name] of Object.entries(modules)){
+            const paused=account.paused.includes(module);
+            control(controls,name,paused?'Paused':'Available',paused?'Resume':'Pause','admin/module',
+                {module,enabled:paused},(paused?'Resume ':'Pause ')+name+' for all accounts?');
+        }
+        $('ps-services').textContent=[data.database?data.database+' connected':'',
+            ...Object.entries(data.services||{}).map(([name,configured])=>name+(configured?' key set':' key missing')),
+            'Key presence does not confirm service availability.'].filter(Boolean).join(' · ');
+        for(const entry of data.feedback||[]){
+            control(inbox,entry.name+' · '+new Date(entry.created*1000).toLocaleString()+(entry.resolved?' · Resolved':''),entry.body,
+                entry.resolved?'Reopen':'Mark resolved','admin/feedback',{id:entry.id,resolved:!entry.resolved});
+        }
+        if(!inbox.children.length)inbox.textContent='No feedback yet.';
+    }
     async function loadAdmin(){
         if(account?.role!=='admin')return;
-        adminStatus.textContent='Loading accounts…';list.replaceChildren();
+        const id=++loadId, log=$('ps-admin-log');
+        adminStatus.textContent='Loading accounts…';list.replaceChildren();log.replaceChildren();users=[];
         try{
             const j=await request('admin/users');
-            for(const u of j.users){
-                const row=document.createElement('tr');cell(row,u.name);cell(row,u.email);cell(row,u.role);cell(row,u.active?'Active':'Disabled');
-                const action=cell(row,'');
-                if(u.role==='user'){
-                    const b=document.createElement('button');b.type='button';b.className='btn btn-secondary btn-sm';b.textContent=u.active?'Disable':'Enable';
-                    b.addEventListener('click',async()=>{
-                        if(u.active&&!confirm('Disable this account and sign out its existing sessions?'))return;
-                        b.disabled=true;
-                        try{await request('admin/users/status',{id:u.id,active:!u.active});await loadAdmin();}
-                        catch(e){adminStatus.textContent=e.message;b.disabled=false;}
-                    });action.append(b);
-                }else action.textContent='Protected';
-                list.append(row);
+            if(id!==loadId || account?.role!=='admin')return;
+            users=j.users;renderUsers();renderOverview(j);
+            for(const entry of j.events||[]){
+                const li=document.createElement('li');
+                li.textContent=[new Date(entry.created*1000).toLocaleString(),entry.actor,actions[entry.action],entry.target].join(' · ');
+                log.append(li);
             }
-            adminStatus.textContent=j.users.length+(j.users.length===1?' account':' accounts');
-        }catch(e){adminStatus.textContent=e.message;}
+            if(!log.children.length)log.textContent='No recent changes.';
+        }catch(e){if(id===loadId)adminStatus.textContent=e.message;}
     }
-    adminButton.addEventListener('click',()=>{if(account?.role==='admin'){dialog.showModal();loadAdmin();}});
+    async function completeStudies(age,education){
+        const id=account?.id;
+        const result=await request('auth/academics',{age,education});
+        if(account?.id===id && id===result.user.id)activate(result.user);
+    }
+    adminButton.addEventListener('click',()=>{if(account?.role==='admin'){page('accounts');dialog.showModal();loadAdmin();}});
     $('ps-admin-close').addEventListener('click',()=>dialog.close());
     $('ps-admin-refresh').addEventListener('click',loadAdmin);
-    window.PrepServerAuth={mode:()=>mode,account:()=>account};
+    $('ps-feedback-button').onclick=()=>{
+        if(!account)return;
+        $('ps-feedback-error').textContent='';
+        $('ps-feedback-dialog').showModal();
+    };
+    $('ps-feedback-close').onclick=()=>$('ps-feedback-dialog').close();
+    $('ps-feedback-form').onsubmit=async event=>{
+        event.preventDefault();
+        const button=event.submitter,owner=account?.id;
+        if(!owner||button.disabled)return;
+        button.disabled=true;
+        try{
+            await request('auth/feedback',{message:$('ps-feedback-text').value});
+            if(owner!==account?.id)return;
+            $('ps-feedback-text').value='';$('ps-feedback-dialog').close();showToast('Thank you for your feedback.','success');
+        }catch(e){$('ps-feedback-error').textContent=e.message;}
+        finally{button.disabled=false;}
+    };
+    window.PrepServerAuth={mode:()=>mode,account:()=>account,completeStudies};
 })();

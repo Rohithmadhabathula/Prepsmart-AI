@@ -155,7 +155,7 @@
                 <div class="ps-faq-list">
                     <details><summary>What is PrepSmart AI?</summary><p>A career and communication preparation workspace combining presentation creation, interview, group discussion and JAM practice, resume tools and job matching.</p></details>
                     <details><summary>Do I need a camera and microphone?</summary><p>Yes for interactive interview practice. Camera and microphone access are also used in other speaking practice modules. Device permissions depend on your browser and operating system.</p></details>
-                    <details><summary>Can I use my own resume or presentation topic?</summary><p>Yes. Enter a presentation topic and key points, or upload a supported resume file to review and improve. Always verify generated content before using it.</p></details>
+                    <details><summary>Can I use my own resume or presentation topic?</summary><p>Yes. Upload a PowerPoint for slide-by-slide preparation, create one from a topic or review a resume. Always verify generated content before using it.</p></details>
                     <details><summary>Do I need an AI API key?</summary><p>Some AI features require a configured cloud provider. Open API Keys in the workspace to configure an authorized provider. Built-in guidance may be available when AI is offline.</p></details>
                     <details><summary>Will PrepSmart work on my phone?</summary><p>The responsive interface adapts to mobile, tablet and desktop layouts. Camera, microphone, speech and avatar availability may vary by device.</p></details>
                     <details><summary>How does Doom help me?</summary><p>Doom answers study, career preparation and PrepSmart AI questions. It offers built-in guidance and can use a configured AI provider for broader responses.</p></details>
@@ -353,6 +353,9 @@
                 </div>
 
                 <div class="dropdown-actions-list">
+                    <button id="ps-feedback-button" class="dropdown-action-item" hidden type="button">
+                        <div class="action-info"><strong>Send feedback</strong><span>Report an issue or suggest a change</span></div>
+                    </button>
                     <button id="ps-admin-button" class="dropdown-action-item" hidden type="button"><div class="action-info"><strong>Admin Dashboard</strong><span>Manage user accounts</span></div></button>
 
                     <button class="dropdown-action-item" onclick="openProfileSettingsModal()">
@@ -710,9 +713,28 @@
 
                         </div>
 
+                        <div id="reg-studies" class="ps-studies">
+                            <label>Age in years
+                                <input id="reg-age" type="number" class="form-input" min="1" max="120" step="1" inputmode="numeric" required>
+                            </label>
+                            <label>Current education level
+                                <select id="reg-education" class="form-input" required>
+                                    <option value="">Select a level</option>
+                                    <option value="school">Class 10 or below</option>
+                                    <option value="higher_secondary">Class 11 or 12</option>
+                                    <option value="diploma">Diploma or ITI</option>
+                                    <option value="undergraduate">Undergraduate</option>
+                                    <option value="postgraduate">Postgraduate or research</option>
+                                    <option value="graduate">Graduate or working</option>
+                                    <option value="other">Other, above Class 10</option>
+                                </select>
+                            </label>
+                            <p>Under 18 or in Class 10 or below? You can use Doom and AI PPT Maker. We keep your age group and education level.</p>
+                        </div>
+
                         <div class="form-group">
 
-                            <label for="reg-domain"><i class="fa-solid fa-briefcase"></i> Target Domain / Role</label>
+                            <label for="reg-domain"><i class="fa-solid fa-briefcase"></i> Target role (optional)</label>
 
                             <input type="text" id="reg-domain" class="form-input"
                                 placeholder="e.g. Full Stack Developer, Data Scientist, Product Manager"
@@ -779,6 +801,12 @@
 
 
 
+                <div id="ps-study-intro" hidden>
+                    <strong>Your study tools</strong>
+                    <p>Create a presentation, prepare from your slides or ask Doom a question.</p>
+                    <button type="button" class="btn btn-primary" onclick="navigateTo('ppt')">Open AI PPT Maker</button>
+                    <button type="button" class="btn btn-secondary" id="study-doom">Ask Doom</button>
+                </div>
                 <div id="progress-overview" class="progress-overview" aria-live="polite"></div>
             </div>
 
@@ -806,8 +834,7 @@
 
                     <h3>AI PPT Generation & Prep</h3>
 
-                    <p>Generate presentation decks automatically with topic-specific sections, interactive slide viewer,
-                        audio speaker notes, and instant download.</p>
+                    <p>Create a deck from a topic or upload your PowerPoint for speaking prompts and practice questions.</p>
 
                     <div class="card-action">
 
@@ -973,8 +1000,7 @@
                     <h2><i class="fa-solid fa-file-powerpoint text-indigo"></i> AI PPT Generator & Presentation Coach
                     </h2>
 
-                    <p>Generate audience-specific slides, learn how to present each slide, and practise with a mock
-                        presentation.</p>
+                    <p>Create a new deck or upload your PowerPoint to practise presenting it.</p>
 
                 </div>
 
@@ -995,6 +1021,27 @@
 
                 <div class="ppt-config-panel glass-panel">
 
+                    <div class="deck-mode" role="group" aria-label="Presentation source">
+                        <button type="button" id="deck-create" aria-pressed="true">Create a deck</button>
+                        <button type="button" id="deck-upload" aria-pressed="false">Prepare my PPT</button>
+                    </div>
+                    <section id="deck-import" hidden>
+                        <h3>Prepare from your slides</h3>
+                        <p>Choose a PowerPoint to see its key points, speaker cues and practice questions. Your original file stays unchanged.</p>
+                        <label class="deck-drop" for="deck-file">Choose PowerPoint
+                            <input type="file" id="deck-file" accept=".pptx,.ppt" aria-describedby="deck-limits">
+                        </label>
+                        <p id="deck-limits">Up to 60 slides. PPTX up to 30 MB is read in this browser. Older PPT files up to 4 MB go to the server for text extraction. Use a copy without sensitive information.</p>
+                        <p id="deck-status" role="status"></p>
+                        <section id="deck-outline" hidden>
+                            <h4 id="deck-summary"></h4>
+                            <p>Text preview only. Review pictures and animations in PowerPoint.</p>
+                            <label for="deck-index">Jump to a slide</label>
+                            <select class="form-input" id="deck-index"></select>
+                            <button id="deck-remove" type="button" class="btn btn-secondary btn-sm">Remove upload</button>
+                        </section>
+                    </section>
+                    <div id="deck-builder">
                     <h3><i class="fa-solid fa-sliders"></i> Deck Configuration</h3>
 
 
@@ -1080,6 +1127,7 @@
 
                     <div class="ppt-gen-status" id="ppt-gen-status" role="status" aria-live="polite" hidden></div>
 
+                    </div>
                     <details class="ppt-ai-settings" id="ppt-ai-settings">
                         <summary class="ppt-ai-summary">
                             <span><i class="fa-solid fa-microchip"></i> AI Model Settings</span>
@@ -1288,9 +1336,24 @@
 
 
 
+                    <section id="deck-guide" hidden aria-label="Slide preparation">
+                        <h3 id="deck-focus"></h3>
+                        <p id="deck-advice"></p>
+                        <div id="deck-manual" hidden><label for="deck-description">What does the image or chart show?</label>
+                            <textarea class="form-textarea" rows="2" id="deck-description" maxlength="1000"></textarea>
+                            <button type="button" class="btn btn-secondary btn-sm" id="deck-add">Use my description</button>
+                        </div>
+                        <p id="deck-bridge"></p>
+                        <h4>Practise answering</h4>
+                        <p id="deck-question"></p>
+                        <details id="deck-answer"><summary>Show an answer cue</summary><p></p></details>
+                        <button type="button" class="btn btn-primary" id="deck-ai">Get AI coaching for this slide</button>
+                        <p class="deck-caption">Sends this slide’s text and speaker notes, plus the next title, to your AI provider. Review the advice before presenting.</p>
+                        <p id="deck-ai-status" role="status"></p>
+                    </section>
                     <div class="speaker-notes-box" id="ppt-training"><button class="btn btn-secondary"
                             onclick="pptCoach()">Start slide-by-slide coaching</button> <button class="btn btn-primary"
-                            onclick="pptMockStart()">Start mock presentation</button>
+                            id="ppt-mock-start" onclick="pptMockStart()">Start mock presentation</button>
                         <p id="ppt-coach-status"></p>
                         <div id="ppt-mock" hidden><video id="ppt-camera" autoplay muted playsinline
                                 style="width:180px;max-width:100%"></video>
@@ -3845,12 +3908,65 @@
 
 
 
+    <dialog id="ps-feedback-dialog" aria-labelledby="feedback-heading">
+        <form id="ps-feedback-form">
+            <h2 id="feedback-heading">Send feedback</h2>
+            <label for="ps-feedback-text">What would you like us to improve?</label>
+            <textarea id="ps-feedback-text" maxlength="1000" rows="5" required></textarea>
+            <p>Your name and message will be visible to administrators. Leave out personal details and passwords.</p>
+            <p role="alert" id="ps-feedback-error"></p>
+            <button type="submit" class="btn btn-primary">Send feedback</button>
+            <button id="ps-feedback-close" type="button" class="btn btn-secondary">Cancel</button>
+        </form>
+    </dialog>
+    <dialog id="ps-study-dialog" aria-labelledby="ps-study-title">
+        <h2 id="ps-study-title">Study tools available</h2>
+        <p id="ps-study-message"></p>
+        <form id="ps-study-form" hidden><div id="ps-study-fields"></div>
+            <p id="ps-study-error" role="alert"></p>
+            <button class="btn btn-primary" type="submit">Save and continue</button>
+            <button class="btn btn-secondary" id="study-logout" type="button">Sign out</button>
+        </form>
+        <div id="ps-study-actions">
+            <button class="btn btn-primary" id="study-ppt" type="button">Open AI PPT Maker</button>
+            <button class="btn btn-secondary" id="study-close" type="button">Close</button>
+        </div>
+    </dialog>
     <dialog id="ps-admin-dialog" aria-labelledby="ps-admin-title">
         <header class="ps-admin-header">
             <h2 id="ps-admin-title">Administrator dashboard</h2>
             <p id="ps-admin-status" role="status"></p>
         </header>
-        <div class="ps-admin-table" tabindex="0" role="region" aria-label="Registered accounts"><table><thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col">Action</th></tr></thead><tbody id="ps-admin-users"></tbody></table></div>
+        <div id="ps-account-counts"></div>
+        <div class="admin-tabs" role="group" aria-label="Administration">
+            <button type="button" data-admin-page="accounts" aria-pressed="true">Accounts</button>
+            <button type="button" data-admin-page="modules" aria-pressed="false">Modules &amp; services</button>
+            <button type="button" data-admin-page="feedback" aria-pressed="false">Feedback</button>
+            <button type="button" data-admin-page="history" aria-pressed="false">Activity log</button>
+        </div>
+        <section id="admin-accounts" class="admin-page">
+        <div class="ps-filters">
+            <input type="search" id="ps-admin-search" aria-label="Search accounts" placeholder="Search by name or email">
+            <select id="ps-admin-filter" aria-label="Filter accounts">
+                <option value="">All accounts</option><option value="student">Study tools only</option>
+                <option value="full">Full access</option><option value="pending">Details needed</option>
+                <option value="disabled">Disabled</option>
+            </select>
+        </div>
+        <div class="ps-admin-table" tabindex="0" role="region" aria-label="Registered accounts"><table><thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Role</th><th scope="col">Access &amp; education</th><th scope="col">Status</th><th scope="col">Action</th></tr></thead><tbody id="ps-admin-users"></tbody></table></div>
+        </section>
+        <section id="admin-modules" class="admin-page" hidden>
+            <h3>Module availability</h3>
+            <p>Pausing blocks new server requests. Open pages reflect changes on reload. Age restrictions always apply.</p>
+            <div id="ps-module-list"></div>
+            <h3>Connected services</h3>
+            <p id="ps-services"></p>
+        </section>
+        <section id="admin-feedback" class="admin-page" hidden>
+            <h3>Feedback inbox</h3><p>Up to 100 messages, with open issues first.</p>
+            <div id="ps-inbox"></div>
+        </section>
+        <section id="admin-history" class="admin-page ps-admin-history" hidden><h3>Last 20 actions</h3><ol id="ps-admin-log"></ol></section>
         <footer class="ps-admin-actions"><button class="btn btn-secondary" type="button" id="ps-admin-refresh">Refresh</button><button class="btn btn-primary" type="button" id="ps-admin-close">Close</button></footer>
     </dialog>
     <script src="app.js"></script>
@@ -3864,6 +3980,9 @@
     <script src="dashboard-progress.js"></script>
     <script src="doom.js"></script>
     <script src="interface.js"></script>
+    <script src="deck-reader.js"></script>
+    <script src="deck-practice.js"></script>
+    <script src="study-access.js"></script>
     <script src="auth-ui.js"></script>
 
 </body>

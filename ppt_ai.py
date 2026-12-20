@@ -824,7 +824,7 @@ def evaluate():
     d = request.get_json(silent=True) or {}
     records = d.get('records')
     ai_config = d.get('ai_config')
-    if not isinstance(records, list) or not 1 <= len(records) <= 20 or any(
+    if not isinstance(records, list) or not 1 <= len(records) <= 60 or any(
         not isinstance(r, dict) or not valid_text(r.get('transcript'), 10000) or not isinstance(r.get('slide'), dict)
         for r in records
     ):

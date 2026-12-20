@@ -330,6 +330,7 @@ function pptRenderSafeCurrentSlide() {
         dotsBox.appendChild(dot);
     });
 
+    window.PrepDeck?.display(deck,idx,!!pptMock);
     pptSyncVisualToolbar(slide);
     pptApplyTheme();
     if (pptCoaching && AppState.currentDeck) {
@@ -1212,6 +1213,7 @@ async function pptApplyGeneratedDeck(topic, count, audience, slides, modeLabel, 
         await pptPopulateDeckVisuals(deck, visualMode);
     }
 
+    if (window.PrepDeck?.uploading()) return;
     AppState.currentDeck = deck;
     AppState.currentSlideIdx = 0;
     renderCurrentSlide();
@@ -1573,6 +1575,7 @@ function pptStopDelivery(m) { clearInterval(m.deliveryTimer); if (m.faceModel) {
 function pptDeliveryComparison(records, prior) { const mean = (arr) => arr.length ? pptRound(arr.reduce((a, b) => a + b, 0) / arr.length, 1) : null; const current = { pitchVariation: mean(records.map(r => r.delivery.voice?.pitchVariation).filter(Number.isFinite)), faceVisible: mean(records.map(r => r.delivery.face?.visiblePercent).filter(Number.isFinite)), quietPercent: mean(records.map(r => r.delivery.voice?.quietPercent).filter(Number.isFinite)) }; const lines = []; for (const [key, label, unit] of [['pitchVariation', 'Pitch variation', ' semitones'], ['faceVisible', 'Face visibility', ' percentage points'], ['quietPercent', 'Quiet audio', ' percentage points']]) if (Number.isFinite(current[key]) && Number.isFinite(prior?.[key])) { const d = pptRound(current[key] - prior[key], 1); lines.push(`${label} change: ${d > 0 ? '+' : ''}${d}${unit}`); } return { current, text: lines.length ? '\nDelivery changes from previous attempt (descriptive, not automatically improvements):\n' + lines.join('\n') : '' }; }
 
 async function pptMockStart() {
+    if (window.PrepStudy?.blocked('ppt')) return;
     if (!AppState.currentDeck || pptMock) return; stopAllSpeech(); pptCoaching = false;
     const m = { deck: AppState.currentDeck, idx: 0, records: [], stream: null, rec: null, metrics: null, faceStatus: 'unavailable', audioStatus: 'unavailable', ready: false, user: (AppState.currentUser?.id ? 'server:'+AppState.currentUser.id : AppState.currentUser?.email) || AppState.currentUser?.name || 'guest' }; pptMock = m;
     document.querySelector('.ppt-viewer-panel')?.classList.add('ppt-mock-fullscreen');
@@ -1593,16 +1596,19 @@ async function pptMockNext() {
     m.records.push({ slide: m.deck.slides[m.idx], transcript, seconds: Math.max(1, (Date.now() - m.start) / 1000), delivery: pptSummarize(m.metrics) }); m.idx++; if (m.idx < m.deck.slides.length) { pptMockSlide(); return; }
     const out = pptEl('ppt-results');
     try {pptMockCancel();} catch(e){pptMock=null;document.querySelector('.ppt-viewer-panel')?.classList.remove('ppt-mock-fullscreen');}
-    AppState.currentSlideIdx=0; try {renderCurrentSlide();} catch(e) {} const key = 'ppt-score:' + (AppState.currentUser?.name || 'guest') + ':' + m.deck.title; const deliveryKey = 'ppt-delivery-v3:' + m.user + ':' + JSON.stringify(m.deck.slides.map(s => [s.title, s.bullets])); let prior = null, priorDelivery = null; try { prior = localStorage.getItem(key); priorDelivery = JSON.parse(localStorage.getItem(deliveryKey) || 'null'); } catch (e) { }
-    let progressId; try { progressId = window.PrepProgress?.add(m.user, 'ppt', { detail: `${m.records.length} slides`, seconds: m.records.reduce((a, r) => a + r.seconds, 0), metrics: window.PrepProgress.delivery(m.records.map(r => r.delivery)) }); } catch(e) {} const comparison = pptDeliveryComparison(m.records, priorDelivery); try { localStorage.setItem(deliveryKey, JSON.stringify(comparison.current)); } catch (e) { }
+    AppState.currentSlideIdx=0; try {renderCurrentSlide();} catch(e) {} const key = 'ppt-score:' + (AppState.currentUser?.name || 'guest') + ':' + m.deck.title; const deliveryKey = m.deck.imported ? null : 'ppt-delivery-v3:' + m.user + ':' + JSON.stringify(m.deck.slides.map(s => [s.title, s.bullets])); let prior = null, priorDelivery = null; try { if(deliveryKey){prior = localStorage.getItem(key); priorDelivery = JSON.parse(localStorage.getItem(deliveryKey) || 'null'); }} catch (e) { }
+    let progressId; try { progressId = window.PrepProgress?.add(m.user, 'ppt', { detail: `${m.records.length} slides`, seconds: m.records.reduce((a, r) => a + r.seconds, 0), metrics: window.PrepProgress.delivery(m.records.map(r => r.delivery)) }); } catch(e) {} const comparison = pptDeliveryComparison(m.records, priorDelivery); try { if(deliveryKey)localStorage.setItem(deliveryKey, JSON.stringify(comparison.current)); } catch (e) { }
     const report = 'DELIVERY ANALYSIS (local measurements, not emotion or confidence scores)\n' + m.records.map((r, i) => `Slide ${i + 1}: ${r.slide.title}\n${pptDeliveryFeedback(r.delivery)}\nYour transcript: ${r.transcript}`).join('\n\n') + comparison.text;
     out.style.whiteSpace = 'pre-wrap'; out.textContent = 'Evaluating transcript…\n\n' + report; out.scrollIntoView({behavior:'smooth',block:'start'});
-    try { const j = await pptRequest('evaluate', { records: m.records.map(({ delivery, ...r }) => r), ai_config: pptGetAIConfig() }); try { window.PrepProgress?.score(m.user, progressId, j.score); } catch(e) {} if (pptMock || AppState.currentDeck !== m.deck || ((AppState.currentUser?.id ? 'server:'+AppState.currentUser.id : AppState.currentUser?.email) || AppState.currentUser?.name || 'guest') !== m.user || out.textContent !== 'Evaluating transcript…\n\n' + report) return; try { localStorage.setItem(key, String(j.score)); } catch (e) { } out.textContent = `Content score: ${j.score}/100 — ${j.score >= 80 ? 'Ready to present (content assessment)' : 'Keep practising'}\n${prior !== null ? 'Content score change from previous attempt: ' + (j.score - Number(prior)) + ' points\n' : ''}${j.feedback}\n\n${report}`; } catch (e) { if (!pptMock && AppState.currentDeck === m.deck && ((AppState.currentUser?.id ? 'server:'+AppState.currentUser.id : AppState.currentUser?.email) || AppState.currentUser?.name || 'guest') === m.user && out.textContent === 'Evaluating transcript…\n\n' + report) out.textContent = 'AI content evaluation unavailable: ' + e.message + '\n\n' + report; }
+    try { const j = await pptRequest('evaluate', { records: m.records.map(({slide,transcript,seconds})=>({
+        slide:{title:slide.title,bullets:slide.bullets?.slice(0,12).map(b=>b.slice(0,250)),takeaway:slide.takeaway},
+        transcript,seconds})), ai_config: pptGetAIConfig() }); try { window.PrepProgress?.score(m.user, progressId, j.score); } catch(e) {} if (pptMock || AppState.currentDeck !== m.deck || ((AppState.currentUser?.id ? 'server:'+AppState.currentUser.id : AppState.currentUser?.email) || AppState.currentUser?.name || 'guest') !== m.user || out.textContent !== 'Evaluating transcript…\n\n' + report) return; try { if(deliveryKey)localStorage.setItem(key, String(j.score)); } catch (e) { } out.textContent = `Content score: ${j.score}/100 — ${j.score >= 80 ? 'Ready to present (content assessment)' : 'Keep practising'}\n${prior !== null ? 'Content score change from previous attempt: ' + (j.score - Number(prior)) + ' points\n' : ''}${j.feedback}\n\n${report}`; } catch (e) { if (!pptMock && AppState.currentDeck === m.deck && ((AppState.currentUser?.id ? 'server:'+AppState.currentUser.id : AppState.currentUser?.email) || AppState.currentUser?.name || 'guest') === m.user && out.textContent === 'Evaluating transcript…\n\n' + report) out.textContent = 'AI content evaluation unavailable: ' + e.message + '\n\n' + report; }
 }
 
 const pptOldSample = typeof loadSamplePPTTopic === 'function' ? loadSamplePPTTopic : null;
 if (pptOldSample) {
     loadSamplePPTTopic = async function () {
+        if (window.PrepDeck?.uploading()) return;
         pptSetGenStatus('', '');
         const res = pptOldSample.apply(this, arguments);
         if (AppState.currentDeck) {
@@ -1619,7 +1625,7 @@ navigateTo = function (id) {
     if (id !== 'ppt' && pptMock) pptMockCancel();
     if (id !== 'ppt') pptCoaching = false;
     // Preview sample deck on first visit without overwriting the user's blank input fields.
-    if (id === 'ppt' && !AppState.currentDeck && typeof SamplePPTDecks !== 'undefined' && SamplePPTDecks.waste) {
+    if (id === 'ppt' && !window.PrepDeck?.uploading() && !AppState.currentDeck && typeof SamplePPTDecks !== 'undefined' && SamplePPTDecks.waste) {
         AppState.currentDeck = SamplePPTDecks.waste;
         AppState.currentSlideIdx = 0;
         const vm = pptEl('ppt-visual-mode')?.value || 'smart';

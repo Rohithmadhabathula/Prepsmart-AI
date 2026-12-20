@@ -165,7 +165,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     loadSavedSettings();
 
-    loadInitialJobsData();
+    // Jobs are fetched on entry to the authorised view.
 
     startJobAutoRefreshTimer();
 
@@ -183,23 +183,7 @@ function getAccountsDB() {
 
     } catch (e) {}
 
-    // Seed default account for Rohith
-
-    const initial = {
-
-        'rohithmadhabathula001@gmail.com': {
-
-            email: 'rohithmadhabathula001@gmail.com',
-
-            password: 'password123',
-
-            name: 'Rohith Madhabathula',
-
-            domain: 'Lead Technical Architect & AI Specialist'
-
-        }
-
-    };
+    const initial = {};
 
     localStorage.setItem('prepsmart_accounts', JSON.stringify(initial));
 
@@ -2237,7 +2221,8 @@ function submitLogin() {
 
         email: account.email,
 
-        domain: account.domain || 'Applied AI & Engineering Specialist'
+        domain: account.domain || '',
+        study: account.study
 
     };
 
@@ -2295,6 +2280,8 @@ function submitRegister() {
     if (Object.hasOwn(accounts, emailKey)) {
         showAuthAlert('An account with this email already exists. Sign in instead.', 'error'); return;
     }
+    const study = window.PrepStudy.demoDetails();
+    if (!study) return showAuthAlert('Enter your age and education level.', 'error');
     // Create fresh isolated account
 
     const newAccount = {
@@ -2305,7 +2292,7 @@ function submitRegister() {
 
         password: password,
 
-        domain: domain
+        study, domain: domain
 
     };
 
@@ -2317,7 +2304,7 @@ function submitRegister() {
 
         email: email,
 
-        domain: domain
+        study, domain: domain
 
     };
 
@@ -7039,6 +7026,7 @@ function spinNewJAMTopic() {
 }
 
 async function startJAMChallenge() {
+    if (window.PrepStudy?.blocked('jam')) return;
     if(AppState.isJAMActive)return;
     if(!navigator.mediaDevices?.getUserMedia){showToast('Camera and microphone require HTTPS and browser permission.','warn');return;}
     const button=document.getElementById('btn-start-jam'); button.disabled=true;
@@ -8756,7 +8744,7 @@ function startJobAutoRefreshTimer() {
 
             if (countdownEl) countdownEl.innerText = '60s';
 
-            refreshJobMatches(true); // Silent periodic sync
+            if (AppState.currentView === 'jobs') refreshJobMatches(true);
 
         }
 

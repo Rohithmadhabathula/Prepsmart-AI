@@ -1,7 +1,7 @@
 """Flask account endpoints. Browser receives an opaque HttpOnly session cookie."""
 import os
 from flask import Blueprint, g, jsonify, request
-from auth_store import AuthError, Store, SESSION_SECONDS, secure_mode
+from auth_store import AuthError, Store, SESSION_SECONDS, secure_mode, academic_details
 auth_api=Blueprint('auth_api',__name__)
 COOKIE='prepsmart_session'
 _store=None
@@ -16,10 +16,17 @@ def error(message,status):
     return jsonify(error=message),status
 
 def make_session(user):
-    response=jsonify(user=user)
+    response=jsonify(user={**user,'paused':store().paused()})
     response.set_cookie(COOKIE,store().issue(user['id']),max_age=SESSION_SECONDS,httponly=True,
                         secure=bool(os.environ.get('VERCEL')) or os.environ.get('PREPSMART_HTTPS')=='1',samesite='Lax',path='/')
     return response
+
+# Account settings, study assistance and presentation creation/preparation only.
+STUDY_PATHS = {
+    '/api/auth/session', '/api/auth/logout', '/api/auth/password', '/api/auth/profile',
+    '/api/auth/feedback', '/api/auth/academics', '/api/doom/chat', '/api/ppt/status', '/api/ppt/generate',
+    '/api/ppt/image', '/api/ppt/images', '/api/ppt/prepare', '/api/ppt/import-legacy',
+}
 
 def account_gate():
     if not request.path.startswith('/api/'):return None
@@ -35,6 +42,10 @@ def account_gate():
     if not g.ps_user:return error('Sign in to continue.',401)
     if request.path.startswith('/api/admin/') and g.ps_user['role']!='admin':
         return error('Administrator access required.',403)
+    if g.ps_user['access'] != 'full' and request.path not in STUDY_PATHS:
+        return error('This module requires age 18 or older and an education level above Class 10. You can use Doom and AI PPT Maker.',403)
+    if request.path.split('/')[2] in g.ps_user.get('paused',[]):
+        return jsonify(error='This module is temporarily paused.',code='module_paused'),503
     if (request.method=='POST' or request.path=='/api/jobs/live') and not request.path.startswith(('/api/auth/','/api/admin/')):
         try:
             if not store().limit('module:'+g.ps_user['id'],60,60):return error('Too many module requests. Try again shortly.',429)
@@ -59,7 +70,8 @@ def register():
     try:
         db=store()
         if not db.limit('register:'+str(request.remote_addr),20):return error('Too many registration attempts. Try later.',429)
-        user=db.create(d.get('email'),d.get('name'),d.get('password'),d.get('domain',''))
+        user=db.create(d.get('email'),d.get('name'),d.get('password'),d.get('domain',''),
+                       academics=academic_details(d.get('age'),d.get('education')))
         return make_session(user)
     except AuthError as e:return error(str(e),400)
     except Exception:return error('Account service unavailable.',503)
@@ -83,6 +95,14 @@ def logout():
     store().revoke(request.cookies.get(COOKIE))
     response=jsonify(ok=True);response.delete_cookie(COOKIE,path='/');return response
 
+@auth_api.post('/api/auth/academics')
+def academics():
+    d=body()
+    try:
+        return jsonify(user=store().complete_academics(g.ps_user['id'],d.get('age'),d.get('education')))
+    except AuthError as e:return error(str(e),400)
+    except Exception:return error('Account service unavailable.',503)
+
 @auth_api.post('/api/auth/profile')
 def profile():
     try:return jsonify(user=store().profile(g.ps_user['id'],body()))
@@ -101,14 +121,62 @@ def password():
 
 @auth_api.get('/api/admin/users')
 def users():
-    try:return jsonify(users=store().list_users())
+    try:
+        db=store()
+        def configured(*names):
+            return any(os.environ.get(name,'').strip() for name in names)
+        services={'Cloud AI':configured('GROQ_API_KEY','GEMINI_API_KEY','OPENAI_API_KEY','OPENROUTER_API_KEY'),
+                  'Job search':configured('OPENWEBNINJA_API_KEY','JSEARCH_API_KEY','RAPIDAPI_KEY','ADZUNA_APP_KEY'),
+                  'Avatars':configured('DID_API_KEY','HEYGEN_API_KEY')}
+        return jsonify(users=db.list_users(),events=db.recent_actions(),services=services,**db.overview())
     except Exception:return error('Account service unavailable.',503)
 
 @auth_api.post('/api/admin/users/status')
 def user_status():
     d=body()
     if not isinstance(d.get('id'),str) or type(d.get('active')) is not bool:return error('Invalid user status.',400)
-    try:store().set_active(d['id'],d['active']);return jsonify(ok=True)
+    try:store().set_active(d['id'],d['active'],g.ps_user['id']);return jsonify(ok=True)
+    except AuthError as e:return error(str(e),400)
+    except Exception:return error('Account service unavailable.',503)
+
+@auth_api.post('/api/admin/users/action')
+def admin_action():
+    d=body()
+    if not isinstance(d.get('id'),str) or d.get('action') not in ('reset_details','sign_out'):
+        return error('Invalid account action.',400)
+    try:
+        store().manage_user(d['id'],d['action'],g.ps_user['id'])
+        return jsonify(ok=True)
+    except AuthError as e:return error(str(e),400)
+    except Exception:return error('Account service unavailable.',503)
+
+@auth_api.post('/api/admin/module')
+def update_module():
+    d=body()
+    try:
+        store().module_status(d.get('module'),d.get('enabled'),g.ps_user['id'])
+        return jsonify(ok=True)
+    except AuthError as e:return error(str(e),400)
+    except Exception:return error('Account service unavailable.',503)
+
+@auth_api.post('/api/auth/feedback')
+def feedback():
+    try:
+        uid=g.ps_user['id']
+        if not store().limit('feedback:'+uid,5,3600):return error('Please try again later.',429)
+        store().send_feedback(uid,body().get('message'))
+        return jsonify(ok=True)
+    except AuthError as e:return error(str(e),400)
+    except Exception:return error('Account service unavailable.',503)
+
+@auth_api.post('/api/admin/feedback')
+def review_feedback():
+    d=body()
+    if type(d.get('resolved')) is not bool or not isinstance(d.get('id'),str):
+        return error('Invalid feedback update.',400)
+    try:
+        store().resolve_feedback(d['id'],d['resolved'],g.ps_user['id'])
+        return jsonify(ok=True)
     except AuthError as e:return error(str(e),400)
     except Exception:return error('Account service unavailable.',503)
 

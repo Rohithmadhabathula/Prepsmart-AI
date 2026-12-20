@@ -27,16 +27,22 @@
         owner=currentOwner();generation++; controller?.abort();controller=null;busy=false;send.disabled=false;
         history=[];log.replaceChildren();input.value='';
         status.textContent='Chat can use your configured AI provider.';
-        add('assistant',"Hi, I'm Doom! Ask me about your studies, career preparation, or how to use PrepSmart AI.");
+        const study = window.PrepStudy?.limited();
+        const chips = panel.querySelectorAll('.doom-chips button');
+        chips[0].textContent = study ? 'Help me prepare my PPT' : 'How do I practice an interview?';
+        chips[2].textContent = study ? 'How can I revise for exams?' : 'How do I improve my resume?';
+        if (study) add('assistant',"Hi, I'm Doom! Ask about school, revision or your presentation. Keep personal details private.");
+        else add('assistant',"Hi, I'm Doom! Ask me about your studies, career preparation, or how to use PrepSmart AI.");
     }
     function toggle(open) {
+        if(open && window.PrepStudy?.paused('doom'))return showToast('Doom is temporarily paused.','info');
         if(owner!==currentOwner())reset();
         panel.hidden=!open;launch.setAttribute('aria-expanded',String(open));
         if(open)input.focus();else launch.focus();
     }
     const guide = [
         [/\b(camera|microphone|webcam|mic|permission|face|gaze)\b/i,'Use Chrome or Edge on the HTTPS site. Click the site controls next to the address bar, allow Camera and Microphone, then reload. Close other apps using the camera, select the correct devices, and start a new practice session. Camera estimates need good lighting and a clearly visible face.'],
-        [/\b(ppt|slides?|presentation|powerpoint)\b/i,'Open AI PPT. Enter a topic, audience, slide count, template and key points. Generate the deck, check the content and images, then use the presentation coaching or mock assessment to practise slide by slide. For full AI generation, configure a cloud provider in API Keys.'],
+        [/\b(ppt|slides?|presentation|powerpoint)\b/i,'Open AI PPT. Choose Prepare my PPT to upload a PowerPoint and practise each slide, or Create a deck to start from a topic.'],
         [/\b(interview|mock)\b/i,'Open Voice Interview, choose your engineering branch and interview type, supply a resume or project description if required, and allow your camera and microphone. Answer each question aloud, and review the end-of-session report. Use a configured AI provider for adaptive questions.'],
         [/\b(gd|group discussion)\b/i,'Open GD Simulator, select a random topic or enter your own, and start the five-minute session with your camera and microphone. Listen to the other speakers, respond to their ideas, and support your points with examples.'],
         [/\b(jam|just a minute)\b/i,'Open JAM 60s, choose a fresh topic, allow microphone and camera, and speak for one minute: introduce the idea, give two points with an example, and close clearly. Review the transcript-based results and practise again.'],
@@ -48,6 +54,8 @@
     ];
     function localGuide(q){
         if (/\b(syllabus|deadline|exam date|latest|202[0-9])\b/i.test(q)) return 'I cannot verify the specific syllabus, dates or current facts while the AI service is unavailable. Please check the official exam or university website and try again later.';
+        if(window.PrepStudy?.limited() && /interview|resume|\bgd\b|\bjam\b|job|camera|microp|group discussion/i.test(q))
+            return 'Your study tools are Doom and AI PPT Maker. I can help you plan your studies or practise explaining a topic.';
         const hit=guide.find(([pattern])=>pattern.test(q));
         if(hit)return hit[1];
         if(/^(hi|hello|hey|namaste)[!. ]*$/i.test(q))return 'Hello! I can help with PrepSmart AI, study plans, interview practice, presentations, resumes and communication. What would you like to work on?';
@@ -63,7 +71,9 @@
         let reply;
         try{
             const r=await fetch('/api/doom/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:question,history:before,ai_config:window.PrepAIConfig?.get?.()}),signal:controller.signal});
-            const d=await r.json();if(!r.ok||typeof d.reply!=='string')throw Error(d.error||'AI unavailable');
+            const d=await r.json();
+            if(d.code==='module_paused'){if(token===generation){status.textContent='Doom is temporarily paused.';busy=false;send.disabled=false;}return;}
+            if(!r.ok||typeof d.reply!=='string')throw Error(d.error||'AI unavailable');
             reply=d.reply;if(token===generation)status.textContent='AI response — verify important information.';
         }catch(e){
             reply=localGuide(question);if(token===generation)status.textContent='Built-in guidance • AI unavailable. Try again when AI service is available.';
