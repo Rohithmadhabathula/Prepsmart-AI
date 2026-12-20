@@ -44,7 +44,7 @@
         updateNavUserPill();applyUserDataToUI(profileData);
         if(u.access==='full'||u.role==='admin'){window.PrepAvatar?.refreshConfig?.();window.PrepAIConfig?.refreshStatus?.();}
         $('ps-admin-button').hidden=u.role!=='admin';
-        if(go)navigateTo('dashboard');
+        if(go){navigateTo('dashboard');if(u.role==='admin')openAdminWorkspace();}
     }
     const ready=(async()=>{
         try {
@@ -230,8 +230,32 @@
         const result=await request('auth/academics',{age,education});
         if(account?.id===id && id===result.user.id)activate(result.user);
     }
-    adminButton.addEventListener('click',()=>{if(account?.role==='admin'){page('accounts');dialog.showModal();loadAdmin();}});
-    $('ps-admin-close').addEventListener('click',()=>dialog.close());
+    // Dedicated admin workspace: reuse authenticated controls, not student metrics.
+    const adminStyle=document.createElement('style');
+    adminStyle.textContent=`
+      #ps-admin-dialog[open].admin-workspace{position:fixed;inset:0;margin:0;width:100vw;height:100dvh;max-width:none;max-height:none;border:0;border-radius:0;background:#f5f7fb;color:#182230;padding:clamp(16px,3vw,40px);overflow:auto;box-sizing:border-box}
+      #ps-admin-dialog.admin-workspace .ps-admin-header{background:white;border:1px solid #dce3ef;border-radius:12px;padding:20px;margin-bottom:16px}
+      #ps-admin-dialog.admin-workspace .admin-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0}
+      #ps-admin-dialog.admin-workspace .admin-tabs button{padding:12px 18px;border-radius:8px}
+      #ps-admin-dialog.admin-workspace .admin-page:not([hidden]){background:white;border:1px solid #dce3ef;border-radius:12px;padding:clamp(12px,2vw,24px)}
+      #ps-admin-dialog.admin-workspace .ps-admin-actions{position:sticky;bottom:0;background:#f5f7fb;padding:12px 0}
+      #ps-admin-dialog.admin-workspace #ps-account-counts{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
+      #ps-admin-dialog.admin-workspace #ps-account-counts>div{background:white;border:1px solid #dce3ef;border-radius:12px;padding:18px}
+      #ps-admin-dialog.admin-workspace #ps-account-counts strong{display:block;font-size:1.8rem;color:#2459d3}
+    `;
+    document.head.append(adminStyle);
+    function openAdminWorkspace(){
+        if(account?.role!=='admin')return;
+        dialog.classList.add('admin-workspace');
+        $('ps-admin-title').textContent='PrepSmart AI | Administrator workspace';
+        $('ps-admin-close').textContent='Sign out';
+        page('accounts');
+        if(!dialog.open)dialog.showModal();
+        loadAdmin();
+    }
+    dialog.addEventListener('cancel',event=>{if(account?.role==='admin')event.preventDefault();});
+    adminButton.addEventListener('click',openAdminWorkspace);
+    $('ps-admin-close').addEventListener('click',()=>{if(account?.role==='admin')handleLogout();else dialog.close();});
     $('ps-admin-refresh').addEventListener('click',loadAdmin);
     $('ps-feedback-button').onclick=()=>{
         if(!account)return;
