@@ -7055,6 +7055,7 @@ async function startJAMChallenge() {
     document.getElementById('jam-transcript-box').innerText='Listening will start after the coach prompt.';
 
     const startBtn = document.getElementById('btn-start-jam');
+    if(startBtn && !document.getElementById('jam-cloud-record')){const b=document.createElement('button');b.id='jam-cloud-record';b.type='button';b.className='btn btn-secondary';b.textContent='Record with Whisper';b.disabled=true;b.onclick=recordJAMCloud;startBtn.after(b);}
 
     if (startBtn) startBtn.style.display = 'none';
 
@@ -7139,6 +7140,8 @@ async function startJAMChallenge() {
         // Start Speech Recognition
 
         startJAMSpeechRecognition();
+        const cloud = document.getElementById('jam-cloud-record');
+        if(cloud)cloud.disabled=!window.PrepSpeech;
 
     };
     promptTimeout = setTimeout(beginCountdown, 12000);
@@ -7146,6 +7149,38 @@ async function startJAMChallenge() {
 
 }
 
+let jamCloudController = null;
+function resetJAMCloud() {
+    jamCloudController?.abort(); jamCloudController=null;
+    const button=document.getElementById('jam-cloud-record');if(button)button.disabled=true;
+}
+async function recordJAMCloud() {
+    if(!AppState.isJAMActive || !jamWebcamStream || jamCloudController || !window.PrepSpeech)return;
+    if(AppState.jamTimeRemaining<45){showToast('Not enough time for cloud transcription. Continue speaking.','warn');return;}
+    const stream=jamWebcamStream,ctrl=new AbortController(),button=document.getElementById('jam-cloud-record');
+    jamCloudController=ctrl;button.disabled=true;
+    jamFinalTranscript=AppState.jamTranscript||jamFinalTranscript;
+    stopJAMSpeechRecognition();
+    const badge=document.getElementById('jam-mic-badge');
+    badge.innerText='Whisper recording: speak after confirming.';
+    try {
+        const text=await window.PrepSpeech.record(stream,{duration:15,signal:ctrl.signal});
+        if(!AppState.isJAMActive||jamWebcamStream!==stream||ctrl.signal.aborted)return;
+        jamFinalTranscript=(jamFinalTranscript+' '+text).trim();
+        AppState.jamTranscript=jamFinalTranscript;
+        document.getElementById('jam-transcript-box').innerText=jamFinalTranscript;
+        const words=jamFinalTranscript.split(/\s+/).filter(Boolean).length;
+        const fillers=(jamFinalTranscript.match(/\b(um|uh|like|actually|basically|you know|literally)\b/gi)||[]).length;
+        document.getElementById('jam-word-count').innerText=words;
+        document.getElementById('jam-filler-count').innerText=fillers;
+        document.getElementById('jam-fluency-score').innerText=words?Math.max(50,Math.min(98,96-fillers*4+(words>35?3:0)))+'%':'--';
+        badge.innerText=text?'Whisper transcript captured':'No new speech captured';
+    } catch(e){if(AppState.isJAMActive&&jamWebcamStream===stream)badge.innerText=e.message;}
+    finally{
+        if(jamCloudController===ctrl)jamCloudController=null;
+        if(AppState.isJAMActive&&jamWebcamStream===stream){button.disabled=AppState.jamTimeRemaining<45;startJAMSpeechRecognition();}
+    }
+}
 function stopJAMSpeechRecognition() {
     if (jamRec) {
         const r = jamRec;
@@ -7161,7 +7196,7 @@ function startJAMSpeechRecognition() {
 
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 
-    if (!AppState.isJAMActive) return;
+    if (!AppState.isJAMActive || jamCloudController) return;
     if (!SpeechRecognition) { document.getElementById('jam-mic-badge').innerText='Speech recognition unavailable in this browser'; return; }
 
     stopJAMSpeechRecognition();
@@ -7247,6 +7282,7 @@ function startJAMSpeechRecognition() {
 }
 
 function finishJAMChallenge() {
+    resetJAMCloud();
 
     jamSelectedTopic=null;
     AppState.isJAMActive = false;
@@ -7299,6 +7335,7 @@ function finishJAMChallenge() {
 }
 
 function cancelJAMChallenge() {
+    resetJAMCloud();
 
     stopAllSpeech(); jamSelectedTopic=null;
     AppState.isJAMActive = false;
