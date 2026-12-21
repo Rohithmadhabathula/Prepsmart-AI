@@ -7,10 +7,19 @@
     async function request(path, body) {
         const opts={credentials:'same-origin',cache:'no-store'};
         if(body!==undefined){opts.method='POST';opts.headers={'Content-Type':'application/json'};opts.body=JSON.stringify(body);}
-        const r=await fetch('/api/'+path,opts);
-        let j;try{j=await r.json();}catch(_){throw Error('Account service unavailable.');}
-        if(!r.ok){const e=Error(j.error||'Account request failed');e.status=r.status;throw e;}
-        return j;
+        const controller=new AbortController();
+        opts.signal=controller.signal;
+        const timer=setTimeout(()=>controller.abort(),25000);
+        try{
+            const r=await fetch('/api/'+path,opts);
+            let j;try{j=await r.json();}catch(_){const e=Error('Account service returned an invalid response (HTTP '+r.status+').');e.status=r.status;throw e;}
+            if(!r.ok){const e=Error(j.error||'Account request failed (HTTP '+r.status+').');e.status=r.status;throw e;}
+            return j;
+        }catch(e){
+            if(controller.signal.aborted)throw Error('Account request timed out. Check your connection and retry.');
+            if(e instanceof TypeError)throw Error('Account service could not be reached.');
+            throw e;
+        }finally{clearTimeout(timer);}
     }
     function message(text,type='error'){showAuthAlert(String(text),type);}
     function hideAdmin(){const dialog=$('ps-admin-dialog');if(dialog?.open)dialog.close();$('ps-admin-button').hidden=true;}
@@ -212,18 +221,19 @@
     async function loadAdmin(){
         if(account?.role!=='admin')return;
         const id=++loadId, log=$('ps-admin-log');
-        adminStatus.textContent='Loading accounts…';list.replaceChildren();log.replaceChildren();users=[];
+        adminStatus.textContent='Loading accounts…';
         try{
             const j=await request('admin/users');
             if(id!==loadId || account?.role!=='admin')return;
-            users=j.users;renderUsers();renderOverview(j);renderAcademics();
+            if(!Array.isArray(j.users))throw Error('Invalid account list received.');
+            users=j.users;log.replaceChildren();renderUsers();renderOverview(j);renderAcademics();
             for(const entry of j.events||[]){
                 const li=document.createElement('li');
                 li.textContent=[new Date(entry.created*1000).toLocaleString(),entry.actor,actions[entry.action],entry.target].join(' · ');
                 log.append(li);
             }
             if(!log.children.length)log.textContent='No recent changes.';
-        }catch(e){if(id===loadId)adminStatus.textContent=e.message;}
+        }catch(e){if(id===loadId && account?.role==='admin')adminStatus.textContent=e.message+(users.length?' Showing previously loaded accounts.':'');}
     }
     async function completeStudies(age,education){
         const id=account?.id;
