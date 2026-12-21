@@ -7,7 +7,7 @@ const assert=require('node:assert/strict');
  try {
   const page=await browser.newPage({viewport:{width:1440,height:900},permissions:['camera','microphone']});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
-  let invalid=false,submitted=[],fallbackLoaded=0,turns=0;
+  let invalid=false,submitted=[],fallbackLoaded=0,turns=0,uploads=0;
   const visionFixture=`
    export const FilesetResolver={forVisionTasks:async()=>({})};
    const landmarks=()=>{const a=Array.from({length:478},()=>({x:.5,y:.5,visibility:1}));const p=(i,x,y)=>a[i]={x,y,visibility:1};
@@ -23,6 +23,7 @@ const assert=require('node:assert/strict');
    if(u.includes('unpkg.com/@mediapipe/tasks-vision')&&u.endsWith('/vision_bundle.mjs')){fallbackLoaded++;return route.fulfill({contentType:'application/javascript',headers:{'access-control-allow-origin':'*'},body:visionFixture});}
    if(u===base+'/api/auth/status')return route.fulfill({json:{mode:'demo'}});
    if(u===base+'/api/gd/turn')return route.fulfill({json:{text:'A distinct discussion point '+(++turns)}});
+   if(u===base+'/api/speech/transcribe'){const raw=route.request().postDataBuffer();assert(raw&&raw.length>500);assert.match(route.request().headers()['content-type'],/multipart\/form-data/);uploads++;return route.fulfill({json:{text:'Whisper captured my point '+uploads}});}
    if(u===base+'/api/gd/report'){submitted=route.request().postDataJSON().history;return route.fulfill({json:invalid?{}:{score:81,feedback:'Give more examples.'}});}
    if(u.startsWith(base+'/api/'))return route.fulfill({status:503,json:{error:'Offline fixture'}});
    return u.startsWith(base)?route.continue():route.abort();
@@ -65,7 +66,7 @@ const assert=require('node:assert/strict');
   await page.evaluate(()=>recognizers.at(-1).onerror({error:'network'}));
   await page.locator('#gd-retry-mic').click();
   await page.evaluate(()=>{const a=[{transcript:'My spoken discussion point has evidence'}];a.isFinal=true;recognizers.at(-1).onresult({resultIndex:0,results:[a]});});
-  assert.match(await page.locator('#gd-live-transcript').innerText(),/My spoken discussion point/);
+  assert.match(await page.locator('#gd-live-transcript').innerText(),/My spoken discussion point/);assert.match(await page.locator('#gd-caption').innerText(),/My spoken discussion point/);
   await page.locator('#btn-stop-gd').click();
   await page.locator('#gd-report').waitFor({state:'visible'});
   await page.waitForFunction(()=>document.querySelector('#gd-ai-report').textContent.includes('81/100'));
@@ -81,7 +82,20 @@ const assert=require('node:assert/strict');
   await page.locator('#btn-stop-gd').click();
   await page.waitForFunction(()=>document.querySelector('#gd-ai-report').textContent.includes('incomplete report'));
   assert.match(await page.locator('#gd-local-report').innerText(),/My second typed contribution/);
+  // Explicit, session-scoped consent enables actual MediaRecorder clips. No external calls.
+  assert.equal(uploads,0);
+  invalid=false;await page.locator('#gd-whisper-preference').check();
+  const prior=await page.evaluate(()=>spoken.length);
+  await page.locator('#btn-start-gd').click();await page.waitForFunction(n=>spoken.length>n,prior);
+  await page.locator('#btn-raise-hand').click();
+  await page.waitForFunction(()=>document.querySelector('#gd-caption').textContent.includes('Whisper captured my point 1'),null,{timeout:20000});
+  assert.match(await page.locator('#gd-live-transcript').innerText(),/Whisper captured my point 1/);
+  await page.locator('#btn-stop-gd').click();
+  await page.waitForFunction(()=>document.querySelector('#gd-ai-report').textContent.includes('81/100'));
+  assert(submitted.some(t=>t.speaker==='user'&&t.mode==='voice'&&t.text.includes('Whisper captured my point 1')));
+  assert.equal(await page.locator('#gd-whisper-preference').isChecked(),false);
+  assert.equal(await page.evaluate(()=>document.querySelector('#gd-user-video').srcObject),null);
   assert.deepEqual(errors,[]);
-  console.log('PASS: GD original portraits, moderator layout, persona voice, microphone recovery, vision fallback, report validation, unique topics and camera cleanup');
+  console.log('PASS: GD original portraits, moderator layout, persona voice, microphone recovery, visible browser captions, continuous consented Whisper audio upload, vision fallback, report validation, unique topics and camera cleanup');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1});
