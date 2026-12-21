@@ -111,7 +111,7 @@ def _relative_date(raw_date) -> str:
     return str(raw_date).strip()[:40] or 'Recently posted'
 
 
-def _extract_skills(title: str, desc: str, tags: list[str] | None, user_skills: list[str]) -> tuple[list[str], list[str], int]:
+def _extract_skills(title: str, desc: str, tags: list[str] | None, user_skills: list[str]) -> tuple[list[str], list[str], int | None]:
     hay = f'{title} {desc} ' + ' '.join(tags or [])
     hay_l = hay.lower()
     detected = []
@@ -119,24 +119,15 @@ def _extract_skills(title: str, desc: str, tags: list[str] | None, user_skills: 
         pat = r'(?<![A-Za-z0-9])' + re.escape(sk.lower()) + r'(?![A-Za-z0-9])'
         if re.search(pat, hay_l):
             detected.append(sk)
-    for t in (tags or [])[:6]:
-        clean_t = str(t).strip()
-        if clean_t and len(clean_t) <= 28 and clean_t.lower() not in {x.lower() for x in detected}:
-            detected.append(clean_t)
-    if not detected:
-        detected = ['Software Development', 'Problem Solving']
-
-    user_norm = {s.strip().lower() for s in user_skills if s and s.strip()}
-    matched = [s for s in detected if s.lower() in user_norm or any(u in s.lower() or s.lower() in u for u in user_norm)]
+    user_norm = {s.strip().casefold() for s in user_skills if s and s.strip()}
+    aliases = {'js':'javascript','nodejs':'node.js','node js':'node.js','reactjs':'react',
+               'react.js':'react','postgres':'postgresql','aws cloud':'aws','ml':'machine learning'}
+    user_norm = {aliases.get(s,s) for s in user_norm}
+    matched = [s for s in detected if aliases.get(s.casefold(),s.casefold()) in user_norm]
     missing = [s for s in detected if s not in matched]
-
-    if not user_norm:
-        score = 82 if len(detected) >= 3 else 75
-    else:
-        overlap = len(matched) / max(1, min(len(detected), 6))
-        score = min(98, max(58, round(58 + overlap * 40)))
-
-    return (matched or detected[:4])[:6], missing[:4], score
+    # This is observed keyword overlap, not a hiring probability or suitability grade.
+    score = round(100 * len(matched) / len(detected)) if user_norm and detected else None
+    return matched[:6], missing[:6], score
 
 
 def _build_item(
@@ -160,8 +151,9 @@ def _build_item(
     clean_company = _clean_text(company)
     if not safe_url or not clean_title or not clean_company:
         return None
-    clean_desc = _clean_text(desc)[:340]
-    matched, missing, score = _extract_skills(clean_title, clean_desc, tags, user_skills)
+    full_desc = _clean_text(desc)[:20000]
+    clean_desc = full_desc[:340]
+    matched, missing, score = _extract_skills(clean_title, full_desc, tags, user_skills)
     return {
         'id': re.sub(r'[^A-Za-z0-9_-]', '', job_id)[:60] or f'live-{abs(hash(safe_url)) % 100000}',
         'type': opp_type,
@@ -568,23 +560,11 @@ def live_jobs():
     raw_skills = d.get('skills') or []
     if isinstance(raw_skills, str):
         raw_skills = [x.strip() for x in raw_skills.split(',') if x.strip()]
-    user_skills = [str(s).strip() for s in raw_skills[:30] if str(s).strip()]
+    user_skills = [str(s).strip() for s in raw_skills[:30] if isinstance(s,str) and s.strip()] if isinstance(raw_skills,list) else []
 
-    from auth_store import secure_mode
-    if secure_mode():
-        d = {k:v for k,v in d.items() if k not in ('jsearch_key','adzuna_app_id','adzuna_app_key')}
-    direct_key = os.environ.get('OPENWEBNINJA_API_KEY', '').strip()
-    jsearch_key = str(d.get('jsearch_key') or os.environ.get('JSEARCH_API_KEY') or os.environ.get('RAPIDAPI_KEY') or '').strip()
-    adzuna_id = str(d.get('adzuna_app_id') or os.environ.get('ADZUNA_APP_ID') or '').strip()
-    adzuna_key = str(d.get('adzuna_app_key') or os.environ.get('ADZUNA_APP_KEY') or '').strip()
-
+    # Keyless public sources only; no unverified paid quota or API keys.
+    direct_key = jsearch_key = adzuna_id = adzuna_key = ''
     tasks = []
-    if direct_key:
-        tasks.append(lambda: _fetch_jsearch(query, location, opp_type, direct_key, user_skills, direct=True))
-    elif jsearch_key:
-        tasks.append(lambda: _fetch_jsearch(query, location, opp_type, jsearch_key, user_skills))
-    if adzuna_id and adzuna_key:
-        tasks.append(lambda: _fetch_adzuna(query, location, opp_type, adzuna_id, adzuna_key, user_skills))
 
     if portal in ('all', 'linkedin'):
         tasks.append(lambda: _fetch_linkedin_guest(query or 'Software Engineer', location, opp_type, user_skills))
@@ -618,7 +598,7 @@ def live_jobs():
             except Exception:
                 pass
 
-    all_items.sort(key=lambda x: (-x['matchScore'], 0 if x['postedAt'] in ('Today', '1 day ago') else 1))
+    all_items.sort(key=lambda x: (-(x['matchScore'] if x['matchScore'] is not None else -1), 0 if x['postedAt'] in ('Today', '1 day ago') else 1))
 
     return jsonify({
         'jobs': all_items[:45],

@@ -18,7 +18,7 @@ const {once}=require('node:events');
         const page=await browser.newPage({viewport:{width,height:900}});
         page.on('pageerror',e=>errors.push(e.message));
         page.setDefaultTimeout(16000);
-        await page.addInitScript(()=>{window.calls=0;navigator.mediaDevices.getUserMedia=async()=>{window.calls++;throw Error('No devices');};});
+        await page.addInitScript(()=>{window.calls=0;window.SpeechRecognition=undefined;window.webkitSpeechRecognition=undefined;navigator.mediaDevices.getUserMedia=async()=>{window.calls++;throw Error('No devices');};});
         await page.route('**/*',route=>{
             const url=route.request().url();
             if(!url.startsWith(base+'/'))return route.abort();
@@ -58,8 +58,9 @@ const {once}=require('node:events');
         assert(!(await p.isVisible('#view-'+id)));await p.click('#study-close');
     }
     await p.locator('.feature-card').nth(1).press('Enter');await p.click('#study-ppt');await p.waitForSelector('#view-ppt');
-    assert.equal(await p.isVisible('#ppt-mock-start'),false);
-    await p.evaluate(()=>pptMockStart());await p.click('#study-close');
+    // Study accounts may use PPT mock practice, but cloud audio remains locked.
+    assert.equal(await p.isVisible('#ppt-mock-start'),true);
+    // Merely navigating to PPT must not request media; starting is an explicit user action.
     assert.equal(await p.evaluate(()=>window.calls),0);
     await p.fill('#ppt-topic-input','Preserve draft');
     await p.click('#deck-upload');await p.setInputFiles('#deck-file',file);
@@ -71,7 +72,7 @@ const {once}=require('node:events');
     assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
     await p.click('#deck-ai');await p.waitForFunction(()=>document.querySelector('#deck-question').textContent==='How much?');
     assert.match(await p.textContent('#slide-speaker-notes'),/fifty litres/);
-    provider=false;await p.click('#deck-ai');await p.waitForFunction(()=>document.querySelector('#deck-ai-status').textContent.includes('unavailable'));
+    provider=false;await p.click('#deck-ai');await p.waitForFunction(()=>document.querySelector('#deck-ai-status').textContent.includes('Test offline') && document.querySelector('#deck-ai-status').textContent.includes('local slide guide'));
     assert.match(await p.textContent('#slide-speaker-notes'),/fifty litres/);
     await p.selectOption('#deck-index','1');assert.match(await p.textContent('#slide-content'),/A & B/);
     await p.selectOption('#deck-index','2');await p.fill('#deck-description','Water diagram');await p.click('#deck-add');
@@ -80,12 +81,17 @@ const {once}=require('node:events');
     await p.waitForFunction(()=>document.querySelector('#deck-status').textContent.includes('previous deck'));
     await p.click('#deck-create');assert.equal(await p.inputValue('#ppt-topic-input'),'Preserve draft');
     await p.click('#deck-upload');assert.equal(await p.inputValue('#deck-index'),'2');
+    await p.click('#ppt-mock-start');await p.locator('#ppt-cloud-record').waitFor({state:'attached'});
+    assert(await p.isVisible('#ppt-transcript'));
+    assert.equal(await p.isVisible('#ppt-cloud-record'),false);
+    assert.equal((await p.request.post(base+'/api/speech/transcribe')).status(),403);
+    await p.evaluate(()=>pptMockCancel());
     await p.click('#deck-remove');assert(!(await p.isVisible('#deck-guide')));
     await p.click('#user-pill');await p.click('#ps-feedback-button');await p.fill('#ps-feedback-text','Please add science topics');
     await p.click('#ps-feedback-form button[type=submit]');await p.waitForSelector('#ps-feedback-dialog',{state:'hidden'});
     await p.reload();await p.waitForSelector('#ps-study-intro');
-    console.log('PASS student access, locked keyboard and navigation routes, no camera, ordered PPTX, notes, AI, offline, blank and corrupt slides, restore, feedback');
-    const a=await create(1440);await login(a,'admin');await a.click('#user-pill');await a.click('#ps-admin-button');
+    console.log('PASS student access, locked keyboard and navigation routes, no camera without explicit practice, student cloud speech blocked, ordered PPTX, notes, AI, offline, blank and corrupt slides, restore, feedback');
+    const a=await create(1440);await login(a,'admin');await a.waitForSelector('#ps-admin-dialog');
     await a.waitForSelector('#ps-admin-users tr');await a.fill('#ps-admin-search','Student');
     assert.equal(await a.locator('#ps-admin-users tr').count(),1);
     for(const width of [320,390,768,1440]){
@@ -116,7 +122,8 @@ const {once}=require('node:events');
     await adult.click('[data-view=ppt]');await adult.click('#deck-upload');await adult.setInputFiles('#deck-file',file);await adult.waitForSelector('#deck-guide');
     assert(await adult.isVisible('#ppt-mock-start'));
     await adult.click('#ppt-mock-start');
-    await adult.waitForFunction(()=>document.querySelector('#ppt-mock-status').textContent.includes('Present slide'));
+    await adult.locator('#ppt-cloud-record').waitFor({state:'attached'});
+    assert(await adult.isVisible('#ppt-transcript'));
     for(let i=0;i<3;i++){
         await adult.fill('#ppt-transcript','Sample answer for slide '+i);
         await adult.evaluate(()=>pptMockNext());

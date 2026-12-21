@@ -46,7 +46,7 @@
     function getAIConfig() {
         const saved = readJson(AI_KEY, {});
         return {
-            provider: typeof saved.provider === 'string' ? saved.provider : 'auto',
+            provider: ['auto','groq','openrouter','ollama'].includes(saved.provider) ? saved.provider : 'auto',
             model: typeof saved.model === 'string' ? saved.model : '',
             base_url: typeof saved.base_url === 'string' ? saved.base_url : '',
             api_key: typeof saved.api_key === 'string' ? saved.api_key : ''
@@ -291,44 +291,8 @@
         activeLevelLoop = { raf: 0, timer };
     }
 
-    function playElevenLabsTTS(text, persona = 'aarav', onDone = () => { }, onFallback = () => { }, onLevel = null) {
-        const local = getElevenLabsConfig();
-        const hasLocalKey = Boolean(local.api_key && local.api_key.length > 10);
-        const hasServerKey = Boolean(serverStatus.elevenlabs?.configured);
-        if (window.AppState?.voiceSettings?.engine !== 'elevenlabs' || (!hasLocalKey && !hasServerKey)) return false;
-
-        const cleanText = String(text || '').replace(/[*#_`~\[\]]/g, '').trim();
-        if (!cleanText) return false;
-
-        stopTTS();
-        const voiceId = VOICE_MAP[persona] || local.voice_id || VOICE_MAP.aarav;
-        const body = { text: cleanText.slice(0, 2900), voice_id: voiceId };
-        if (hasLocalKey) body.api_key = local.api_key;
-
-        fetch('/api/tts/elevenlabs', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(body)
-        })
-            .then(r => {
-                if (!r.ok) throw Error('TTS proxy failed');
-                return r.blob();
-            })
-            .then(blob => {
-                const url = URL.createObjectURL(blob);
-                const audio = new Audio(url);
-                audio.playbackRate = Math.max(.8,Math.min(1.3,Number(window.AppState?.voiceSettings?.rate)||1));
-                activeAudio = audio;
-                activeAudioUrl = url;
-                attachAudioLevelMeter(audio, onLevel);
-                audio.onended = () => { stopTTS(); onDone(); };
-                audio.onerror = () => { stopTTS(); onFallback(); };
-                audio.play().catch(() => { stopTTS(); onFallback(); });
-            })
-            .catch(() => { stopTTS(); onFallback(); });
-
-        return true;
-    }
+    // Free-only deployment: retain the compatibility hook but never send text to paid TTS.
+    function playElevenLabsTTS() { return false; }
 
     async function refreshStatus() {
         try {
@@ -383,25 +347,25 @@
                         <label for="ak-provider">Provider</label>
                         <select id="ak-provider" class="form-input">
                             <option value="auto">Auto (Server .env / Local Ollama)</option>
-                            <option value="gemini">Google Gemini</option>
-                            <option value="groq">Groq</option>
-                            <option value="openai">OpenAI</option>
-                            <option value="openrouter">OpenRouter</option>
+                            
+                            <option value="groq">Groq (free plan)</option>
+                            
+                            <option value="openrouter">OpenRouter (free model only)</option>
                             <option value="ollama">Ollama (Local)</option>
-                            <option value="custom">Custom OpenAI-Compatible</option>
+                            
                         </select>
                     </div>
                     <div class="form-group">
                         <label for="ak-model">Model (Optional)</label>
-                        <input id="ak-model" type="text" class="form-input" placeholder="Provider default (e.g. gemini-2.5-flash, qwen2.5:7b)">
+                        <input id="ak-model" type="text" class="form-input" placeholder="Provider default (GPT-OSS or local Qwen2.5)">
                     </div>
                     <div class="form-group" id="ak-base-wrap">
-                        <label for="ak-base">Base URL (Ollama / Custom)</label>
+                        <label for="ak-base">Ollama (local only)</label>
                         <input id="ak-base" type="url" class="form-input" placeholder="http://127.0.0.1:11434/v1">
                     </div>
                     <div class="form-group" id="ak-key-wrap">
                         <label for="ak-key">AI API Key</label>
-                        <input id="ak-key" type="password" class="form-input" autocomplete="off" placeholder="Paste Gemini / Groq / OpenAI / OpenRouter key">
+                        <input id="ak-key" type="password" class="form-input" autocomplete="off" placeholder="Paste free-plan Groq / OpenRouter key">
                     </div>
                 </div>
 

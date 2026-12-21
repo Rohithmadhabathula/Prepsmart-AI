@@ -11,15 +11,15 @@ class handler(BaseHTTPRequestHandler):
         response = {
             "status": "online",
             "app": "PrepSmart AI - Autonomous Career & Communication Suite",
-            "version": "2.1.0",
+            "version": "2.2.0-free",
             "platform": "Vercel Serverless Function",
             "features": [
                 "AI PPT Generation & Slide Coach (PowerPoint .pptx)",
-                "Realistic Video Mock Interview (Indian Accent & ElevenLabs)",
+                "Browser-animated Mock Interview (device speech, approximate lip-sync)",
                 "AI Group Discussion (GD) Multi-Agent Simulator",
                 "JAM 60-Second Speech Challenge",
                 "ATS Resume Detector & AI-Free Humanizer",
-                "Job Matcher (LinkedIn, Naukri, Indeed) & Auto-Fill & Internships"
+                "Free-source Job Matcher & Internships"
             ]
         }
         self.wfile.write(json.dumps(response).encode('utf-8'))

@@ -19,15 +19,26 @@ PROVIDERS = {
     'gemini': ('https://generativelanguage.googleapis.com/v1beta/openai', 'gemini-2.5-flash'),
     'groq': ('https://api.groq.com/openai/v1', 'openai/gpt-oss-120b'),
     'openai': ('https://api.openai.com/v1', 'gpt-4o-mini'),
-    'openrouter': ('https://openrouter.ai/api/v1', 'meta-llama/llama-3.3-70b-instruct:free'),
+    'openrouter': ('https://openrouter.ai/api/v1', 'openai/gpt-oss-120b:free'),
 }
 
-ENV_PROVIDER_KEYS = [
-    ('GEMINI_API_KEY', 'gemini'),
-    ('GROQ_API_KEY', 'groq'),
-    ('OPENAI_API_KEY', 'openai'),
-    ('OPENROUTER_API_KEY', 'openrouter'),
-]
+# Only free-plan/open-weight cloud models or local Ollama. No paid provider fallback.
+ENV_PROVIDER_KEYS = [('GROQ_API_KEY', 'groq'), ('OPENROUTER_API_KEY', 'openrouter')]
+FREE_GROQ_MODELS = {'openai/gpt-oss-120b', 'openai/gpt-oss-20b'}
+FREE_ROUTER_MODELS = {'openai/gpt-oss-120b:free'}
+
+
+def _free_model(provider, requested):
+    default = PROVIDERS[provider][1]
+    allowed = FREE_GROQ_MODELS if provider == 'groq' else FREE_ROUTER_MODELS
+    return requested if requested in allowed else default
+
+
+def _allowed_free_config(cfg):
+    provider = cfg.get('provider')
+    if provider == 'ollama':
+        return not os.getenv('VERCEL') and _is_local_ollama(cfg.get('base_url'))
+    return provider in ('groq', 'openrouter') and cfg.get('base_url') == PROVIDERS[provider][0] and cfg.get('model') in (FREE_GROQ_MODELS if provider == 'groq' else FREE_ROUTER_MODELS)
 
 
 class AIModelError(Exception):
@@ -93,76 +104,35 @@ def _pick_ollama_model(requested, available):
 
 
 def _env_config():
-    explicit_base = os.getenv('PPT_AI_BASE_URL', '').strip()
-    explicit_model = os.getenv('PPT_AI_MODEL', '').strip()
-    explicit_key = os.getenv('PPT_AI_API_KEY', '').strip()
-    if explicit_base or explicit_key:
-        base = _normalize_base_url(explicit_base or PROVIDERS['ollama'][0], 'ollama' if not explicit_base else 'custom')
-        provider = 'ollama' if _is_local_ollama(base) else 'custom'
-        for name, (p_base, _) in PROVIDERS.items():
-            if base.startswith(p_base):
-                provider = name
-                break
-        return {
-            'provider': provider,
-            'base_url': base,
-            'model': explicit_model or PROVIDERS.get(provider, ('', 'qwen2.5:7b'))[1],
-            'api_key': explicit_key,
-            'source': 'env',
-        }
     for env_name, provider in ENV_PROVIDER_KEYS:
         key = os.getenv(env_name, '').strip()
         if key:
-            p_base, p_model = PROVIDERS[provider]
-            return {
-                'provider': provider,
-                'base_url': p_base,
-                'model': explicit_model or os.getenv(provider.upper() + '_MODEL', '').strip() or p_model,
-                'api_key': key,
-                'source': 'env',
-            }
-    return {
-        'provider': 'ollama',
-        'base_url': PROVIDERS['ollama'][0],
-        'model': explicit_model or PROVIDERS['ollama'][1],
-        'api_key': '',
-        'source': 'default',
-    }
+            base, default = PROVIDERS[provider]
+            requested = os.getenv(provider.upper() + '_MODEL', '').strip() or os.getenv('PPT_AI_MODEL', '').strip()
+            return {'provider': provider, 'base_url': base, 'model': _free_model(provider, requested),
+                    'api_key': key, 'source': 'env'}
+    return {'provider': 'ollama', 'base_url': PROVIDERS['ollama'][0], 'model': PROVIDERS['ollama'][1],
+            'api_key': '', 'source': 'default'}
 
 
 def resolve_ai_config(ai_config=None):
-    """Resolve effective AI endpoint config from optional UI settings or server environment."""
+    """Hosted accounts cannot override endpoints, credentials or free model allowlists."""
     env_cfg = _env_config()
     from auth_store import secure_mode
-    if secure_mode():
-        return env_cfg  # administrator-managed service configuration only
-    if not isinstance(ai_config, dict):
+    if secure_mode() or not isinstance(ai_config, dict):
         return env_cfg
     provider = str(ai_config.get('provider') or 'auto').strip().lower()
-    custom_base = str(ai_config.get('base_url') or '').strip()
-    custom_model = str(ai_config.get('model') or '').strip()
-    custom_key = str(ai_config.get('api_key') or '').strip()
-    if provider == 'auto' and not custom_base and not custom_key and not custom_model:
+    if provider == 'auto':
         return env_cfg
-    if provider in PROVIDERS:
-        default_base, default_model = PROVIDERS[provider]
-        base = _normalize_base_url(custom_base or default_base, provider)
-        return {
-            'provider': provider,
-            'base_url': base,
-            'model': custom_model or default_model,
-            'api_key': custom_key or (env_cfg['api_key'] if env_cfg['provider'] == provider else ''),
-            'source': 'ui',
-        }
-    base = _normalize_base_url(custom_base or env_cfg['base_url'], provider)
-    return {
-        'provider': provider or env_cfg['provider'],
-        'base_url': base,
-        'model': custom_model or env_cfg['model'],
-        'api_key': custom_key or env_cfg['api_key'],
-        'source': 'ui',
-    }
-
+    if provider not in ('ollama', 'groq', 'openrouter'):
+        return env_cfg
+    base, default = PROVIDERS[provider]
+    requested = str(ai_config.get('model') or '').strip()
+    cfg = {'provider': provider, 'base_url': base,
+           'model': requested or default if provider == 'ollama' else _free_model(provider, requested),
+           'api_key': '' if provider == 'ollama' else str(ai_config.get('api_key') or (env_cfg['api_key'] if env_cfg['provider'] == provider else '')).strip(),
+           'source': 'ui'}
+    return cfg
 
 def _extract_json(text):
     if isinstance(text, list):
@@ -211,7 +181,8 @@ RECOVERABLE_AI_CODES = frozenset(('ai_unavailable', 'ai_bad_response', 'ai_auth_
 
 def _provider_candidates(primary):
     """Use only already-configured server providers; never reuse a key at another endpoint."""
-    yield primary
+    if _allowed_free_config(primary):
+        yield primary
     if primary['source'] == 'ui':
         return
     seen = {(primary['base_url'], primary['model'], primary['api_key'])}
@@ -226,7 +197,7 @@ def _provider_candidates(primary):
         if not key:
             continue
         base, default_model = PROVIDERS[provider]
-        name = os.getenv(provider.upper() + '_MODEL', '').strip() or default_model
+        name = _free_model(provider, os.getenv(provider.upper() + '_MODEL', '').strip())
         identity = (base, name, key)
         if identity not in seen:
             seen.add(identity)
@@ -287,12 +258,12 @@ def _call_provider(prompt, data, cfg, *, interactive, deadline, use_fast=True, s
     base = cfg['base_url']
     model_name = cfg['model']
     if interactive and use_fast and cfg['source'] != 'ui':
-        model_name = os.getenv('PREPSMART_FAST_MODEL', '').strip() or model_name
+        model_name = _free_model(cfg['provider'], os.getenv('PREPSMART_FAST_MODEL', '').strip() or model_name) if cfg['provider'] in ('groq','openrouter') else model_name
     api_key = cfg['api_key']
 
     if _is_local_ollama(base):
         if os.environ.get('VERCEL'):
-            raise AIModelError('Cloud AI is not configured for this deployment. Choose Gemini, Groq, OpenAI or OpenRouter in API Keys, or ask the administrator to set a server environment key.', 503, 'ai_unavailable')
+            raise AIModelError('Free cloud AI is not configured. Ask the administrator to set a free-plan Groq or OpenRouter key.', 503, 'ai_unavailable')
         running, available = probe_ollama(base)
         if not running:
             raise AIModelError(
@@ -338,7 +309,7 @@ def _call_provider(prompt, data, cfg, *, interactive, deadline, use_fast=True, s
         gpt_oss = cfg['provider'] == 'groq' and model_name.startswith('openai/gpt-oss-')
         if gpt_oss:
             payload['reasoning_effort'] = 'low' if interactive else 'medium'
-            payload['max_completion_tokens'] = 2048 if interactive else 16384
+            payload['max_completion_tokens'] = 1024 if interactive else 5500
         elif interactive:
             payload['max_tokens'] = 1024
         if use_json_format:
@@ -1357,14 +1328,8 @@ def _gather_candidates_for_query(q, query_cache, cache_lock, topic_tokens=None, 
 
     if cached is None:
         found = []
-        found.extend(_search_google_candidates(q, image_keys=image_keys))
+        found.extend(_search_openverse_candidates(q))
         usable_hits = sum(1 for item in found if _score_photo_candidate(item[0], item[1], item[2], item[3], item[4], t_toks, q_toks, is_curated=item[5]) >= 0)
-        if usable_hits < 3:
-            found.extend(_search_optional_stock_apis(q, image_keys=image_keys))
-            usable_hits = sum(1 for item in found if _score_photo_candidate(item[0], item[1], item[2], item[3], item[4], t_toks, q_toks, is_curated=item[5]) >= 0)
-        if usable_hits < 3:
-            found.extend(_search_openverse_candidates(q))
-            usable_hits = sum(1 for item in found if _score_photo_candidate(item[0], item[1], item[2], item[3], item[4], t_toks, q_toks, is_curated=item[5]) >= 0)
         if usable_hits < 3:
             found.extend(_search_wikimedia_candidates(q))
         deduped = []

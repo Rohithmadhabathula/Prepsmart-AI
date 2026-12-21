@@ -1128,12 +1128,12 @@
                                 <label for="ppt-provider-select">AI Provider</label>
                                 <select id="ppt-provider-select" class="form-input">
                                     <option value="auto">Auto (Server .env / Local Ollama)</option>
-                                    <option value="gemini">Google Gemini</option>
-                                    <option value="groq">Groq</option>
-                                    <option value="openai">OpenAI</option>
-                                    <option value="openrouter">OpenRouter</option>
+                                    
+                                    <option value="groq">Groq (free plan)</option>
+                                    
+                                    <option value="openrouter">OpenRouter (free model only)</option>
                                     <option value="ollama">Ollama (Local)</option>
-                                    <option value="custom">Custom OpenAI-Compatible</option>
+                                    
                                 </select>
                             </div>
                             <div class="form-group">
@@ -3200,7 +3200,7 @@
 
             <div class="modal-header">
 
-                <h3><i class="fa-solid fa-sliders text-indigo"></i> ElevenLabs & Indian Voice Settings</h3>
+                <h3><i class="fa-solid fa-sliders text-indigo"></i> Browser Voice Settings</h3>
 
                 <button class="modal-close-btn" onclick="closeVoiceSettingsModal()"><i
                         class="fa-solid fa-xmark"></i></button>
@@ -3209,8 +3209,7 @@
 
             <div class="modal-body">
 
-                <p class="modal-intro">PrepSmart AI provides voice synthesis with a warm, natural <strong>simple Indian
-                        accent</strong>. You can use the built-in browser engine or configure your ElevenLabs API Key.
+                <p class="modal-intro">PrepSmart AI uses the built-in browser speech engine. Available voices and accents depend on your device. No paid voice API is used.
                 </p>
 
 
@@ -3224,7 +3223,7 @@
                         <option value="webspeech" selected>Built-in Indian Accent (Web Speech API en-IN) - Zero Setup
                         </option>
 
-                        <option value="elevenlabs">ElevenLabs Neural Voice API (High Fidelity)</option>
+
 
                     </select>
 
@@ -3232,7 +3231,7 @@
 
 
 
-                <div id="elevenlabs-config-group" style="display: none;">
+                <div id="elevenlabs-config-group" hidden style="display: none!important;">
 
                     <div class="form-group">
 
