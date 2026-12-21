@@ -811,9 +811,9 @@ def generate():
                     _, avail = probe_ollama(cfg['base_url'])
                     used_model = _pick_ollama_model(used_model, avail)
                 return jsonify({**normalized, 'mode': 'ai', 'provider': cfg['provider'], 'model': used_model})
-        return jsonify(error='Model output failed slide structure checks. Try again or reduce slide count.'), 502
+        raise AIModelError('Model output failed slide structure checks. Try again or reduce slide count.', 502, 'ai_bad_response')
     except AIModelError as exc:
-        if exc.code == 'ai_unavailable' and allow_fallback:
+        if exc.code in ('ai_unavailable', 'ai_bad_response') and allow_fallback:
             outline = build_outline_deck(topic, audience, count, notes)
             return jsonify({
                 **outline,
@@ -821,7 +821,7 @@ def generate():
                 'provider': 'offline-outline',
                 'warning': exc.message + ' Generated a structured outline from your topic and notes instead.',
             })
-        return jsonify(error=exc.message, code=exc.code, can_fallback=(exc.code == 'ai_unavailable')), exc.status_code
+        return jsonify(error=exc.message, code=exc.code, can_fallback=(exc.code in ('ai_unavailable', 'ai_bad_response'))), exc.status_code
 
 
 @ppt_api.post('/api/ppt/prepare')
