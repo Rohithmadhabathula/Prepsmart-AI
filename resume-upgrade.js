@@ -305,12 +305,26 @@
         $('rm-diff')?.replaceChildren();
     }
 
+    async function resumeRequest(url, options, read) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 45000);
+        try {
+            const res = await fetch(url, { ...options, signal: controller.signal });
+            return await read(res);
+        } catch (e) {
+            if (controller.signal.aborted) throw Error('Resume request timed out. Please retry; your draft is unchanged.');
+            if (e instanceof TypeError) throw Error('Resume service could not be reached. Check the connection and deployment.');
+            throw e;
+        } finally { clearTimeout(timer); }
+    }
+
     async function json(url, options) {
-        const res = await fetch(url, options);
-        let data;
-        try { data = await res.json(); } catch (e) { throw Error('Resume backend unavailable. Start the Python server.'); }
-        if (!res.ok) throw Error(data.error || 'Request failed');
-        return data;
+        return resumeRequest(url, options, async res => {
+            let data;
+            try { data = await res.json(); } catch (e) { throw Error('Resume API returned an invalid response (HTTP ' + res.status + ').'); }
+            if (!res.ok) throw Error(data.error || 'Request failed');
+            return data;
+        });
     }
 
     async function suggest(instruction) {
@@ -332,7 +346,8 @@
                 body: JSON.stringify({ rows, instruction, ai_config: window.PrepAIConfig?.get?.() })
             });
             if (token !== generation || snapshot !== JSON.stringify(rows)) return;
-            pending = (data.edits || []).filter(e => e.index >= 0 && e.index < rows.length && e.text.trim() !== rows[e.index].text);
+            if (!Array.isArray(data.edits)) throw Error('AI returned invalid resume suggestions. Your draft is unchanged.');
+            pending = data.edits.filter(e => e && Number.isInteger(e.index) && e.index >= 0 && e.index < rows.length && typeof e.text === 'string' && e.text.trim() && e.text.trim() !== rows[e.index].text);
             if (!pending.length) {
                 status('No wording changes suggested. Your draft already reads cleanly.');
                 return;
@@ -476,16 +491,17 @@
             setBusy(true);
             if ($('rm-export-status')) $('rm-export-status').textContent = 'Creating selectable-text PDF…';
             try {
-                const res = await fetch('/api/resume/pdf', {
+                const blob = await resumeRequest('/api/resume/pdf', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ rows })
+                }, async res => {
+                    if (!res.ok) {
+                        const d = await res.json().catch(() => ({}));
+                        throw Error(d.error || 'PDF could not be generated (HTTP ' + res.status + ').');
+                    }
+                    return res.blob();
                 });
-                if (!res.ok) {
-                    const d = await res.json().catch(() => ({}));
-                    throw Error(d.error || 'PDF could not be generated.');
-                }
-                const blob = await res.blob();
                 if (token !== generation) return;
                 if (!blob.type.includes('pdf')) throw Error('Server did not return a PDF.');
                 const url = URL.createObjectURL(blob);
