@@ -85,7 +85,7 @@ const {once}=require('node:events');
     await p.click('#ps-feedback-form button[type=submit]');await p.waitForSelector('#ps-feedback-dialog',{state:'hidden'});
     await p.reload();await p.waitForSelector('#ps-study-intro');
     console.log('PASS student access, locked keyboard and navigation routes, no camera, ordered PPTX, notes, AI, offline, blank and corrupt slides, restore, feedback');
-    const a=await create(1440);await login(a,'admin');await a.click('#user-pill');await a.click('#ps-admin-button');
+    const a=await create(1440);await login(a,'admin');await a.waitForSelector('#ps-admin-dialog');
     await a.waitForSelector('#ps-admin-users tr');await a.fill('#ps-admin-search','Student');
     assert.equal(await a.locator('#ps-admin-users tr').count(),1);
     for(const width of [320,390,768,1440]){

@@ -7,8 +7,8 @@ const path=require('node:path');
  const page=await browser.newPage();
  await page.setContent('<div id="host" style="width:360px;height:260px"><img style="visibility:visible"></div>');
  await page.evaluate(()=>{
-  window.speechSynthesis={paused:false,getVoices:()=>[],resume(){},cancel(){window.cancelled=true},speak(u){window.utterance=u;u.onstart()}};
-  window.SpeechSynthesisUtterance=class{constructor(text){this.text=text}};
+  Object.defineProperty(window,"speechSynthesis",{configurable:true,value:{paused:false,getVoices:()=>[],resume(){},cancel(){window.cancelled=true},speak(u){window.utterance=u;u.onstart()}}});
+  Object.defineProperty(window,"SpeechSynthesisUtterance",{configurable:true,value:class{constructor(text){this.text=text}}});
   window.done=0;window.fallback=0;
  });
  await page.addScriptTag({path:path.join(__dirname,'../avatar-stream.js')});
