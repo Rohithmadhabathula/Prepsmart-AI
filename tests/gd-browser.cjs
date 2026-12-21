@@ -23,7 +23,7 @@ const assert=require('node:assert/strict');
    if(u.includes('unpkg.com/@mediapipe/tasks-vision')&&u.endsWith('/vision_bundle.mjs')){fallbackLoaded++;return route.fulfill({contentType:'application/javascript',headers:{'access-control-allow-origin':'*'},body:visionFixture});}
    if(u===base+'/api/auth/status')return route.fulfill({json:{mode:'demo'}});
    if(u===base+'/api/gd/turn')return route.fulfill({json:{text:'A distinct discussion point '+(++turns)}});
-   if(u===base+'/api/speech/transcribe'){const raw=route.request().postDataBuffer();assert(raw&&raw.length>500);assert.match(route.request().headers()['content-type'],/multipart\/form-data/);uploads++;return route.fulfill({json:{text:'Whisper captured my point '+uploads}});}
+   if(u===base+'/api/speech/transcribe'){const raw=route.request().postDataBuffer();assert(raw&&raw.length>150&&raw.includes(Buffer.from('filename="caption.')));assert.match(route.request().headers()['content-type'],/multipart\/form-data/);uploads++;return route.fulfill({json:{text:'Whisper captured my point '+uploads}});}
    if(u===base+'/api/gd/report'){submitted=route.request().postDataJSON().history;return route.fulfill({json:invalid?{}:{score:81,feedback:'Give more examples.'}});}
    if(u.startsWith(base+'/api/'))return route.fulfill({status:503,json:{error:'Offline fixture'}});
    return u.startsWith(base)?route.continue():route.abort();
