@@ -797,7 +797,12 @@ def generate():
     try:
         for attempt in range(2):
             suffix = f' Previous output did not match schema or {count} slides; return exactly {count} slides in JSON.' if attempt else ''
-            raw = model(prompt + suffix, payload, config=ai_config)
+            try:
+                raw = model(prompt + suffix, payload, config=ai_config)
+            except AIModelError as exc:
+                if exc.code == 'ai_bad_response' and attempt == 0:
+                    continue
+                raise
             normalized = normalize_deck(raw, count, topic, audience)
             if normalized and valid_deck(normalized, count):
                 cfg = resolve_ai_config(ai_config)
