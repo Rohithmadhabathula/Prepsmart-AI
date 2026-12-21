@@ -24,7 +24,7 @@
     function message(text,type='error'){showAuthAlert(String(text),type);}
     function hideAdmin(){const dialog=$('ps-admin-dialog');if(dialog?.open)dialog.close();$('ps-admin-button').hidden=true;}
     function signedOut() {
-        account=null;profileData=null;hideAdmin();
+        account=null;profileData=null;hideAdmin();clearUserNotices();
         window.PrepDeck?.clear();
         $('ps-feedback-button').hidden=true;
         if($('ps-feedback-dialog').open)$('ps-feedback-dialog').close();
@@ -54,6 +54,7 @@
         if(u.access==='full'||u.role==='admin'){window.PrepAvatar?.refreshConfig?.();window.PrepAIConfig?.refreshStatus?.();}
         $('ps-admin-button').hidden=u.role!=='admin';
         if(go){navigateTo('dashboard');if(u.role==='admin')openAdminWorkspace();}
+        if(u.role==='admin')clearUserNotices();else loadUserNotices();
     }
     const ready=(async()=>{
         try {
@@ -355,6 +356,41 @@
         finally{noticeBusy=false;button.disabled=false;}
     };
     noticeTab.onclick=()=>{page('notices');clearNotice();nl.replaceChildren();loadNotices();};
+    const userNotices=document.createElement('section');
+    userNotices.id='ps-user-announcements';userNotices.hidden=true;
+    userNotices.style.cssText='margin:16px 0;padding:16px;border:1px solid var(--border,#cbd5e1);border-radius:12px;overflow-wrap:anywhere';
+    const userNoticeHeading=document.createElement('h3');userNoticeHeading.textContent='Announcements';
+    const userNoticeRefresh=document.createElement('button');userNoticeRefresh.type='button';userNoticeRefresh.className='btn btn-secondary';userNoticeRefresh.textContent='Refresh notices';
+    const userNoticeStatus=document.createElement('p');userNoticeStatus.setAttribute('role','status');
+    const userNoticeList=document.createElement('div');
+    userNotices.append(userNoticeHeading,userNoticeRefresh,userNoticeStatus,userNoticeList);
+    $('view-dashboard').prepend(userNotices);
+    let userNoticeVersion=0;
+    function clearUserNotices(){
+        userNoticeVersion++;userNotices.hidden=true;userNoticeList.replaceChildren();userNoticeStatus.textContent='';userNoticeRefresh.disabled=false;
+    }
+    async function loadUserNotices(){
+        if(!account||account.role==='admin')return;
+        const owner=account.id,access=account.access,version=++userNoticeVersion;
+        userNoticeList.replaceChildren();userNotices.hidden=false;userNoticeRefresh.disabled=true;userNoticeStatus.textContent='Loading announcements…';
+        try{
+            const data=await request('auth/announcements');
+            if(account?.id!==owner||account.access!==access||version!==userNoticeVersion)return;
+            if(!Array.isArray(data.announcements))throw Error('Invalid announcement response.');
+            for(const n of data.announcements){
+                const item=document.createElement('article');item.style.cssText='padding:12px 0;border-bottom:1px solid var(--border,#cbd5e1)';
+                const title=document.createElement('h4');title.textContent=n.title;
+                const body=document.createElement('p');body.textContent=n.body;body.style.whiteSpace='pre-wrap';
+                const date=document.createElement('small');date.textContent=Number.isFinite(n.updated)?'Updated '+new Date(n.updated*1000).toLocaleDateString():'';
+                item.append(title,body,date);userNoticeList.append(item);
+            }
+            userNoticeStatus.textContent=data.announcements.length?'':'No announcements at present.';
+        }catch(e){if(account?.id===owner&&version===userNoticeVersion)userNoticeStatus.textContent='Announcements could not be loaded. Refresh to retry.';}
+        finally{if(version===userNoticeVersion)userNoticeRefresh.disabled=false;}
+    }
+    userNoticeRefresh.onclick=loadUserNotices;
+    const noticeNavigate=navigateTo;
+    navigateTo=function(view){const result=noticeNavigate.apply(this,arguments);if(view==='dashboard'&&account&&account.role!=='admin')loadUserNotices();return result;};
     function openAdminWorkspace(){
         if(account?.role!=='admin')return;
         dialog.classList.add('admin-workspace');
