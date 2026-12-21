@@ -16,6 +16,8 @@ function mode(){if(s||starting)return;const custom=$('gd-topic-mode').value==='c
 function alive(x){return s===x&&!x.ended;}
 function active(x,k){return alive(x)&&x.turn===k;}
 function status(t){$('gd-status').textContent=t;}
+function caption(t){$('gd-live-transcript').textContent=t;$('gd-caption').textContent=t;}
+function captionStatus(t){$('gd-caption-status').textContent=t;}
 function message(x,who,text,mode){if(!text.trim())return;const item={speaker:who,text:text.trim().slice(0,4000)};if(who==='user')item.mode=mode;x.history.push(item);const box=document.createElement('div');box.className='gd-msg '+(who==='rahul'?'moderator':who);const title=document.createElement('span');title.className='msg-sender';if(who==='rahul'){const photo=document.createElement('img');photo.src='assets/moderator.jpg';photo.alt='';photo.style.cssText='width:30px;height:30px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:8px';title.append(photo);}title.append(document.createTextNode(names[who]+(mode==='typed'?' (typed)':mode==='practice'?' (built-in practice prompt)':'')+':'));const p=document.createElement('p');p.textContent=item.text;box.append(title,p);$('gd-messages-container').append(box);$('gd-messages-container').scrollTop=$('gd-messages-container').scrollHeight;}
 async function request(path,data,signal){const payload={...data,ai_config:window.PrepAIConfig?.get?.()};const ctrl=new AbortController();const cancel=()=>ctrl.abort();if(signal?.aborted)cancel();else signal?.addEventListener('abort',cancel,{once:true});const timer=setTimeout(cancel,path==='turn'?18000:35000);try{const r=await fetch('/api/gd/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:ctrl.signal});const j=await r.json();if(!r.ok)throw Error(j.error||'GD AI unavailable');if(path==='turn'&&(typeof j.text!=='string'||!j.text.trim()))throw Error('No discussion response returned');return j;}finally{clearTimeout(timer);signal?.removeEventListener('abort',cancel);}}
 function controls(running){for(const el of [$('gd-topic-mode'),$('gd-custom-topic'),$('btn-start-gd'),$('btn-test-gd-voice'),document.querySelector('#view-gd .subview-actions button')])if(el)el.disabled=running;$('btn-start-gd').style.display=running?'none':'inline-flex';$('btn-stop-gd').style.display=running?'inline-flex':'none';$('btn-raise-hand').disabled=!running;$('gd-user-custom-input').disabled=!running;document.querySelector('#view-gd .gd-user-input-bar button').disabled=!running;}
@@ -23,9 +25,9 @@ function stopRecognition(x){
  clearTimeout(x.recRestart);const r=x.rec;x.rec=null;
  if(r){r.onresult=r.onend=r.onerror=r.onstart=r.onaudiostart=null;try{r.abort();}catch(_){}}
 }
-function stopRec(x){clearTimeout(x.userTimer);clearTimeout(x.silenceTimer);stopRecognition(x);}
+function stopRec(x){clearTimeout(x.userTimer);clearTimeout(x.silenceTimer);clearTimeout(x.captionWatchdog);stopRecognition(x);}
 function resetTurn(x){
- x.cloudRecording?.abort();x.cloudRecording=null;$('gd-cloud-record').disabled=true;$('gd-retry-mic').disabled=true;
+ x.cloudRecording?.abort();x.cloudRecording=null;cancelCaptions(x);$('gd-cloud-record').disabled=true;$('gd-retry-mic').disabled=true;
  x.turn++;x.pending?.abort();x.pending=null;clearTimeout(x.speakTimer);stopRec(x);
  if(x.utterance){x.utterance.onend=x.utterance.onerror=null;x.utterance=null;}
  stopAllSpeech();setPeerSpeaking(null,false);return x.turn;
@@ -57,24 +59,30 @@ function fallback(x,peer){
     const unused=options.filter(q=>!x.history.some(t=>t.text===q));
     return unused[Math.floor(Math.random()*unused.length)]||'Let us explore a new perspective on '+x.topic+': what practical compromise could the group propose?';
 }
-async function nextPeer(x){if(!alive(x))return;if(x.peerCount>=2){listen(x);return;}const k=resetTurn(x);$('gd-live-transcript').textContent='';x.phase='thinking';$('btn-raise-hand').textContent='Intervene / Speak';const peer=peers[x.peerIndex++%peers.length];status(names[peer]+' is considering the discussion…');const ctrl=new AbortController();x.pending=ctrl;const timeout=setTimeout(()=>ctrl.abort(),20000);let text,practicePrompt=false;try{const j=await request('turn',{topic:x.topic,history:x.history.slice(-100),peer},ctrl.signal);text=j.text;}catch(e){if(!active(x,k))return;x.fallbacks++;practicePrompt=true;text=fallback(x,peer);status('AI model unavailable; using a practice prompt.');}finally{clearTimeout(timeout);}if(!active(x,k))return;x.peerCount++;speak(x,peer,text,()=>nextPeer(x),practicePrompt);}
+async function nextPeer(x){if(!alive(x))return;if(x.peerCount>=2){listen(x);return;}const k=resetTurn(x);x.phase='thinking';$('btn-raise-hand').textContent='Intervene / Speak';const peer=peers[x.peerIndex++%peers.length];status(names[peer]+' is considering the discussion…');const ctrl=new AbortController();x.pending=ctrl;const timeout=setTimeout(()=>ctrl.abort(),20000);let text,practicePrompt=false;try{const j=await request('turn',{topic:x.topic,history:x.history.slice(-100),peer},ctrl.signal);text=j.text;}catch(e){if(!active(x,k))return;x.fallbacks++;practicePrompt=true;text=fallback(x,peer);status('AI model unavailable; using a practice prompt.');}finally{clearTimeout(timeout);}if(!active(x,k))return;x.peerCount++;speak(x,peer,text,()=>nextPeer(x),practicePrompt);}
 function currentAnswer(x){return (x.final+' '+x.interim).trim().slice(0,4000);}
-function capture(x,typed=''){if(x.phase!=='user'&&!typed)return;const spoken=currentAnswer(x);if(x.phase==='user'){const elapsed=Math.max(0,(x.metrics.audioSeconds-x.metrics.quietSeconds)-(x.turnVoiceStart||0));if(spoken){message(x,'user',spoken,'voice');x.spokenSeconds+=elapsed;}x.final='';x.interim='';$('gd-live-transcript').textContent='';x.metrics.previousAudioTime=null;x.metrics.quietRun=0;}
+function capture(x,typed=''){if(x.phase!=='user'&&!typed)return;const spoken=currentAnswer(x);if(x.phase==='user'){const elapsed=Math.max(0,(x.metrics.audioSeconds-x.metrics.quietSeconds)-(x.turnVoiceStart||0));if(spoken){message(x,'user',spoken,'voice');x.spokenSeconds+=elapsed;}x.final='';x.interim='';caption(spoken||'No speech transcript captured.');captionStatus(spoken?'Your point was added to the discussion.':'No text captured. Use Whisper captions or type.');x.metrics.previousAudioTime=null;x.metrics.quietRun=0;}
 if(typed)message(x,'user',typed,'typed');$('gd-user-custom-input').value='';}
-function submit(x,typed=''){if(!alive(x))return;capture(x,typed);resetTurn(x);x.peerCount=0;nextPeer(x);}
+async function submit(x,typed=''){
+ if(!alive(x)||x.submitting||x.finishing)return;
+ x.submitting=true;
+ try{if(x.captions)await flushCaptions(x);if(!alive(x)||x.finishing)return;capture(x,typed);resetTurn(x);x.peerCount=0;nextPeer(x);}
+ finally{x.submitting=false;}
+}
 function listen(x){
  if(!alive(x)||x.phase==='user')return;const k=resetTurn(x);x.phase='user';
- $('gd-cloud-record').disabled=!window.PrepSpeech;$('gd-retry-mic').disabled=false;
- x.userStart=performance.now();x.turnVoiceStart=x.metrics.audioSeconds-x.metrics.quietSeconds;x.final='';x.interim='';x.recFailures=0;
- $('gd-live-transcript').textContent='Listening…';x.metrics.previousAudioTime=null;x.metrics.quietRun=0;
+ $('gd-cloud-record').textContent=x.whisperEnabled?'Whisper captions enabled':'Enable Whisper captions';$('gd-cloud-record').disabled=!window.PrepSpeech||x.whisperEnabled;$('gd-retry-mic').disabled=!!x.whisperEnabled;
+ x.userStart=performance.now();x.turnVoiceStart=x.metrics.audioSeconds-x.metrics.quietSeconds;x.final='';x.interim='';x.recFailures=0;x.submitting=false;
+ caption('Listening…');captionStatus('Your words will appear here during your turn.');x.metrics.previousAudioTime=null;x.metrics.quietRun=0;
  setPeerSpeaking('user',true);$('btn-raise-hand').textContent='Finish speaking';status('Your turn. Speak now, or type a contribution.');
- x.audioContext?.resume().catch(()=>{});recognize(x,k);
+ x.audioContext?.resume().catch(()=>{});if(x.whisperEnabled)beginCaptions(x,k);else recognize(x,k);
  x.userTimer=setTimeout(()=>{if(active(x,k))submit(x);},35000);
+ x.captionWatchdog=setTimeout(()=>{if(active(x,k)&&!currentAnswer(x)&&!x.captions){captionStatus('No text received from the browser. Enable Whisper captions to transcribe microphone audio.');}},6500);
 }
 function recognize(x,k){
  if(!active(x,k)||x.phase!=='user'||x.rec||x.cloudRecording)return;
  const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
- if(!Recognition){status('Live transcription unavailable. Use Record with Whisper or type your point.');return;}
+ if(!Recognition){status('Live transcription unavailable. Enable Whisper captions or type your point.');captionStatus('Browser transcription unavailable. Enable Whisper captions.');return;}
  let r;try{r=new Recognition();}catch(e){status('Transcription could not initialize. Retry microphone or use Whisper.');return;}
  x.rec=r;r.lang='en-IN';r.continuous=true;r.interimResults=true;
  r.onstart=()=>{if(active(x,k)&&x.rec===r)status('Microphone listening — speak your point.');};
@@ -82,12 +90,12 @@ function recognize(x,k){
  r.onresult=e=>{if(!active(x,k)||x.rec!==r)return;let interim='';
   for(let i=e.resultIndex;i<e.results.length;i++){const a=e.results[i];if(a.isFinal)x.final=(x.final+' '+a[0].transcript).trim().slice(0,4000);else interim+=' '+a[0].transcript;}
   x.interim=interim.trim().slice(0,4000);if(currentAnswer(x))x.recFailures=0;
-  $('gd-live-transcript').textContent=currentAnswer(x)||'Listening…';clearTimeout(x.silenceTimer);
+  caption(currentAnswer(x)||'Listening…');captionStatus('Browser live transcription');clearTimeout(x.silenceTimer);
   if(currentAnswer(x))x.silenceTimer=setTimeout(()=>{if(active(x,k))submit(x);},4500);
  };
  r.onerror=e=>{if(!active(x,k)||x.rec!==r||e.error==='no-speech'||e.error==='aborted')return;
   if(x.interim)x.final=(x.final+' '+x.interim).trim().slice(0,4000);x.interim='';clearTimeout(x.silenceTimer);stopRecognition(x);
-  status('Voice capture paused ('+e.error+'). Retry microphone, record with Whisper, or type.');};
+  status('Voice capture paused ('+e.error+'). Retry microphone or enable Whisper captions.');captionStatus('Browser transcription unavailable. Enable Whisper captions or type.');};
  r.onend=()=>{if(!active(x,k)||x.rec!==r)return;
   if(x.interim)x.final=(x.final+' '+x.interim).trim().slice(0,4000);x.interim='';x.rec=null;
   if(++x.recFailures>4){status('No speech result. Retry microphone or use Whisper.');return;}
@@ -95,6 +103,44 @@ function recognize(x,k){
  };
  try{const track=x.stream.getAudioTracks().find(t=>t.readyState==='live');try{if(track)r.start(track);else r.start();}catch(e){r.start();}}
  catch(e){stopRecognition(x);status('Transcription could not start. Retry microphone or use Whisper.');}
+}
+function cancelCaptions(x){
+ const c=x.captions;if(!c)return;x.captions=null;c.closed=true;c.controller.abort();try{c.clip?.stop();}catch(_){}
+}
+function beginCaptions(x,k){
+ if(!active(x,k)||x.phase!=='user'||x.captions||!x.whisperEnabled)return;
+ if(!window.PrepSpeech?.captionClip){captionStatus('Whisper captions are unavailable in this browser.');return;}
+ if(x.interim)x.final=(x.final+' '+x.interim).trim().slice(0,4000);x.interim='';stopRecognition(x);clearTimeout(x.silenceTimer);
+ const c={controller:new AbortController(),base:x.final,parts:[],pending:[],closed:false,stopping:false};x.captions=c;
+ $('gd-cloud-record').textContent='Whisper captions enabled';$('gd-cloud-record').disabled=true;$('gd-retry-mic').disabled=true;
+ captionStatus('Whisper captions: recording short microphone clips…');status('Your turn — speak normally. Text appears after each clip.');
+ const valid=()=>active(x,k)&&x.captions===c&&!c.closed;
+ const update=()=>{if(!valid())return;x.final=[c.base,...c.parts.filter(Boolean)].filter(Boolean).join(' ').slice(0,4000);caption(currentAnswer(x)||'Listening…');};
+ const recordNext=()=>{
+  if(!valid()||c.stopping||Date.now()>=x.deadline)return;
+  let clip;
+  try{clip=window.PrepSpeech.captionClip(x.stream,{duration:6,signal:c.controller.signal});}
+  catch(e){captionStatus(e.message+' Use browser recognition or type.');return;}
+  c.clip=clip;
+  const job=clip.blob.then(async blob=>{
+   if(!valid())return;
+   c.clip=null;const index=c.parts.length;c.parts.push('');
+   // Record the next complete container immediately, independently of network latency.
+   if(!c.stopping)recordNext();
+   if(!blob.size)return;
+   try{const text=await window.PrepSpeech.transcribeClip(blob,c.controller.signal);if(valid()){c.parts[index]=text;update();captionStatus(text?'Whisper captions — text updated.':'No words recognized in the last clip.');}}
+   catch(e){if(valid()){captionStatus('Whisper transcription unavailable: '+e.message+' Type missing words.');c.stopping=true;try{c.clip?.stop();}catch(_){};window.setTimeout(async()=>{if(!valid()||x.finishing||x.submitting)return;await flushCaptions(x);if(active(x,k)){x.whisperEnabled=false;$('gd-cloud-record').textContent='Enable Whisper captions';$('gd-cloud-record').disabled=false;$('gd-retry-mic').disabled=false;}},0);}}
+  }).catch(e=>{if(valid())captionStatus(e.message+' Type your point.');});
+  c.pending.push(job);
+ };
+ recordNext();
+}
+async function flushCaptions(x){
+ const c=x.captions;if(!c)return;if(c.flush)return c.flush;
+ c.stopping=true;try{c.clip?.stop();}catch(_){}
+ captionStatus('Finishing your speech transcript…');
+ c.flush=Promise.allSettled(c.pending).then(()=>{if(x.captions===c){c.closed=true;x.captions=null;}});
+ return c.flush;
 }
 function formatTime(ms){const sec=Math.max(0,Math.ceil(ms/1000));return String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');}
 function gazeSample(l){if(!l||l.length<478)return null;const eye=(a,b,top,bottom,iris)=>{const p=l[a],q=l[b],r=l[iris],u=l[top],v=l[bottom];const dx=q.x-p.x,dy=q.y-p.y,den=dx*dx+dy*dy;const height=Math.abs(v.y-u.y);if(den<.00002||height<.005)return null;const horizontal=((r.x-p.x)*dx+(r.y-p.y)*dy)/den;const vertical=(r.y-u.y)/(v.y-u.y);return Math.abs(horizontal-.5)<.21&&vertical>.12&&vertical<.88;};const a=eye(33,133,159,145,468),b=eye(362,263,386,374,473);if(a===null||b===null)return null;const left=l[234],right=l[454],nose=l[1];const ratio=(nose.x-left.x)/(right.x-left.x);return a&&b&&ratio>.30&&ratio<.70;}
@@ -190,7 +236,7 @@ function media(x){
  if(x.pose&&now-(x.poseTick||0)>550){x.poseTick=now;try{updatePose(x,now);}catch(e){x.pose.close();x.pose=null;$('gd-media').textContent='Posture tracking unavailable; retry camera analysis.';$('gd-retry-camera').hidden=false;}}
  },100);
 }
-async function start(){if(window.PrepStudy?.blocked('gd'))return;if(s||starting)return;const custom=$('gd-topic-mode').value==='custom';if(!custom&&!selected){selected=randomTopic();displayTopic(selected);}const topic=custom?$('gd-custom-topic').value.trim():selected;if(!topic||topic.length>300){status('Enter a topic or select a random topic.');return;}if(!navigator.mediaDevices?.getUserMedia){status('Use Chrome or Edge on localhost/HTTPS with camera and microphone access.');return;}starting=true;try{unlockBrowserAudio();}catch(_){}const token=++gen;reportController?.abort();$('btn-start-gd').disabled=true;let stream,ctx;try{const C=window.AudioContext||window.webkitAudioContext;if(C){ctx=new C();ctx.resume().catch(()=>{});}status('Allow both camera and microphone…');stream=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:640},height:{ideal:480}},audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:false}});if(token!==gen)return;if(!stream.getAudioTracks().some(t=>t.readyState==='live')||!stream.getVideoTracks().some(t=>t.readyState==='live'))throw Error('Camera and microphone are mandatory.');ctx?.resume().catch(()=>{});const x={progressOwner:window.PrepProgress?.owner(),topic,stream,audioContext:ctx,metrics:pptFreshMetrics(),gaze:[],posture:[],history:[],turn:0,peerCount:0,peerIndex:0,spokenSeconds:0,fallbacks:0,final:'',interim:'',phase:'starting',start:Date.now(),deadline:Date.now()+300000};s=x;stream=null;ctx=null;AppState.isGDActive=true;selected='';displayTopic(topic);$('gd-report').hidden=true;$('gd-messages-container').replaceChildren();$('gd-user-custom-input').value='';$('gd-user-video').srcObject=x.stream;$('gd-user-video').play().catch(()=>{});$('gd-user-video').style.display='block';$('gd-cam-placeholder').style.display='none';$('gd-media').textContent='Loading local camera analysis…';$('gd-gaze').textContent='Camera gaze: loading';$('gd-mic-status').textContent='Microphone connected; waiting for your turn.';controls(true);$('gd-timer-display').textContent='05:00';x.clock=setInterval(()=>{if(!alive(x))return;const ms=x.deadline-Date.now();$('gd-timer-display').textContent=formatTime(ms);if(ms<=0)finish(x,'Five-minute round complete');},250);x.endTimer=setTimeout(()=>finish(x,'Five-minute round complete'),300000);media(x);speak(x,'rahul','Welcome to the five-minute group discussion. Our topic is '+topic+'. Listen to one another and support your points with reasons.',()=>nextPeer(x));}catch(e){if(token===gen)status('GD not started: '+e.message);}finally{if(stream)stream.getTracks().forEach(t=>t.stop());if(ctx&&ctx.state!=='closed')ctx.close().catch(()=>{});if(token===gen){starting=false;$('btn-start-gd').disabled=false;}}}
+async function start(){if(window.PrepStudy?.blocked('gd'))return;if(s||starting)return;const custom=$('gd-topic-mode').value==='custom';if(!custom&&!selected){selected=randomTopic();displayTopic(selected);}const topic=custom?$('gd-custom-topic').value.trim():selected;if(!topic||topic.length>300){status('Enter a topic or select a random topic.');return;}if(!navigator.mediaDevices?.getUserMedia){status('Use Chrome or Edge on localhost/HTTPS with camera and microphone access.');return;}starting=true;try{unlockBrowserAudio();}catch(_){}const token=++gen;reportController?.abort();$('btn-start-gd').disabled=true;let stream,ctx;try{const C=window.AudioContext||window.webkitAudioContext;if(C){ctx=new C();ctx.resume().catch(()=>{});}status('Allow both camera and microphone…');stream=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:640},height:{ideal:480}},audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:false}});if(token!==gen)return;if(!stream.getAudioTracks().some(t=>t.readyState==='live')||!stream.getVideoTracks().some(t=>t.readyState==='live'))throw Error('Camera and microphone are mandatory.');ctx?.resume().catch(()=>{});const x={progressOwner:window.PrepProgress?.owner(),topic,stream,audioContext:ctx,metrics:pptFreshMetrics(),gaze:[],posture:[],history:[],turn:0,peerCount:0,peerIndex:0,spokenSeconds:0,fallbacks:0,final:'',interim:'',phase:'starting',start:Date.now(),deadline:Date.now()+300000};s=x;stream=null;ctx=null;AppState.isGDActive=true;selected='';displayTopic(topic);$('gd-report').hidden=true;$('gd-messages-container').replaceChildren();$('gd-user-custom-input').value='';$('gd-user-video').srcObject=x.stream;$('gd-user-video').play().catch(()=>{});$('gd-user-video').style.display='block';$('gd-cam-placeholder').style.display='none';$('gd-media').textContent='Loading local camera analysis…';$('gd-gaze').textContent='Camera gaze: loading';$('gd-mic-status').textContent='Microphone connected; waiting for your turn.';x.whisperEnabled=$('gd-whisper-preference').checked;$('gd-whisper-preference').disabled=true;caption('Speak during your turn to see your words here.');captionStatus('');controls(true);$('gd-timer-display').textContent='05:00';x.clock=setInterval(()=>{if(!alive(x))return;const ms=x.deadline-Date.now();$('gd-timer-display').textContent=formatTime(ms);if(ms<=0)finish(x,'Five-minute round complete');},250);x.endTimer=setTimeout(()=>finish(x,'Five-minute round complete'),300000);media(x);speak(x,'rahul','Welcome to the five-minute group discussion. Our topic is '+topic+'. Listen to one another and support your points with reasons.',()=>nextPeer(x));}catch(e){if(token===gen)status('GD not started: '+e.message);}finally{if(stream)stream.getTracks().forEach(t=>t.stop());if(ctx&&ctx.state!=='closed')ctx.close().catch(()=>{});if(token===gen){starting=false;$('btn-start-gd').disabled=false;}}}
 function localReport(x,reason){
  function deliveryReport(x){
   const lines=[];
@@ -199,33 +245,34 @@ function localReport(x,reason){
   if(x.posture?.length>=10&&typeof pptPercentile==='function')lines.push('Shoulder tilt estimate: '+Math.round(pptPercentile(x.posture.map(p=>Math.min(p.tilt,180-p.tilt)),.5))+'°; torso lean estimate: '+Math.round(pptPercentile(x.posture.map(p=>p.lean),.5))+'° (camera-relative).');else lines.push('Posture: insufficient valid samples.');
   return lines.join('\n');
  }const entries=x.history.filter(t=>t.speaker==='user');const voice=entries.filter(t=>t.mode==='voice');const transcript=voice.map(t=>t.text).join(' ');const words=transcript.match(/\b[\w]+\b/g)||[];const fillers=(transcript.match(/\b(?:um+|uh+|erm+|hmm+|you know|I mean)\b/gi)||[]).length;return reason+'\nTopic: '+x.topic+'\nContributions: '+entries.length+'\nSpeaking pace: '+(words.length&&x.spokenSeconds>=3?Math.round(words.length*60/x.spokenSeconds)+' words/min':'Not measured')+'\nFiller words detected: '+(words.length?fillers:'Not measured')+'\n\nDelivery analysis:\n'+deliveryReport(x)+'\n\nWhat you said:\n'+(entries.map((t,i)=>(i+1)+'. '+t.text).join('\n')||'No contributions captured.')+'\n\nPractice: explain one clear idea, give an example and respond to a peer. '+(x.fallbacks?'Some peer turns used built-in practice prompts.':'');}
-function cleanup(x){x.ended=true;resetTurn(x);clearInterval(x.clock);clearInterval(x.measureTimer);clearTimeout(x.endTimer);try{x.face?.close();}catch(e){}try{x.pose?.close();}catch(e){}try{x.audioSource?.disconnect();}catch(e){}if(x.audioContext&&x.audioContext.state!=='closed')x.audioContext.close().catch(()=>{});x.stream.getTracks().forEach(t=>t.stop());drawEyes($('gd-user-video'),null,null);$('gd-user-video').srcObject=null;$('gd-user-video').style.display='none';$('gd-cam-placeholder').style.display='flex';$('gd-gaze').textContent='Camera standby';$('gd-media').textContent='';$('gd-mic-status').textContent='';$('gd-mic-fill').style.width='0%';$('gd-retry-camera').hidden=true;$('btn-raise-hand').textContent='Intervene / Speak';s=null;AppState.isGDActive=false;controls(false);}
-async function finish(x,reason,show=true){if(!alive(x))return;if(x.phase==='user')capture(x);try{cleanup(x);}catch(e){x.ended=true;for(const track of x.stream?.getTracks()||[]){try{track.stop()}catch(_){}}s=null;AppState.isGDActive=false;controls(false);}status(reason);if(!show)return;const token=++gen;$('gd-report').hidden=false;$('gd-local-report').textContent=localReport(x,reason);$('gd-ai-report').textContent='Preparing AI content review…';$('gd-report').scrollIntoView({behavior:'smooth'});let progressId;try{progressId=window.PrepProgress?.add(x.progressOwner,'gd',{detail:x.topic,seconds:(Date.now()-x.start)/1000,count:x.history.filter(t=>t.speaker==='user').length,metrics:window.PrepProgress.sessionMetrics(x,x.history.filter(t=>t.speaker==='user'&&t.mode==='voice').map(t=>t.text),x.spokenSeconds)});}catch(e){}if(!x.history.some(t=>t.speaker==='user')){$('gd-ai-report').textContent='Content assessment unavailable: no candidate contributions.';return;}const ctrl=new AbortController();reportController=ctrl;try{const j=await request('report',{topic:x.topic,history:x.history.slice(-100)},ctrl.signal);if(!Number.isFinite(j.score)||j.score<0||j.score>100||typeof j.feedback!=='string'||!j.feedback.trim())throw Error('AI returned an incomplete report.');try{window.PrepProgress?.score(x.progressOwner,progressId,j.score);}catch(e){}if(token===gen)$('gd-ai-report').textContent=`Discussion content: ${j.score}/100 (AI coaching estimate)\n\n${j.feedback}`;}catch(e){if(token===gen)$('gd-ai-report').textContent='AI review unavailable: '+(e.message||'Request failed')+'. Your captured contributions are shown above.';}}
-const cloudButton=document.createElement('button');cloudButton.id='gd-cloud-record';cloudButton.type='button';cloudButton.className='btn btn-secondary';cloudButton.textContent='Record with Whisper';cloudButton.disabled=true;$('btn-raise-hand').after(cloudButton);
-cloudButton.onclick=async()=>{
- const x=s;if(!x||!alive(x)||x.phase!=='user'||x.cloudRecording||!window.PrepSpeech)return;
- if(x.deadline-Date.now()<50000){status('Not enough discussion time for cloud transcription. Speak or type your point.');return;}
- const k=x.turn,ctrl=new AbortController();x.cloudRecording=ctrl;
- if(x.interim)x.final=(x.final+' '+x.interim).trim();x.interim='';stopRec(x);cloudButton.disabled=true;$('gd-retry-mic').disabled=true;
- status('Whisper recording: speak for up to 15 seconds after confirming.');
- try{const t=await window.PrepSpeech.record(x.stream,{duration:15,signal:ctrl.signal});if(!active(x,k)||ctrl.signal.aborted)return;if(t)x.final=(x.final+' '+t).trim().slice(0,4000);$('gd-live-transcript').textContent=currentAnswer(x);status(t?'Transcript ready. Finish speaking to submit.':'No new transcript. Type or finish your turn.');}
- catch(e){if(active(x,k))status(e.message+' Type your contribution.');}
- finally{if(x.cloudRecording===ctrl)x.cloudRecording=null;if(active(x,k)&&x.phase==='user'){cloudButton.disabled=false;$('gd-retry-mic').disabled=false;x.userTimer=setTimeout(()=>{if(active(x,k))submit(x);},10000);}}
+function cleanup(x){x.ended=true;resetTurn(x);clearInterval(x.clock);clearInterval(x.measureTimer);clearTimeout(x.endTimer);try{x.face?.close();}catch(e){}try{x.pose?.close();}catch(e){}try{x.audioSource?.disconnect();}catch(e){}if(x.audioContext&&x.audioContext.state!=='closed')x.audioContext.close().catch(()=>{});x.stream.getTracks().forEach(t=>t.stop());drawEyes($('gd-user-video'),null,null);$('gd-user-video').srcObject=null;$('gd-user-video').style.display='none';$('gd-cam-placeholder').style.display='flex';$('gd-gaze').textContent='Camera standby';$('gd-media').textContent='';$('gd-mic-status').textContent='';$('gd-mic-fill').style.width='0%';$('gd-retry-camera').hidden=true;$('btn-raise-hand').textContent='Intervene / Speak';s=null;AppState.isGDActive=false;$('gd-whisper-preference').disabled=false;$('gd-whisper-preference').checked=false;cloudButton.textContent='Enable Whisper captions';controls(false);}
+async function finish(x,reason,show=true){if(!alive(x))return;if(x.finishing){if(!show){cancelCaptions(x);cleanup(x);}return;}x.finishing=true;if(show&&x.captions)await flushCaptions(x);else if(!show&&x.captions)cancelCaptions(x);if(!alive(x))return;if(x.phase==='user')capture(x);try{cleanup(x);}catch(e){x.ended=true;for(const track of x.stream?.getTracks()||[]){try{track.stop()}catch(_){}}s=null;AppState.isGDActive=false;controls(false);}status(reason);if(!show)return;const token=++gen;$('gd-report').hidden=false;$('gd-local-report').textContent=localReport(x,reason);$('gd-ai-report').textContent='Preparing AI content review…';$('gd-report').scrollIntoView({behavior:'smooth'});let progressId;try{progressId=window.PrepProgress?.add(x.progressOwner,'gd',{detail:x.topic,seconds:(Date.now()-x.start)/1000,count:x.history.filter(t=>t.speaker==='user').length,metrics:window.PrepProgress.sessionMetrics(x,x.history.filter(t=>t.speaker==='user'&&t.mode==='voice').map(t=>t.text),x.spokenSeconds)});}catch(e){}if(!x.history.some(t=>t.speaker==='user')){$('gd-ai-report').textContent='Content assessment unavailable: no candidate contributions.';return;}const ctrl=new AbortController();reportController=ctrl;try{const j=await request('report',{topic:x.topic,history:x.history.slice(-100)},ctrl.signal);if(!Number.isFinite(j.score)||j.score<0||j.score>100||typeof j.feedback!=='string'||!j.feedback.trim())throw Error('AI returned an incomplete report.');try{window.PrepProgress?.score(x.progressOwner,progressId,j.score);}catch(e){}if(token===gen)$('gd-ai-report').textContent=`Discussion content: ${j.score}/100 (AI coaching estimate)\n\n${j.feedback}`;}catch(e){if(token===gen)$('gd-ai-report').textContent='AI review unavailable: '+(e.message||'Request failed')+'. Your captured contributions are shown above.';}}
+const cloudButton=document.createElement('button');cloudButton.id='gd-cloud-record';cloudButton.type='button';cloudButton.className='btn btn-secondary';cloudButton.textContent='Enable Whisper captions';cloudButton.disabled=true;$('btn-raise-hand').after(cloudButton);
+cloudButton.onclick=()=>{
+ const x=s;if(!x||!alive(x)||x.phase!=='user'||x.captions||!window.PrepSpeech)return;
+ if(!window.confirm('Enable free Whisper captions for this GD session? Short microphone clips are sent to Groq for speech-to-text during your speaking turns only.'))return;
+ x.whisperEnabled=true;beginCaptions(x,x.turn);
 };
 const wrap=$('gd-user-video').parentElement;
 const overlay=document.createElement('canvas');overlay.id='gd-eye-overlay';overlay.setAttribute('aria-hidden','true');overlay.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3;';wrap.append(overlay);
 const candidate=$('peer-user');
+const captionBox=document.createElement('div');captionBox.style.cssText='margin:10px 0;padding:9px;border:1px solid #43556b;border-radius:9px;text-align:left;overflow-wrap:anywhere;';
+const captionLabel=document.createElement('strong');captionLabel.textContent='Your live speech transcript';captionLabel.style.cssText='display:block;font-size:13px;';
+const captionText=document.createElement('p');captionText.id='gd-caption';captionText.setAttribute('aria-live','polite');captionText.style.cssText='font-size:14px;white-space:pre-wrap;margin:8px 0;max-height:160px;overflow-y:auto;';captionText.textContent='Speak during your turn to see your words here.';
+const captionNote=document.createElement('small');captionNote.id='gd-caption-status';captionNote.setAttribute('role','status');captionNote.style.cssText='display:block;font-size:12px;';captionBox.append(captionLabel,captionText,captionNote);candidate.append(captionBox);
+const preference=document.createElement('label');preference.style.cssText='display:block;text-align:left;font-size:12px;margin:8px 0;';
+const check=document.createElement('input');check.type='checkbox';check.id='gd-whisper-preference';preference.append(check,document.createTextNode(' Use free Whisper captions during my turns (short mic clips sent to Groq)'));candidate.append(preference);
 const gaze=document.createElement('small');gaze.id='gd-gaze';gaze.textContent='Camera standby';gaze.style.cssText='display:block;margin-top:8px;';candidate.append(gaze);
 const mediaNote=document.createElement('small');mediaNote.id='gd-media';mediaNote.style.cssText='display:block;padding:8px;';candidate.append(mediaNote);
 const micNote=document.createElement('small');micNote.id='gd-mic-status';micNote.setAttribute('role','status');micNote.style.cssText='display:block;padding:4px;';candidate.append(micNote);
 const meter=document.createElement('div');meter.style.cssText='height:4px;border-radius:8px;background:#334155;overflow:hidden;width:80%;margin:4px auto;';const fill=document.createElement('div');fill.id='gd-mic-fill';fill.style.cssText='height:100%;width:0%;background:#22d3ee;';meter.append(fill);candidate.append(meter);
 const retryMic=document.createElement('button');retryMic.id='gd-retry-mic';retryMic.type='button';retryMic.className='btn btn-secondary btn-sm';retryMic.textContent='Retry microphone';retryMic.disabled=true;cloudButton.after(retryMic);retryMic.onclick=()=>{
- const x=s;if(!x||!alive(x)||x.phase!=='user'||x.cloudRecording)return;
+ const x=s;if(!x||!alive(x)||x.phase!=='user'||x.captions||x.cloudRecording)return;
  if(x.interim)x.final=(x.final+' '+x.interim).trim().slice(0,4000);x.interim='';stopRecognition(x);clearTimeout(x.silenceTimer);clearTimeout(x.userTimer);x.recFailures=0;
  if(!x.analyser)setupAudio(x);x.audioContext?.resume().catch(()=>{});recognize(x,x.turn);
  const k=x.turn;x.userTimer=setTimeout(()=>{if(active(x,k))submit(x);},35000);
 };
 const retryCamera=document.createElement('button');retryCamera.id='gd-retry-camera';retryCamera.type='button';retryCamera.className='btn btn-secondary btn-sm';retryCamera.textContent='Retry camera analysis';retryCamera.hidden=true;candidate.append(retryCamera);retryCamera.onclick=()=>{if(s&&alive(s))models(s);};
-$('gd-topic-mode').onchange=mode;$('gd-custom-topic').oninput=mode;generateNewGDTopic=choose;startGDSimulation=start;stopGDSimulation=()=>{if(s)finish(s,'Discussion ended by user');};interveneInGD=()=>{if(!s)return;if(s.phase==='user'){submit(s);$('btn-raise-hand').textContent='Intervene / Speak';}else listen(s);};submitGDArgument=()=>{if(!s)return;const t=$('gd-user-custom-input').value.trim().slice(0,4000);if(t)submit(s,t);};$('gd-user-custom-input').addEventListener('keydown',e=>{if(e.key==='Enter'&&s){e.preventDefault();submitGDArgument();}});controls(false);
+$('gd-topic-mode').onchange=mode;$('gd-custom-topic').oninput=mode;generateNewGDTopic=choose;startGDSimulation=start;stopGDSimulation=()=>{if(s)finish(s,'Discussion ended by user');};interveneInGD=()=>{if(!s)return;if(s.phase==='user'){submit(s);}else listen(s);};submitGDArgument=()=>{if(!s)return;const t=$('gd-user-custom-input').value.trim().slice(0,4000);if(t)submit(s,t);};$('gd-user-custom-input').addEventListener('keydown',e=>{if(e.key==='Enter'&&s){e.preventDefault();submitGDArgument();}});controls(false);
 let owner=historyKey();const oldNav=navigateTo;navigateTo=function(id){if(id==='gd'&&owner!==historyKey()){owner=historyKey();selected='';mode();}if(id!=='gd'){gen++;reportController?.abort();if(starting){starting=false;$('btn-start-gd').disabled=false;}if(s)finish(s,'Discussion closed',false);}return oldNav(id);};window.addEventListener('pagehide',()=>{gen++;reportController?.abort();if(s)finish(s,'Discussion closed',false);});
 })();
