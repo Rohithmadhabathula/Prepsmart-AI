@@ -280,6 +280,27 @@
         }
         if(!groups.size)academicStats.textContent='No academic details available.';
     }
+    const healthTab=document.createElement('button');
+    healthTab.type='button';healthTab.dataset.adminPage='health';healthTab.textContent='System health';healthTab.setAttribute('aria-pressed','false');
+    const healthSection=document.createElement('section');
+    healthSection.id='admin-health';healthSection.className='admin-page';healthSection.hidden=true;
+    const healthTitle=document.createElement('h3');healthTitle.textContent='System health';
+    const healthResult=document.createElement('p');healthResult.setAttribute('role','status');healthResult.textContent='Select Run check to verify the administrative API.';
+    const healthButton=document.createElement('button');healthButton.type='button';healthButton.className='btn btn-secondary';healthButton.textContent='Run check';
+    healthSection.append(healthTitle,healthResult,healthButton);
+    dialog.querySelector('.admin-tabs').append(healthTab);
+    dialog.querySelector('.ps-admin-actions').before(healthSection);
+    healthTab.onclick=()=>page('health');
+    healthButton.onclick=async()=>{
+        if(account?.role!=='admin')return;
+        healthButton.disabled=true;healthResult.textContent='Checking…';
+        const started=performance.now();
+        try{
+            const data=await request('admin/users');
+            healthResult.textContent='Administrative API responded in '+Math.round(performance.now()-started)+' ms. Database: '+(data.database||'not reported')+'. '+Object.entries(data.services||{}).map(([name,configured])=>name+': '+(configured?'configured':'not configured')).join(' · ')+'. External provider availability is not verified.';
+        }catch(e){healthResult.textContent='Check failed: '+e.message;}
+        finally{healthButton.disabled=false;}
+    };
     function openAdminWorkspace(){
         if(account?.role!=='admin')return;
         dialog.classList.add('admin-workspace');
