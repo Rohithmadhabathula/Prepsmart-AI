@@ -7098,8 +7098,14 @@ async function startJAMChallenge() {
 
     const jamPrompt = `Namaste ${firstName}. Your topic is ${topic}. Speak with confidence. Your 60 seconds start now!`;
 
-    speakText(jamPrompt, () => {
-        if(!AppState.isJAMActive)return;
+    const sessionStream = jamWebcamStream;
+    let started = false;
+    let promptTimeout;
+    const beginCountdown = () => {
+        if(started || !AppState.isJAMActive || jamWebcamStream !== sessionStream)return;
+        started = true;
+        clearTimeout(promptTimeout);
+        const deadline = Date.now() + 60000;
 
         // Start 60s Countdown Timer after prompt
 
@@ -7112,7 +7118,7 @@ async function startJAMChallenge() {
         AppState.jamTimerInterval = setInterval(() => {
             if (!jamWebcamStream?.getTracks().every(t=>t.readyState==='live' && t.enabled)){cancelJAMChallenge();showToast('JAM stopped: camera or microphone disconnected.','warn');return;}
 
-            AppState.jamTimeRemaining--;
+            AppState.jamTimeRemaining = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
 
             if (secDisplay) secDisplay.innerText = AppState.jamTimeRemaining;
 
@@ -7134,7 +7140,9 @@ async function startJAMChallenge() {
 
         startJAMSpeechRecognition();
 
-    }, 'kavita');
+    };
+    promptTimeout = setTimeout(beginCountdown, 12000);
+    try { speakText(jamPrompt, beginCountdown, 'kavita'); } catch (e) { beginCountdown(); }
 
 }
 
@@ -7232,7 +7240,7 @@ function startJAMSpeechRecognition() {
         stopJAMSpeechRecognition();
     } };
 
-    try { recog.start(); } catch (e) { document.getElementById('jam-mic-badge').innerText='Could not start speech recognition'; }
+    try { recog.start(); } catch (e) { stopJAMSpeechRecognition(); document.getElementById('jam-mic-badge').innerText='Could not start speech recognition'; }
 
 }
 
