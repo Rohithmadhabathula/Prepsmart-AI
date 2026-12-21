@@ -216,7 +216,7 @@
         try{
             const j=await request('admin/users');
             if(id!==loadId || account?.role!=='admin')return;
-            users=j.users;renderUsers();renderOverview(j);
+            users=j.users;renderUsers();renderOverview(j);renderAcademics();
             for(const entry of j.events||[]){
                 const li=document.createElement('li');
                 li.textContent=[new Date(entry.created*1000).toLocaleString(),entry.actor,actions[entry.action],entry.target].join(' · ');
@@ -243,7 +243,43 @@
       #ps-admin-dialog.admin-workspace #ps-account-counts>div{background:white;border:1px solid #dce3ef;border-radius:12px;padding:18px}
       #ps-admin-dialog.admin-workspace #ps-account-counts strong{display:block;font-size:1.8rem;color:#2459d3}
     `;
+    adminStyle.textContent+=`
+      #ps-admin-dialog[open].admin-workspace{display:grid;grid-template-columns:minmax(170px,220px) minmax(0,1fr);grid-template-rows:auto auto 1fr auto;gap:16px;align-content:start}
+      #ps-admin-dialog.admin-workspace .ps-admin-header{grid-column:1/-1;margin:0}
+      #ps-admin-dialog.admin-workspace #ps-account-counts{grid-column:2;grid-row:2}
+      #ps-admin-dialog.admin-workspace .admin-tabs{grid-column:1;grid-row:2/4;flex-direction:column;align-items:stretch;align-self:start;margin:0;background:white;padding:12px;border-radius:12px}
+      #ps-admin-dialog.admin-workspace .admin-tabs button{text-align:left}
+      #ps-admin-dialog.admin-workspace .admin-page:not([hidden]){grid-column:2;grid-row:3;min-width:0;align-self:start}
+      #ps-admin-dialog.admin-workspace .ps-admin-actions{grid-column:1/-1}
+      @media(max-width:700px){#ps-admin-dialog[open].admin-workspace{display:block}#ps-admin-dialog.admin-workspace .admin-tabs{flex-direction:row;margin:12px 0}#ps-admin-dialog.admin-workspace #ps-account-counts{margin-top:12px}}
+    `;
     document.head.append(adminStyle);
+    const academicTab=document.createElement('button');
+    academicTab.type='button';academicTab.dataset.adminPage='academics';academicTab.textContent='Academics';academicTab.setAttribute('aria-pressed','false');
+    const academicSection=document.createElement('section');
+    academicSection.id='admin-academics';academicSection.className='admin-page';academicSection.hidden=true;
+    const academicHeading=document.createElement('h3');academicHeading.textContent='Academic and access distribution';
+    const academicNote=document.createElement('p');academicNote.textContent='Based on the loaded accounts (up to 500). No exact birth dates are displayed.';
+    const academicStats=document.createElement('div');
+    academicSection.append(academicHeading,academicNote,academicStats);
+    dialog.querySelector('.admin-tabs').append(academicTab);
+    dialog.querySelector('.ps-admin-actions').before(academicSection);
+    academicTab.onclick=()=>{page('academics');renderAcademics();};
+    function renderAcademics(){
+        academicStats.replaceChildren();
+        const groups=new Map();
+        for(const u of users){
+            if(u.role==='admin')continue;
+            const label=window.PrepStudy?.educationLabel(u.education)||'Details needed';
+            const band=u.age_band==='adult'?'18+':u.age_band?'Under 18':'Age unknown';
+            const key=label+' · '+band;
+            groups.set(key,(groups.get(key)||0)+1);
+        }
+        for(const [label,count] of [...groups].sort((a,b)=>b[1]-a[1])){
+            const line=document.createElement('p');line.textContent=label+': '+count;academicStats.append(line);
+        }
+        if(!groups.size)academicStats.textContent='No academic details available.';
+    }
     function openAdminWorkspace(){
         if(account?.role!=='admin')return;
         dialog.classList.add('admin-workspace');
