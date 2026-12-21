@@ -120,6 +120,43 @@ class Store:
             self.q(c,"CREATE TABLE IF NOT EXISTS ps_sessions (digest TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES ps_users(id) ON DELETE CASCADE,expires BIGINT NOT NULL)")
             self.q(c,"CREATE TABLE IF NOT EXISTS ps_rate (bucket TEXT PRIMARY KEY,count INTEGER NOT NULL,expires BIGINT NOT NULL)")
             self.q(c,"CREATE INDEX IF NOT EXISTS ps_sessions_user ON ps_sessions(user_id)")
+            self.q(c,"CREATE TABLE IF NOT EXISTS ps_announcements (id TEXT PRIMARY KEY,title TEXT NOT NULL,body TEXT NOT NULL,audience TEXT NOT NULL,published INTEGER NOT NULL DEFAULT 0,created BIGINT NOT NULL,updated BIGINT NOT NULL)")
+
+    def announcements(self, access=None):
+        with self.db() as c:
+            if access is None:
+                rows=self.q(c,'SELECT * FROM ps_announcements ORDER BY updated DESC LIMIT 200').fetchall()
+            else:
+                audience='adult' if access=='full' else 'study'
+                rows=self.q(c,"SELECT id,title,body,updated FROM ps_announcements WHERE published=1 AND audience IN ('all',?) ORDER BY updated DESC LIMIT 30",(audience,)).fetchall()
+            return [dict(row) for row in rows]
+
+    def save_announcement(self, data, actor):
+        title=clean_text(data.get('title'),150,True)
+        body=clean_text(data.get('body'),3000,True)
+        audience=data.get('audience')
+        published=data.get('published')
+        if audience not in ('all','adult','study') or type(published) is not bool:
+            raise AuthError('Invalid announcement audience or status.')
+        uid=data.get('id')
+        now=int(time.time())
+        with self.db() as c:
+            if uid is None:
+                uid=uuid.uuid4().hex
+                self.q(c,'INSERT INTO ps_announcements(id,title,body,audience,published,created,updated) VALUES(?,?,?,?,?,?,?)',(uid,title,body,audience,int(published),now,now))
+            else:
+                if not isinstance(uid,str):raise AuthError('Invalid announcement ID.')
+                cur=self.q(c,'UPDATE ps_announcements SET title=?,body=?,audience=?,published=?,updated=? WHERE id=?',(title,body,audience,int(published),now,uid))
+                if cur.rowcount!=1:raise AuthError('Announcement not found.')
+            self.q(c,'INSERT INTO ps_admin_events(id,actor,target,action,created) VALUES(?,?,?,?,?)',(uuid.uuid4().hex,actor,uid,'announcement_saved',now))
+        return uid
+
+    def delete_announcement(self, uid, actor):
+        if not isinstance(uid,str):raise AuthError('Invalid announcement ID.')
+        with self.db() as c:
+            cur=self.q(c,'DELETE FROM ps_announcements WHERE id=?',(uid,))
+            if cur.rowcount!=1:raise AuthError('Announcement not found.')
+            self.q(c,'INSERT INTO ps_admin_events(id,actor,target,action,created) VALUES(?,?,?,?,?)',(uuid.uuid4().hex,actor,uid,'announcement_deleted',int(time.time())))
 
     def limit(self,key,maximum,window=900):
         now=int(time.time()); bucket=hashlib.sha256((key+':'+str(now//window)).encode()).hexdigest()
