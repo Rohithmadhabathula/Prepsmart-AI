@@ -26,6 +26,7 @@ STUDY_PATHS = {
     '/api/auth/session', '/api/auth/logout', '/api/auth/password', '/api/auth/profile',
     '/api/auth/feedback', '/api/auth/academics', '/api/doom/chat', '/api/ppt/status', '/api/ppt/generate',
     '/api/ppt/image', '/api/ppt/images', '/api/ppt/prepare', '/api/ppt/import-legacy',
+    '/api/ppt/evaluate',
 }
 
 def account_gate():
