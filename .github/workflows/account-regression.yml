@@ -55,5 +55,6 @@ jobs:
           node tests/interface.cjs
           node tests/avatar-config.cjs
           node tests/interview-browser.cjs
+          node tests/gd-browser.cjs
           node tests/admin-browser.cjs
           node tests/study-browser.cjs
