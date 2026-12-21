@@ -5,11 +5,5 @@
       "includeFiles": "{server.py,auth_store.py,auth_api.py,*_ai.py,assets/**}",
       "maxDuration": 60
     }
-  },
-  "rewrites": [
-    {
-      "source": "/api/:path*",
-      "destination": "/api/index?__prep_route=:path*"
-    }
-  ]
+  }
 }
