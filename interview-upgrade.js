@@ -266,7 +266,7 @@
         if ((el?.api_key && el.api_key.length > 10) || srv?.elevenlabs?.configured) {
             return 'ElevenLabs Voice + Portrait';
         }
-        return 'Studio Portrait · Add D-ID/HeyGen Key for Live Video';
+        return 'Browser voice · portrait if animation unavailable';
     }
 
     function updateApiPill(s) {
@@ -582,7 +582,7 @@
                 u.pitch=Math.max(.8,Math.min(1.3,(i===1?1.07:.95)*(Number(AppState.voiceSettings.pitch)||1)));
                 const voice=getVoiceForPersona(panel[i][2]);
                 if(voice){u.voice=voice;u.lang=voice.lang;}
-                else $('iv-media').textContent='Matching browser voice unavailable; system voice is used. Install an Indian English voice or configure ElevenLabs.';
+                else $('iv-media').textContent='Matching browser voice unavailable; system voice is used. Install an Indian English system voice.';
 
                 let step = 0;
                 u.onboundary = () => { wordBoost = 0.92; };

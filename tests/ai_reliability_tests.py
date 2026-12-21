@@ -52,19 +52,28 @@ class Reliability(unittest.TestCase):
     def test_no_unconfigured_provider_or_user_key_reuse(self):
         candidates = list(ai._provider_candidates(ai._env_config()))
         self.assertEqual({c['provider'] for c in candidates}, {'groq'})
-        primary = {'provider':'groq','base_url':ai.PROVIDERS['groq'][0],'model':'manual','api_key':'user-key','source':'ui'}
+        primary = {'provider':'groq','base_url':ai.PROVIDERS['groq'][0],'model':'openai/gpt-oss-120b','api_key':'user-key','source':'ui'}
         self.assertEqual(list(ai._provider_candidates(primary)), [primary])
 
     def test_independent_provider_fallback_uses_own_key(self):
-        with patch.dict(os.environ, {'GEMINI_API_KEY':'separate-test-key'}):
+        with patch.dict(os.environ, {'OPENROUTER_API_KEY':'separate-test-key','GEMINI_API_KEY':'ignored','OPENAI_API_KEY':'ignored'}):
             def call(prompt,data,cfg,**kwargs):
-                if cfg['provider']=='gemini':
-                    self.assertEqual(cfg['api_key'],'separate-test-key')
+                if cfg['provider']=='groq':
+                    self.assertEqual(cfg['api_key'],'unit-test-only')
                     raise ai.AIModelError('quota',503,'ai_rate_limit')
-                self.assertEqual(cfg['api_key'],'unit-test-only')
+                self.assertEqual(cfg['provider'],'openrouter')
+                self.assertEqual(cfg['api_key'],'separate-test-key')
+                self.assertTrue(cfg['model'].endswith(':free'))
                 return {'reply':'ok'}
-            with patch.object(ai,'_call_provider',side_effect=call):
+            with patch.object(ai,'_call_provider',side_effect=call) as mocked:
                 self.assertEqual(ai.model('JSON',{}),{'reply':'ok'})
+                self.assertEqual(mocked.call_args.args[2]['provider'],'openrouter')
+
+    def test_paid_and_custom_config_rejected(self):
+        for provider in ('openai','gemini','custom'):
+            self.assertFalse(ai._allowed_free_config({'provider':provider,'base_url':'https://example.com','model':'paid'}))
+        self.assertFalse(ai._allowed_free_config({'provider':'openrouter','base_url':ai.PROVIDERS['openrouter'][0],'model':'openai/gpt-oss-120b'}))
+        self.assertFalse(ai._allowed_free_config({'provider':'groq','base_url':'https://example.com','model':'openai/gpt-oss-120b'}))
 
     def test_all_providers_unavailable_is_not_fake_success(self):
         with patch.object(ai,'_call_provider',side_effect=ai.AIModelError('quota',503,'ai_rate_limit')):

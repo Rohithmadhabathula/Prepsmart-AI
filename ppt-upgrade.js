@@ -78,7 +78,7 @@ const pptProviderMeta = {
     gemini: { modelPlaceholder: 'gemini-2.5-flash', needsKey: true, needsBase: false },
     groq: { modelPlaceholder: 'openai/gpt-oss-120b', needsKey: true, needsBase: false },
     openai: { modelPlaceholder: 'gpt-4o-mini', needsKey: true, needsBase: false },
-    openrouter: { modelPlaceholder: 'meta-llama/llama-3.3-70b-instruct:free', needsKey: true, needsBase: false },
+    openrouter: { modelPlaceholder: 'openai/gpt-oss-120b:free', needsKey: true, needsBase: false },
     ollama: { modelPlaceholder: 'qwen2.5:7b', needsKey: false, needsBase: true, basePlaceholder: 'http://127.0.0.1:11434/v1' },
     custom: { modelPlaceholder: 'Model ID', needsKey: true, needsBase: true, basePlaceholder: 'https://your-endpoint/v1' }
 };

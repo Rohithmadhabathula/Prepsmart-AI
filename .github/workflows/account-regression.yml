@@ -20,18 +20,24 @@ jobs:
         with:
           node-version: '22'
       - name: Install isolated test dependencies
-        run: python -m pip install Flask
+        run: python -m pip install Flask Flask-Cors python-docx Pillow pypdf reportlab olefile
       - name: Check Python syntax
         run: python -m compileall -q -x '/(\.git|node_modules|venv)/' .
       - name: Check JavaScript syntax
         run: |
           for file in *.js; do node --check "$file" || exit 1; done
       - name: Run isolated account tests
-        run: python -m unittest discover -s tests -p test_account_regression.py -v
+        run: |
+          python -m unittest discover -s tests -p test_account_regression.py -v
+          python -m unittest discover -s tests -p "*tests.py" -v
+          python tests/free_benchmark.py
       - name: Run existing module static regressions
         run: |
           node tests/interface-static.cjs
           node tests/regressions.cjs
+          node tests/workflows.cjs
+          node tests/auth-ui.cjs
+          node tests/pitch-benchmark.cjs
       - name: Install browser test tools
         run: |
           npm install --no-save --package-lock=false playwright
@@ -45,4 +51,9 @@ jobs:
             if curl --fail --silent http://127.0.0.1:8765/ >/dev/null; then break; fi
             sleep 1
           done
+          export PS_TEST_URL=http://127.0.0.1:8765
           node tests/interface.cjs
+          node tests/avatar-config.cjs
+          node tests/interview-browser.cjs
+          node tests/admin-browser.cjs
+          node tests/study-browser.cjs

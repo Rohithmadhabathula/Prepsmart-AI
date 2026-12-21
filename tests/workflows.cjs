@@ -73,7 +73,7 @@ async function resume(){
 }
 async function jam(){
  const src=read('app.js'),{node,document}=dom();let stopped=0;
- const c=base({document,AppState:{isJAMActive:true},stopJAMSpeechRecognition(){},jamSelectedTopic:'Test',jamWebcamStream:{getTracks:()=>[{stop(){stopped++}}]}});
+ const c=base({document,AppState:{isJAMActive:true},resetJAMCloud(){},stopJAMSpeechRecognition(){},jamSelectedTopic:'Test',jamWebcamStream:{getTracks:()=>[{stop(){stopped++}}]}});
  vm.createContext(c);vm.runInContext(extract(src,'function finishJAMChallenge()','function cancelJAMChallenge()'),c);
  node('jam-filler-count').innerText='0';node('jam-word-count').innerText='0';c.finishJAMChallenge();
  assert.equal(node('jam-evaluation-box').style.display,'block');assert.equal(node('jam-res-score').innerText,'No speech');assert.equal(stopped,1);assert.match(node('jam-res-comment').innerText,/No speech was captured/);
@@ -93,7 +93,7 @@ async function ppt(){
 }
 async function gd(){
  const src=read('gd-upgrade.js'),{node}=dom();const c=base({$:node,window:{PrepProgress:{add(){throw Error('Storage')}}},status(){},formatTime:()=> '00:30',alive:()=>true,capture(){},cleanup(){},request:async()=>{throw Error('Offline')}});
- vm.createContext(c);vm.runInContext('let gen=0,reportController;'+extract(src,'function localReport(','\nfunction cleanup(')+extract(src,'async function finish(','\nconst wrap='),c);
+ vm.createContext(c);vm.runInContext('let gen=0,reportController;'+extract(src,'function localReport(','\nfunction cleanup(')+extract(src,'async function finish(','\nconst cloudButton'),c);
  const x={phase:'peer',topic:'AI',start:Date.now()-30000,history:[{speaker:'user',text:'My argument',mode:'typed'}],spokenSeconds:0};
  await c.finish(x,'Discussion complete');assert.equal(node('gd-report').hidden,false);assert.match(node('gd-local-report').textContent,/My argument/);assert.match(node('gd-ai-report').textContent,/Offline/);
  console.log('PASS GD: visible report, actual contribution, provider failure');

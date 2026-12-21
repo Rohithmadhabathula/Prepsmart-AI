@@ -172,7 +172,7 @@
 
             const matchSpan = document.createElement('span');
             matchSpan.className = 'match-badge bg-emerald-subtle text-emerald';
-            matchSpan.textContent = `${job.matchScore}% Match`;
+            matchSpan.textContent = Number.isFinite(job.matchScore) ? `${job.matchScore}% Skill overlap` : 'Match not assessed';
 
             top.append(roleInfo, matchSpan);
 

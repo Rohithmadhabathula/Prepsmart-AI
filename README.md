@@ -30,3 +30,9 @@ PrepSmart AI is an end-to-end autonomous preparation suite designed to help stud
 ## 🌐 Deploying to Vercel
 This project is configured with `vercel.json` for one-click deployment directly from your GitHub repository.
 
+## Free-only mode (2.2)
+- Hosted language tasks: Groq GPT-OSS 120B, then 20B; optional independently configured OpenRouter GPT-OSS 120B `:free`. Use only non-billed/free-plan accounts. Local development can use Ollama/Qwen2.5; Vercel cannot access your laptop's Ollama.
+- The browser draws and animates its own illustrated avatar and uses device speech synthesis. This is approximate talking animation, not photorealistic or phoneme-accurate lip sync. Speech recognition depends on browser support; optional Groq Whisper Turbo transcription still uses free-plan quotas.
+- D-ID, HeyGen, ElevenLabs, paid job aggregators and paid image searches are disabled. Public job feeds and Openverse/Wikimedia can be unavailable; job matching is observed keyword overlap, not hiring probability.
+- Do not change DATABASE_URL, account data or age rules. Remove unused paid-provider credentials only after the free release is verified. Do not enable billing or auto top-ups on external free accounts.
+- Tests: `python tests/free_benchmark.py` and `node tests/pitch-benchmark.cjs` measure synthetic fixtures, not real-world LLM, speech recognition, gaze, ATS or hiring accuracy. Browser and API regressions use controlled fixtures and do not spend API quota.
