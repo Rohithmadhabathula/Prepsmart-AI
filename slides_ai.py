@@ -3,7 +3,7 @@ import io
 import struct
 
 from flask import jsonify, request
-from ppt_ai import AIModelError, model, ppt_api
+from ppt_ai import object_schema, STRING, AIModelError, model, ppt_api
 
 
 def legacy_slides(data, current):
@@ -131,7 +131,7 @@ def prepare():
             'return a JSON object of strings: script (2-4 natural sentences explaining this slide without reading it), '
             'tip (one specific delivery tip), transition (bridge to the next title, or brief close), '
             'question (one likely audience question), answer (a short answer grounded in the slide, or what to check).',
-            slide, config=data.get('ai_config'), interactive=True)
+            slide, config=data.get('ai_config'), interactive=True, schema=object_schema({k: STRING for k in ('script','tip','transition','question','answer')}), validator=lambda v: all(isinstance(v.get(k),str) and 0<len(v[k].strip())<=1600 for k in ('script','tip','transition','question','answer')))
         keys = ('script','tip','transition','question','answer')
         if isinstance(result,dict) and all(isinstance(result.get(k),str) and 0<len(result[k].strip())<=1600 for k in keys):
             return jsonify({k:result[k].strip() for k in keys})
