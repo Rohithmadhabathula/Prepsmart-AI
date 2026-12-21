@@ -60,8 +60,8 @@ def account_gate():
                 cap=max(1,min(1000,int(os.environ.get('PREPSMART_AVATAR_DAILY_LIMIT','30'))))
                 if not store().limit('avatar:all',cap,86400):return error('Daily avatar pilot limit reached. Audio mode remains available.',429)
         except Exception as exc:
-        logger.error('Account service failure: endpoint=%s exception=%s', request.endpoint, type(exc).__name__)
-        return error('Account service unavailable.',503)
+            logger.error('Account service failure: endpoint=%s exception=%s', request.endpoint, type(exc).__name__)
+            return error('Account service unavailable.',503)
     return None
 
 def body():
