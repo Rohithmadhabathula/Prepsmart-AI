@@ -311,6 +311,50 @@
         }catch(e){healthResult.textContent='Check failed: '+e.message;}
         finally{healthButton.disabled=false;}
     };
+    const noticeTab=document.createElement('button');
+    noticeTab.type='button';noticeTab.dataset.adminPage='notices';noticeTab.textContent='Announcements';noticeTab.setAttribute('aria-pressed','false');
+    const noticeSection=document.createElement('section');
+    noticeSection.id='admin-notices';noticeSection.className='admin-page';noticeSection.hidden=true;
+    noticeSection.innerHTML='<h3>Announcements</h3><form id="ps-notice-form" style="display:grid;gap:12px;max-width:700px"><label>Title<input name="title" required maxlength="150" style="display:block;width:100%"></label><label>Message<textarea name="body" required maxlength="3000" rows="5" style="display:block;width:100%"></textarea></label><label>Audience<select name="audience"><option value="all">All users</option><option value="adult">Eligible adults</option><option value="study">Study-only accounts</option></select></label><label><input type="checkbox" name="published"> Published</label><div><button type="submit" class="btn btn-primary">Save announcement</button> <button type="button" id="ps-notice-new" class="btn btn-secondary">New / clear</button></div></form><p id="ps-notice-status" role="status"></p><div id="ps-notice-list"></div>';
+    dialog.querySelector('.admin-tabs').append(noticeTab);
+    dialog.querySelector('.ps-admin-actions').before(noticeSection);
+    const nf=$('ps-notice-form'), ns=$('ps-notice-status'), nl=$('ps-notice-list');
+    let noticeId=null,noticeBusy=false,noticeVersion=0;
+    function clearNotice(){noticeId=null;nf.reset();}
+    $('ps-notice-new').onclick=clearNotice;
+    async function loadNotices(){
+        if(account?.role!=='admin')return;
+        const owner=account.id,version=++noticeVersion;
+        ns.textContent='Loading announcements…';
+        try{
+            const data=await request('admin/announcements');
+            if(account?.id!==owner||version!==noticeVersion)return;
+            if(!Array.isArray(data.announcements))throw Error('Invalid announcement response.');
+            nl.replaceChildren();
+            for(const n of data.announcements){
+                const item=document.createElement('article');item.style.cssText='border:1px solid #dce3ef;border-radius:10px;padding:14px;margin:10px 0;overflow-wrap:anywhere';
+                const heading=document.createElement('h4');heading.textContent=n.title;
+                const meta=document.createElement('p');meta.textContent=(n.published?'Published':'Draft')+' · '+({all:'All users',adult:'Eligible adults',study:'Study-only accounts'}[n.audience]||n.audience);
+                const body=document.createElement('p');body.textContent=n.body;body.style.whiteSpace='pre-wrap';
+                const edit=document.createElement('button');edit.type='button';edit.className='btn btn-secondary';edit.textContent='Edit';
+                edit.onclick=()=>{if(noticeBusy)return;noticeId=n.id;nf.elements.title.value=n.title;nf.elements.body.value=n.body;nf.elements.audience.value=n.audience;nf.elements.published.checked=!!n.published;nf.scrollIntoView({block:'nearest'});};
+                const remove=document.createElement('button');remove.type='button';remove.className='btn btn-secondary';remove.textContent='Delete';
+                remove.onclick=async()=>{if(noticeBusy||account?.id!==owner||!confirm('Delete this announcement?'))return;noticeBusy=true;remove.disabled=true;try{await request('admin/announcements/delete',{id:n.id});if(account?.id===owner){if(noticeId===n.id)clearNotice();await loadNotices();}}catch(e){if(account?.id===owner)ns.textContent=e.message;}finally{noticeBusy=false;remove.disabled=false;}};
+                item.append(heading,meta,body,edit,remove);nl.append(item);
+            }
+            ns.textContent=data.announcements.length?'Announcements loaded.':'No announcements yet.';
+        }catch(e){if(account?.id===owner&&version===noticeVersion)ns.textContent=e.message;}
+    }
+    nf.onsubmit=async e=>{
+        e.preventDefault();if(noticeBusy||account?.role!=='admin')return;
+        const owner=account.id,button=nf.querySelector('[type=submit]');noticeBusy=true;button.disabled=true;
+        const payload={title:nf.elements.title.value,body:nf.elements.body.value,audience:nf.elements.audience.value,published:nf.elements.published.checked};
+        if(noticeId)payload.id=noticeId;
+        try{await request('admin/announcements',payload);if(account?.id===owner){clearNotice();await loadNotices();}}
+        catch(e){if(account?.id===owner)ns.textContent=e.message;}
+        finally{noticeBusy=false;button.disabled=false;}
+    };
+    noticeTab.onclick=()=>{page('notices');clearNotice();nl.replaceChildren();loadNotices();};
     function openAdminWorkspace(){
         if(account?.role!=='admin')return;
         dialog.classList.add('admin-workspace');
