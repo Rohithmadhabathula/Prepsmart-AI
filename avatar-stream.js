@@ -14,6 +14,7 @@
     let didSdkPromise = null;
     let heygenSdkPromise = null;
     let current = null;
+    let didBillingBlocked = false;
 
     let configVersion = 0;
     function refreshConfig() {
@@ -23,7 +24,7 @@
             .then(c => { if (version === configVersion) settings = c; })
             .catch(() => { if (version === configVersion) settings = null; });
     }
-    function clearConfig() { ++configVersion; settings = null; cancel(); }
+    function clearConfig() { ++configVersion; settings = null; didBillingBlocked = false; cancel(); }
     refreshConfig();
 
     function loadDidSDK() {
@@ -126,7 +127,8 @@
         const agentId = resolveAgentId(cfg, persona);
         const useDidAgent = Boolean(cfg.clientKey && agentId);
         const useHeygen = !useDidAgent && cfg.hasHeygenKey;
-        const useDidTalks = !useDidAgent && !useHeygen && cfg.hasDidApiKey;
+        const useDidTalks = !useDidAgent && !useHeygen && cfg.hasDidApiKey && !didBillingBlocked;
+        if (!useDidAgent && !useHeygen && cfg.hasDidApiKey && didBillingBlocked) status('D-ID billing unavailable — using audio voice');
 
         if (!useDidAgent && !useHeygen && !useDidTalks) return false;
 
@@ -303,7 +305,7 @@
 
         // Priority 3: D-ID Talks REST HD Video (DID_API_KEY + auto portrait upload + optional ElevenLabs audio)
         status('Generating HD talking avatar video…');
-        watchdog(57000);
+        watchdog(25000);
         (async () => {
             try {
                 const elKey = window.PrepAIConfig?.getElevenLabs?.()?.api_key || '';
@@ -319,6 +321,10 @@
                     })
                 });
                 const payload = await res.json();
+                if (res.status === 402 || /HTTP\s*402|payment required/i.test(String(payload.error || ''))) {
+                    didBillingBlocked = true;
+                    throw Error('D-ID billing or credits unavailable — using audio voice. Contact the administrator.');
+                }
                 if (!res.ok || !payload.video_url) throw Error(payload.error || 'D-ID video failed');
                 if (!live()) return;
 
