@@ -1,9 +1,11 @@
 """Flask account endpoints. Browser receives an opaque HttpOnly session cookie."""
 import os
+import logging
 from flask import Blueprint, g, jsonify, request
 from auth_store import AuthError, Store, SESSION_SECONDS, secure_mode, academic_details
 auth_api=Blueprint('auth_api',__name__)
 COOKIE='prepsmart_session'
+logger=logging.getLogger(__name__)
 _store=None
 
 def store():
@@ -40,7 +42,9 @@ def account_gate():
     if request.path in ('/api/health','/api/auth/status','/api/auth/login','/api/auth/register'):
         return None
     try:g.ps_user=store().session(request.cookies.get(COOKIE))
-    except Exception:return error('Account service unavailable.',503)
+    except Exception as exc:
+        logger.error('Account service failure: endpoint=%s exception=%s', request.endpoint, type(exc).__name__)
+        return error('Account service unavailable.',503)
     if not g.ps_user:return error('Sign in to continue.',401)
     if request.path.startswith('/api/admin/') and g.ps_user['role']!='admin':
         return error('Administrator access required.',403)
@@ -55,7 +59,9 @@ def account_gate():
                 if not store().limit('avatar:'+g.ps_user['id'],12,3600):return error('Hourly avatar pilot limit reached. Audio mode remains available.',429)
                 cap=max(1,min(1000,int(os.environ.get('PREPSMART_AVATAR_DAILY_LIMIT','30'))))
                 if not store().limit('avatar:all',cap,86400):return error('Daily avatar pilot limit reached. Audio mode remains available.',429)
-        except Exception:return error('Account service unavailable.',503)
+        except Exception as exc:
+        logger.error('Account service failure: endpoint=%s exception=%s', request.endpoint, type(exc).__name__)
+        return error('Account service unavailable.',503)
     return None
 
 def body():
@@ -76,7 +82,9 @@ def register():
                        academics=academic_details(d.get('age'),d.get('education')))
         return make_session(user)
     except AuthError as e:return error(str(e),400)
-    except Exception:return error('Account service unavailable.',503)
+    except Exception as exc:
+        logger.error('Account service failure: endpoint=%s exception=%s', request.endpoint, type(exc).__name__)
+        return error('Account service unavailable.',503)
 
 @auth_api.post('/api/auth/login')
 def login():
@@ -86,7 +94,9 @@ def login():
         if not db.limit('login:'+str(request.remote_addr),80) or not db.limit('login-email:'+str(d.get('email','')).strip().lower()[:254],10):return error('Too many attempts. Try again later.',429)
         return make_session(db.authenticate(d.get('email'),d.get('password')))
     except AuthError as e:return error(str(e),401)
-    except Exception:return error('Account service unavailable.',503)
+    except Exception as exc:
+        logger.error('Account service failure: endpoint=%s exception=%s', request.endpoint, type(exc).__name__)
+        return error('Account service unavailable.',503)
 
 @auth_api.get('/api/auth/session')
 def session():
@@ -103,13 +113,17 @@ def academics():
     try:
         return jsonify(user=store().complete_academics(g.ps_user['id'],d.get('age'),d.get('education')))
     except AuthError as e:return error(str(e),400)
-    except Exception:return error('Account service unavailable.',503)
+    except Exception as exc:
+        logger.error('Account service failure: endpoint=%s exception=%s', request.endpoint, type(exc).__name__)
+        return error('Account service unavailable.',503)
 
 @auth_api.post('/api/auth/profile')
 def profile():
     try:return jsonify(user=store().profile(g.ps_user['id'],body()))
     except AuthError as e:return error(str(e),400)
-    except Exception:return error('Account service unavailable.',503)
+    except Exception as exc:
+        logger.error('Account service failure: endpoint=%s exception=%s', request.endpoint, type(exc).__name__)
+        return error('Account service unavailable.',503)
 
 @auth_api.post('/api/auth/password')
 def password():
@@ -119,7 +133,9 @@ def password():
         store().change_password(g.ps_user,d.get('current'),d.get('password'))
         return make_session(g.ps_user)
     except AuthError as e:return error(str(e),400)
-    except Exception:return error('Account service unavailable.',503)
+    except Exception as exc:
+        logger.error('Account service failure: endpoint=%s exception=%s', request.endpoint, type(exc).__name__)
+        return error('Account service unavailable.',503)
 
 @auth_api.get('/api/admin/users')
 def users():
@@ -131,7 +147,9 @@ def users():
                   'Job search':configured('OPENWEBNINJA_API_KEY','JSEARCH_API_KEY','RAPIDAPI_KEY','ADZUNA_APP_KEY'),
                   'Avatars':configured('DID_API_KEY','HEYGEN_API_KEY')}
         return jsonify(users=db.list_users(),events=db.recent_actions(),services=services,**db.overview())
-    except Exception:return error('Account service unavailable.',503)
+    except Exception as exc:
+        logger.error('Account service failure: endpoint=%s exception=%s', request.endpoint, type(exc).__name__)
+        return error('Account service unavailable.',503)
 
 @auth_api.post('/api/admin/users/status')
 def user_status():
@@ -139,7 +157,9 @@ def user_status():
     if not isinstance(d.get('id'),str) or type(d.get('active')) is not bool:return error('Invalid user status.',400)
     try:store().set_active(d['id'],d['active'],g.ps_user['id']);return jsonify(ok=True)
     except AuthError as e:return error(str(e),400)
-    except Exception:return error('Account service unavailable.',503)
+    except Exception as exc:
+        logger.error('Account service failure: endpoint=%s exception=%s', request.endpoint, type(exc).__name__)
+        return error('Account service unavailable.',503)
 
 @auth_api.post('/api/admin/users/action')
 def admin_action():
@@ -150,7 +170,9 @@ def admin_action():
         store().manage_user(d['id'],d['action'],g.ps_user['id'])
         return jsonify(ok=True)
     except AuthError as e:return error(str(e),400)
-    except Exception:return error('Account service unavailable.',503)
+    except Exception as exc:
+        logger.error('Account service failure: endpoint=%s exception=%s', request.endpoint, type(exc).__name__)
+        return error('Account service unavailable.',503)
 
 @auth_api.post('/api/admin/module')
 def update_module():
@@ -159,7 +181,9 @@ def update_module():
         store().module_status(d.get('module'),d.get('enabled'),g.ps_user['id'])
         return jsonify(ok=True)
     except AuthError as e:return error(str(e),400)
-    except Exception:return error('Account service unavailable.',503)
+    except Exception as exc:
+        logger.error('Account service failure: endpoint=%s exception=%s', request.endpoint, type(exc).__name__)
+        return error('Account service unavailable.',503)
 
 @auth_api.post('/api/auth/feedback')
 def feedback():
@@ -169,7 +193,9 @@ def feedback():
         store().send_feedback(uid,body().get('message'))
         return jsonify(ok=True)
     except AuthError as e:return error(str(e),400)
-    except Exception:return error('Account service unavailable.',503)
+    except Exception as exc:
+        logger.error('Account service failure: endpoint=%s exception=%s', request.endpoint, type(exc).__name__)
+        return error('Account service unavailable.',503)
 
 @auth_api.post('/api/admin/feedback')
 def review_feedback():
@@ -180,7 +206,9 @@ def review_feedback():
         store().resolve_feedback(d['id'],d['resolved'],g.ps_user['id'])
         return jsonify(ok=True)
     except AuthError as e:return error(str(e),400)
-    except Exception:return error('Account service unavailable.',503)
+    except Exception as exc:
+        logger.error('Account service failure: endpoint=%s exception=%s', request.endpoint, type(exc).__name__)
+        return error('Account service unavailable.',503)
 
 @auth_api.get('/api/auth/announcements')
 def published_announcements():
