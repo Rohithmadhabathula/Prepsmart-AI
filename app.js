@@ -7166,7 +7166,8 @@ function startJAMSpeechRecognition() {
 
     stopJAMSpeechRecognition();
 
-    const recog = new SpeechRecognition();
+    let recog;
+    try { recog = new SpeechRecognition(); } catch (_) { document.getElementById('jam-mic-badge').innerText='Transcription could not initialize; microphone analysis may still be active.'; return; }
     jamRec = recog;
 
     recog.continuous = true;
@@ -7227,6 +7228,7 @@ function startJAMSpeechRecognition() {
 
         if (AppState.isJAMActive && jamRec === recog) {
 
+            jamFinalTranscript = AppState.jamTranscript || jamFinalTranscript;
             jamRec = null;
 
             setTimeout(() => { if (AppState.isJAMActive && !jamRec) startJAMSpeechRecognition(); }, 250);
