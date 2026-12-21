@@ -73,7 +73,7 @@ async function resume(){
 }
 async function jam(){
  const src=read('app.js'),{node,document}=dom();let stopped=0;
- const c=base({document,AppState:{isJAMActive:true},resetJAMCloud(){},stopJAMSpeechRecognition(){},jamSelectedTopic:'Test',jamWebcamStream:{getTracks:()=>[{stop(){stopped++}}]}});
+ const c=base({document,AppState:{isJAMActive:true},resetJAMCloud(){},stopJAMSpeechRecognition(){},jamFinishing:false,jamCaptions:null,jamSelectedTopic:'Test',jamWebcamStream:{getTracks:()=>[{stop(){stopped++}}]}});
  vm.createContext(c);vm.runInContext(extract(src,'function finishJAMChallenge()','function cancelJAMChallenge()'),c);
  node('jam-filler-count').innerText='0';node('jam-word-count').innerText='0';c.finishJAMChallenge();
  assert.equal(node('jam-evaluation-box').style.display,'block');assert.equal(node('jam-res-score').innerText,'No speech');assert.equal(stopped,1);assert.match(node('jam-res-comment').innerText,/No speech was captured/);
