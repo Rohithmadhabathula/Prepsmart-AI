@@ -60,7 +60,7 @@ const {once}=require('node:events');
     await p.locator('.feature-card').nth(1).press('Enter');await p.click('#study-ppt');await p.waitForSelector('#view-ppt');
     // Study accounts may use PPT mock practice, but cloud audio remains locked.
     assert.equal(await p.isVisible('#ppt-mock-start'),true);
-    await p.evaluate(()=>pptMockStart());
+    // Merely navigating to PPT must not request media; starting is an explicit user action.
     assert.equal(await p.evaluate(()=>window.calls),0);
     await p.fill('#ppt-topic-input','Preserve draft');
     await p.click('#deck-upload');await p.setInputFiles('#deck-file',file);
@@ -89,7 +89,7 @@ const {once}=require('node:events');
     await p.click('#user-pill');await p.click('#ps-feedback-button');await p.fill('#ps-feedback-text','Please add science topics');
     await p.click('#ps-feedback-form button[type=submit]');await p.waitForSelector('#ps-feedback-dialog',{state:'hidden'});
     await p.reload();await p.waitForSelector('#ps-study-intro');
-    console.log('PASS student access, locked keyboard and navigation routes, no camera without deck, student cloud speech blocked, ordered PPTX, notes, AI, offline, blank and corrupt slides, restore, feedback');
+    console.log('PASS student access, locked keyboard and navigation routes, no camera without explicit practice, student cloud speech blocked, ordered PPTX, notes, AI, offline, blank and corrupt slides, restore, feedback');
     const a=await create(1440);await login(a,'admin');await a.waitForSelector('#ps-admin-dialog');
     await a.waitForSelector('#ps-admin-users tr');await a.fill('#ps-admin-search','Student');
     assert.equal(await a.locator('#ps-admin-users tr').count(),1);
