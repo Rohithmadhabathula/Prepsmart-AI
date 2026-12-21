@@ -28,3 +28,21 @@ jobs:
           for file in *.js; do node --check "$file" || exit 1; done
       - name: Run isolated account tests
         run: python -m unittest discover -s tests -p test_account_regression.py -v
+      - name: Run existing module static regressions
+        run: |
+          node tests/interface-static.cjs
+          node tests/regressions.cjs
+      - name: Install browser test tools
+        run: |
+          npm install --no-save --package-lock=false playwright
+          npx playwright install --with-deps chromium
+      - name: Run offline browser layout tests
+        run: |
+          python -m http.server 8765 --bind 127.0.0.1 > /tmp/prepsmart-http.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 20); do
+            if curl --fail --silent http://127.0.0.1:8765/ >/dev/null; then break; fi
+            sleep 1
+          done
+          node tests/interface.cjs
