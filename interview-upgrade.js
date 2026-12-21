@@ -197,6 +197,7 @@
         <textarea id="iv-typed" class="form-textarea iv-typed-box" rows="4" maxlength="4000" placeholder="Speak naturally into your mic (transcript appears here), or type your answer. Click 'Finish answer' when ready..."></textarea>
         <p id="iv-transcript" class="iv-interim"></p>
         <div class="iv-actions">
+          <button class="btn btn-secondary" id="iv-cloud-record" type="button" disabled>Record with Whisper</button>
           <button class="btn btn-primary" id="iv-submit" disabled>Finish answer</button>
           <button class="btn btn-secondary" id="iv-skip" disabled>Skip question</button>
           <button class="btn btn-secondary" id="iv-end">End interview</button>
@@ -714,6 +715,7 @@
         s.metrics.quietRun = 0;
 
         $('iv-submit').disabled = false;
+        $('iv-cloud-record').disabled = s.pressure === 'high' || !window.PrepSpeech;
         $('iv-skip').disabled = false;
         $('iv-status').textContent = 'Listening — answer in full and click "Finish answer" when done.';
         if ($('iv-turn-timer')) $('iv-turn-timer').hidden = s.pressure !== 'high';
@@ -806,6 +808,8 @@
     function submit(s, outcome) {
         if (!alive(s) || s.phase !== 'listening') return;
         s.phase = 'transition';
+        s.cloudRecording?.abort();
+        $('iv-cloud-record').disabled = true;
         clearInterval(s.answerTimer);
         stopRecognition(s);
 
@@ -1092,6 +1096,8 @@
 
     function cleanup(s) {
         s.ended = true;
+        s.cloudRecording?.abort();
+        $('iv-cloud-record').disabled = true;
         if (s.avatarRaf && typeof cancelAnimationFrame === 'function') {
             try { cancelAnimationFrame(s.avatarRaf); } catch (e) { }
         }
@@ -1190,6 +1196,29 @@
 
     $('iv-restart').onclick = () => { generation++; $('iv-results').hidden = true; $('iv-setup').hidden = false; };
     $('iv-start').onclick = start;
+    $('iv-cloud-record').onclick = async () => {
+        const s = session;
+        if (!s || !alive(s) || s.phase !== 'listening' || s.cloudRecording || s.pressure === 'high') return;
+        const button = $('iv-cloud-record');
+        const controller = new AbortController();
+        s.cloudRecording = controller;
+        if(s.interim){appendVoiceSegment(s,s.interim);s.interim='';}
+        stopRecognition(s);
+        button.disabled = true;
+        $('iv-submit').disabled = true;
+        $('iv-status').textContent = 'Whisper recording: speak for up to 20 seconds after confirming.';
+        try {
+            const text = await window.PrepSpeech.record(s.stream,{duration:20,signal:controller.signal});
+            if (!alive(s) || s.phase !== 'listening' || controller.signal.aborted) return;
+            if(text){appendVoiceSegment(s,text);s.heard=true;s.lastSpoken=performance.now();}
+            $('iv-status').textContent = text ? 'Whisper transcript ready. Review it and finish your answer.' : 'No new transcript. You may record again or type.';
+        } catch(e) {
+            if(alive(s) && s.phase === 'listening') $('iv-status').textContent = e.message + ' You can type your answer.';
+        } finally {
+            if(s.cloudRecording === controller)s.cloudRecording=null;
+            if(alive(s) && s.phase === 'listening'){button.disabled=false;$('iv-submit').disabled=false;}
+        }
+    };
     $('iv-submit').onclick = () => { if (session) submit(session, 'answered'); };
     $('iv-skip').onclick = () => { if (session) submit(session, 'skipped'); };
     $('iv-end').onclick = () => { if (session) finish(session, 'Interview ended by user'); };
