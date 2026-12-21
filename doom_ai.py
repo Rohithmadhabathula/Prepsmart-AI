@@ -1,6 +1,6 @@
 """Doom: bounded education and PrepSmart support conversation."""
 from flask import Blueprint, jsonify, request, g
-from ppt_ai import AIModelError, model
+from ppt_ai import AIModelError, model, object_schema, STRING
 
 doom_api = Blueprint('doom_api', __name__)
 SYSTEM = """You are Doom, the friendly education and app support assistant inside PrepSmart AI.
@@ -38,7 +38,7 @@ def chat():
                            "general career exploration and PowerPoint preparation. Only Doom and AI PPT Maker "
                            "are available. Do not direct this user to restricted modules, camera or microphone. "
                            "Never ask for personal details." if study_only else "")
-        result = model(prompt, {'message': q.strip(), 'history': history}, config=d.get('ai_config'))
+        result = model(prompt, {'message': q.strip(), 'history': history}, config=d.get('ai_config'), schema=object_schema({'reply': STRING}), validator=lambda v: isinstance(v.get('reply'), str) and bool(v['reply'].strip()))
         reply = result.get('reply') if isinstance(result, dict) else None
         if not isinstance(reply, str) or not reply.strip():
             return jsonify(error="The AI returned an invalid response. Please try again."), 502

@@ -59,7 +59,7 @@ class API(unittest.TestCase):
             r=self.client.post('/api/auth/profile',json={'name':'Updated','age':20,'education':'graduate','profile':{'education':'graduate','access':'full'}})
             self.assertEqual(r.json['user']['access'],expected)
             if expected=='student':
-                for path in ['gd/turn','interview/next','jobs/live','resume/revise','ppt/evaluate','avatar/talk','tts/elevenlabs','admin/module']:
+                for path in ['gd/turn','interview/next','jobs/live','resume/revise','speech/transcribe','avatar/talk','tts/elevenlabs','admin/module']:
                     self.assertEqual(self.client.post('/api/'+path,json={}).status_code,403,path)
                 self.assertEqual(self.client.get('/api/jobs/live').status_code,403)
                 with patch('doom_ai.model',return_value={'reply':'Study.'}) as llm:
@@ -97,7 +97,7 @@ class API(unittest.TestCase):
         for enabled in [False,True]:
             self.assertEqual(admin.post('/api/admin/module',json={'module':'ppt','enabled':enabled}).status_code,200)
             self.assertEqual(self.client.post('/api/ppt/prepare',json={}).status_code,400 if enabled else 503)
-            self.assertEqual(self.client.post('/api/ppt/evaluate',json={}).status_code,403)
+            self.assertEqual(self.client.post('/api/ppt/evaluate',json={}).status_code,400 if enabled else 503)
         state=admin.get('/api/admin/users').json
         self.assertEqual(state['feedback'][0]['resolved'],1)
         self.assertEqual({e['action'] for e in state['events']},{'resolve','pause_module','resume_module'})

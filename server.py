@@ -92,6 +92,8 @@ def _is_allowed_local_origin():
 def hosted_guard():
     if secure_mode() and request.path.startswith('/api/') and not _is_allowed_local_origin():
         return jsonify(error='Cross-origin API request rejected.'), 403
+    if request.path.startswith('/api/') and request.is_json and not isinstance(request.get_json(silent=True), dict):
+        return jsonify(error='Send a valid JSON object.'), 400
 
 from auth_api import init_auth
 init_auth(app)

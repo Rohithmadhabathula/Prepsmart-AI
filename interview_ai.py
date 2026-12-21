@@ -4,7 +4,7 @@ import json
 import os
 import zipfile
 from flask import Blueprint, jsonify, request
-from ppt_ai import AIModelError, model as ppt_model
+from ppt_ai import RECOVERABLE_AI_CODES, AIModelError, object_schema, STRING, EVALUATION_SCHEMA, model as ppt_model
 
 iv_api = Blueprint('iv_api', __name__)
 BRANCHES = {
@@ -239,14 +239,14 @@ def next_q():
         'diagram': DIAGRAM_NOTES.get(diagram),
     }
     try:
-        j = call_model(prompt, payload, config=ai_config, interactive=True)
+        j = call_model(prompt, payload, config=ai_config, interactive=True, schema=object_schema({'question': STRING}), validator=lambda v: txt(v.get('question'), 700) and v['question'].strip().casefold() not in {x['question'].strip().casefold() for x in d['history']} | {q.strip().casefold() for q in recent})
         if not isinstance(j, dict) or not txt(j.get('question'), 700):
             raise AIModelError('Model returned invalid question format.', 502, 'ai_bad_response')
         if j['question'].strip().casefold() in {x['question'].strip().casefold() for x in d['history']} | {q.strip().casefold() for q in recent}:
             raise AIModelError('Model repeated an earlier question.', 502, 'ai_bad_response')
         return jsonify(question=j['question'].strip(), diagram=diagram, fallback=False)
     except AIModelError as exc:
-        if exc.code in ('ai_unavailable', 'ai_bad_response') and allow_fallback:
+        if exc.code in RECOVERABLE_AI_CODES and allow_fallback:
             return jsonify(
                 question=_pick_fallback_question(d['branch'], d['type'], d['history'], diagram, recent),
                 diagram=diagram,
@@ -257,6 +257,14 @@ def next_q():
     except Exception:
         return jsonify(error='AI question unavailable. Check your AI API key / Ollama settings.'), 503
 
+
+
+def valid_evaluation(j):
+    try:
+        format_evaluation(j)
+        return True
+    except ValueError:
+        return False
 
 
 def format_evaluation(j):
@@ -325,7 +333,7 @@ def report():
             'Do not infer emotions, confidence, gaze, body posture, voice or accent from transcripts. No hiring recommendation. '
             'State uncertainty where source material is incomplete. Fill every requested field with specific feedback. Include question-specific corrections and sample answers in improved_answer. Keep each section concise and actionable.',
             payload,
-            config=ai_config,
+            config=ai_config, schema=EVALUATION_SCHEMA, validator=valid_evaluation,
         )
         try:
             return jsonify(format_evaluation(j))
