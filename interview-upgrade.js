@@ -1290,7 +1290,7 @@
 
     // Shared passive gaze badge in existing camera views; no change to their recording or scoring logic.
     let sharedFace = null, sharedLoading = false, sharedVideo = null, sharedLast = -1, sharedValues = [];
-    const sharedIds = { ppt: 'ppt-camera', gd: 'gd-user-video', jam: 'jam-user-video' };
+    const sharedIds = { ppt: 'ppt-camera', jam: 'jam-user-video' };
 
     function sharedBadge(v) {
         if (v.id === 'ppt-camera' && !v.parentElement.classList.contains('iv-camera-wrap')) {
