@@ -1597,12 +1597,13 @@ async function pptMockStart() {
     m.ready = true;
     let cloud = pptEl('ppt-cloud-record');
     if(!cloud){cloud=document.createElement('button');cloud.id='ppt-cloud-record';cloud.type='button';cloud.className='btn btn-secondary';cloud.textContent='Record with Whisper';cloud.onclick=pptRecordCloud;pptEl('ppt-transcript').after(cloud);}
-    cloud.disabled=!window.PrepSpeech||!m.stream.getAudioTracks().length;
+    cloud.hidden=!!window.PrepStudy?.limited();
+    cloud.disabled=cloud.hidden||!window.PrepSpeech||!m.stream.getAudioTracks().length;
     pptStartDelivery(m); pptMockSlide();
 }
 function pptMockSlide() { const m = pptMock; if (!m?.ready) return; AppState.currentSlideIdx = m.idx; renderCurrentSlide(); pptEl('slide-dots').style.pointerEvents = 'none'; pptEl('ppt-transcript').value = ''; m.start = Date.now(); m.metrics = pptFreshMetrics(); pptEl('ppt-mock-status').textContent = `Present slide ${m.idx + 1} of ${m.deck.slides.length}. Speak naturally or type your response if speech recognition is unavailable. For delivery analysis, speak for at least a few seconds.`; const SR = window.SpeechRecognition || window.webkitSpeechRecognition; if (SR) { let r; try { r = new SR(); } catch (_) { pptEl('ppt-mock-status').textContent = 'Voice transcription could not initialize. Type your transcript; acoustic analysis can continue.'; return; } m.rec = r; r.lang = 'en-IN'; r.continuous = true; r.interimResults = true; let previousInterim = ''; r.onresult = e => { if (pptMock !== m || m.rec !== r) return; const field = pptEl('ppt-transcript'); if (previousInterim && field.value.endsWith(previousInterim)) field.value = field.value.slice(0,-previousInterim.length); let interim = ''; for (let i = e.resultIndex; i < e.results.length; i++) { if (e.results[i].isFinal) field.value += ' ' + e.results[i][0].transcript; else interim += ' ' + e.results[i][0].transcript; } previousInterim = interim; field.value += interim; }; r.onerror = () => { if (pptMock === m && m.rec === r) pptEl('ppt-mock-status').textContent = 'Speech recognition unavailable; type or correct your transcript. Acoustic analysis can continue independently.'; }; try { r.start(); } catch (e) { m.rec = null; pptEl('ppt-mock-status').textContent = 'Voice transcription could not start. Type or correct your transcript.'; } } else { pptEl('ppt-mock-status').textContent = 'Browser transcription unavailable. Type your transcript; acoustic analysis can continue.'; } }
 async function pptRecordCloud(){
-    const m=pptMock;if(!m?.ready||m.cloudRecording||!window.PrepSpeech)return;
+    const m=pptMock;if(!m?.ready||m.cloudRecording||!window.PrepSpeech||window.PrepStudy?.limited())return;
     const idx=m.idx,ctrl=new AbortController(),button=pptEl('ppt-cloud-record');
     m.cloudRecording=ctrl;button.disabled=true;
     if(m.rec){m.rec.onresult=m.rec.onerror=m.rec.onend=null;try{m.rec.abort();}catch(_){}m.rec=null;}
