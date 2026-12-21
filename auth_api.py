@@ -27,6 +27,7 @@ STUDY_PATHS = {
     '/api/auth/feedback', '/api/auth/academics', '/api/doom/chat', '/api/ppt/status', '/api/ppt/generate',
     '/api/ppt/image', '/api/ppt/images', '/api/ppt/prepare', '/api/ppt/import-legacy',
     '/api/ppt/evaluate',
+    '/api/auth/announcements',
 }
 
 def account_gate():
@@ -180,6 +181,30 @@ def review_feedback():
         return jsonify(ok=True)
     except AuthError as e:return error(str(e),400)
     except Exception:return error('Account service unavailable.',503)
+
+@auth_api.get('/api/auth/announcements')
+def published_announcements():
+    try:return jsonify(announcements=store().announcements(g.ps_user['access']))
+    except Exception:return error('Announcement service unavailable.',503)
+
+@auth_api.get('/api/admin/announcements')
+def admin_announcements():
+    try:return jsonify(announcements=store().announcements())
+    except Exception:return error('Announcement service unavailable.',503)
+
+@auth_api.post('/api/admin/announcements')
+def save_announcement():
+    try:return jsonify(id=store().save_announcement(body(),g.ps_user['id']))
+    except AuthError as e:return error(str(e),400)
+    except Exception:return error('Announcement service unavailable.',503)
+
+@auth_api.post('/api/admin/announcements/delete')
+def delete_announcement():
+    try:
+        store().delete_announcement(body().get('id'),g.ps_user['id'])
+        return jsonify(ok=True)
+    except AuthError as e:return error(str(e),400)
+    except Exception:return error('Announcement service unavailable.',503)
 
 def init_auth(app):
     app.register_blueprint(auth_api)
