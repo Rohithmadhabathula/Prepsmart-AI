@@ -96,6 +96,44 @@ def hosted_guard():
 from auth_api import init_auth
 init_auth(app)
 
+@app.post('/api/speech/transcribe')
+def transcribe_speech():
+    # Account gate applies before this handler. Audio is forwarded only on explicit upload.
+    key = os.environ.get('GROQ_API_KEY', '').strip()
+    if not key:
+        return jsonify(error='Speech transcription provider is not configured.'), 503
+    audio = request.files.get('audio')
+    if audio is None:
+        return jsonify(error='Audio recording required.'), 400
+    formats = {'audio/webm': 'webm', 'audio/ogg': 'ogg', 'audio/wav': 'wav',
+               'audio/mp4': 'm4a', 'audio/mpeg': 'mp3'}
+    mime = (audio.mimetype or '').lower()
+    if mime not in formats:
+        return jsonify(error='Unsupported audio format.'), 415
+    content = audio.stream.read(3 * 1024 * 1024 + 1)
+    if not content or len(content) > 3 * 1024 * 1024:
+        return jsonify(error='Audio must be nonempty and at most 3 MB.'), 400
+    boundary = 'PrepSpeech' + uuid.uuid4().hex
+    fields = {'model': 'whisper-large-v3-turbo', 'language': 'en', 'response_format': 'json'}
+    body = b''
+    for name, value in fields.items():
+        body += (f'--{boundary}\r\nContent-Disposition: form-data; name="{name}"\r\n\r\n{value}\r\n').encode()
+    body += (f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="speech.{formats[mime]}"\r\nContent-Type: {mime}\r\n\r\n').encode() + content + f'\r\n--{boundary}--\r\n'.encode()
+    req = urllib.request.Request('https://api.groq.com/openai/v1/audio/transcriptions',
+        data=body, headers={'Authorization': 'Bearer ' + key,
+        'Content-Type': 'multipart/form-data; boundary=' + boundary}, method='POST')
+    try:
+        with urllib.request.urlopen(req, timeout=20) as response:
+            result = json.loads(response.read().decode('utf-8'))
+        if not isinstance(result.get('text'), str):
+            return jsonify(error='Invalid transcription response.'), 502
+        return jsonify(text=result['text'].strip())
+    except urllib.error.HTTPError as exc:
+        return jsonify(error='Speech provider request failed.', provider_status=exc.code), 502
+    except (OSError, ValueError):
+        return jsonify(error='Speech provider unavailable.'), 503
+
+
 _PERSONA_MEDIA = {
     'aarav': {'voice_id': 'pNInz6obpgDQGcFmaJgB', 'ms_voice': 'en-IN-PrabhatNeural', 'crop': (190, 45, 834, 465)},
     'priya': {'voice_id': '21m00Tcm4TlvDq8ikWAM', 'ms_voice': 'en-IN-NeerjaNeural', 'crop': (230, 85, 850, 490)},
