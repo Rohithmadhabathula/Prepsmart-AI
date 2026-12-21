@@ -58,25 +58,28 @@
             return 'Your study tools are Doom and AI PPT Maker. I can help you plan your studies or practise explaining a topic.';
         const hit=guide.find(([pattern])=>pattern.test(q));
         if(hit)return hit[1];
-        if(/^(hi|hello|hey|namaste)[!. ]*$/i.test(q))return 'Hello! I can help with PrepSmart AI, study plans, interview practice, presentations, resumes and communication. What would you like to work on?';
+        if(/^(hi|hello|hey|namaste)[!. ]*$/i.test(q))return window.PrepStudy?.limited()?'Hello! I can help with school subjects, revision and presentations. What would you like to study?':'Hello! I can help with PrepSmart AI, study plans, interview practice, presentations, resumes and communication. What would you like to work on?';
         return 'I help with studies, career preparation and PrepSmart modules only. If your question is within this scope, please retry when the AI service is available.';
     }
     async function ask(question){
         if(owner!==currentOwner())reset();
         question=String(question||'').trim().slice(0,2000);
         if(!question||busy)return;
+        if(window.PrepStudy?.paused('doom')){status.textContent='Doom is temporarily paused.';return;}
         const token=++generation, before=history.slice(-10);
         add('user',question);history.push({role:'user',text:question});input.value='';busy=true;send.disabled=true;status.textContent='Doom is thinking…';
-        controller=new AbortController();const timeout=setTimeout(()=>controller?.abort(),120000);
+        const requestController=new AbortController();controller=requestController;const timeout=setTimeout(()=>requestController.abort(),35000);
         let reply;
         try{
-            const r=await fetch('/api/doom/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:question,history:before,ai_config:window.PrepAIConfig?.get?.()}),signal:controller.signal});
+            const r=await fetch('/api/doom/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:question,history:before,ai_config:window.PrepAIConfig?.get?.()}),signal:requestController.signal});
             const d=await r.json();
             if(d.code==='module_paused'){if(token===generation){status.textContent='Doom is temporarily paused.';busy=false;send.disabled=false;}return;}
-            if(!r.ok||typeof d.reply!=='string')throw Error(d.error||'AI unavailable');
+            if(!r.ok||typeof d.reply!=='string'||!d.reply.trim())throw Error(d.error||'AI unavailable');
             reply=d.reply;if(token===generation)status.textContent='AI response — verify important information.';
         }catch(e){
-            reply=localGuide(question);if(token===generation)status.textContent='Built-in guidance • AI unavailable. Try again when AI service is available.';
+            if(token!==generation || owner!==currentOwner())return;
+            if(window.PrepStudy?.paused('doom')){status.textContent='Doom is temporarily paused.';busy=false;send.disabled=false;controller=null;return;}
+            reply=localGuide(question);status.textContent=requestController.signal.aborted?'Built-in guidance • AI request timed out. You can retry.':'Built-in guidance • AI unavailable. You can retry.';
         }finally{clearTimeout(timeout);}
         if(token!==generation || owner!==currentOwner())return;
         add('assistant',reply);history.push({role:'assistant',text:reply});history=history.slice(-12);busy=false;send.disabled=false;controller=null;input.focus();
