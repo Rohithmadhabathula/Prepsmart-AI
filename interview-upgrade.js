@@ -112,6 +112,7 @@
 #iv-root .iv-wave{display:inline-block;width:8px;height:8px;background:#64748b;border-radius:50%;flex-shrink:0}
 #iv-root .talking .iv-wave{background:#22d3ee;box-shadow:0 0 8px #22d3ee;animation:iv-wave .35s infinite alternate}
 #iv-root .iv-cam{position:relative;width:100%;aspect-ratio:16/10;border-radius:12px;overflow:hidden;background:#060d19;border:1px solid rgba(148,163,184,.2)}
+#iv-root #iv-eye-overlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
 #iv-root .iv-cam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#081525;border-radius:12px;transform:scaleX(-1);display:block}
 #iv-root .iv-you-tag{position:absolute;left:10px;top:10px;background:rgba(15,23,42,.85);color:#e2e8f0;padding:4px 9px;border-radius:6px;font-size:11px;font-weight:700;z-index:5}
 #iv-root .iv-gaze{position:absolute;right:8px;top:8px;background:#101827e8;color:#fff;padding:5px 9px;border-radius:6px;font-size:12px;z-index:5;pointer-events:none}
@@ -132,7 +133,7 @@
   <div>
     <button class="back-link-btn" onclick="navigateTo('dashboard')">← Dashboard</button>
     <h2>AI Mock Interview Studio</h2>
-    <p>Realistic live AI interview panel with speaking avatars, lip-sync, adaptive questions, and end-of-interview evaluation.</p>
+    <p>Live AI interview panel with original interviewer photos, spoken questions, adaptive questions, and end-of-interview evaluation.</p>
   </div>
 </div>
 <div id="iv-setup" class="glass-panel iv-panel">
@@ -175,10 +176,13 @@
         <div class="iv-cam">
           <span class="iv-you-tag">CANDIDATE CAM</span>
           <video id="iv-video" autoplay muted playsinline></video>
+          <canvas id="iv-eye-overlay" aria-hidden="true"></canvas>
           <span class="iv-gaze" id="iv-gaze">Camera gaze: loading</span>
         </div>
         <div class="iv-mic-track" aria-hidden="true"><div class="iv-mic-fill" id="iv-mic-bar"></div></div>
         <p id="iv-media" class="iv-muted" style="margin-top:6px"></p>
+        <p id="iv-mic-status" class="iv-muted" role="status"></p>
+        <button id="iv-retry-camera" class="btn btn-secondary" type="button" hidden>Retry camera analysis</button>
       </div>
     </div>
     <div class="iv-question-col">
@@ -196,7 +200,9 @@
         <label for="iv-typed" class="iv-muted" style="margin:10px 0 2px">Your answer (voice transcript + editable text — take your time):</label>
         <textarea id="iv-typed" class="form-textarea iv-typed-box" rows="4" maxlength="4000" placeholder="Speak naturally into your mic (transcript appears here), or type your answer. Click 'Finish answer' when ready..."></textarea>
         <p id="iv-transcript" class="iv-interim"></p>
+        <p id="iv-voice-note" class="iv-muted" role="status"></p>
         <div class="iv-actions">
+          <button class="btn btn-secondary" id="iv-retry-mic" type="button" disabled>Retry microphone</button>
           <button class="btn btn-secondary" id="iv-cloud-record" type="button" disabled>Record with Whisper</button>
           <button class="btn btn-primary" id="iv-submit" disabled>Finish answer</button>
           <button class="btn btn-secondary" id="iv-skip" disabled>Skip question</button>
@@ -257,16 +263,9 @@
         return `${m}:${s}`;
     }
 
-    function voiceModeLabel(persona) {
-        if (window.PrepAvatar?.hasVideoProvider?.(persona)) {
-            return window.PrepAvatar.getEngineLabel?.(persona) || 'Real AI Video Avatar';
-        }
-        const el = window.PrepAIConfig?.getElevenLabs?.();
-        const srv = window.PrepAIConfig?.getStatus?.();
-        if ((el?.api_key && el.api_key.length > 10) || srv?.elevenlabs?.configured) {
-            return 'ElevenLabs Voice + Portrait';
-        }
-        return 'Browser voice · portrait if animation unavailable';
+    function voiceModeLabel() {
+        return window.speechSynthesis && typeof window.SpeechSynthesisUtterance === 'function'
+            ? 'Browser voice + original portrait' : 'Original portrait · read question';
     }
 
     function updateApiPill(s) {
@@ -518,35 +517,9 @@
     }
 
     function speak(s, text, cb) {
-        const i = s.turns.length % s.size;
-        const host = $('iv-person-' + i);
-        const slot = s.avatarSlots?.[i];
-        activeSpeaker(s, i, true);
-        $('iv-speaker').textContent = panel[i][0] + ' · ' + panel[i][1];
+        // Keep the original photo-based studio and its existing persona voice.
+        // Do not invoke the illustrated avatar or any paid speech provider.
         updateApiPill(s);
-
-        if (window.PrepAvatar?.play({
-            text,
-            persona: panel[i][2],
-            host,
-            valid: () => alive(s),
-            status: t => {
-                if (!alive(s)) return;
-                $('iv-status').textContent = t;
-                if (slot?.modeEl && (t.includes('D-ID') || t.includes('HeyGen') || t.includes('Real AI'))) {
-                    slot.modeEl.textContent = window.PrepAvatar?.getEngineLabel?.(panel[i][2]) || 'Live Video Avatar';
-                }
-            },
-            onDone: () => {
-                activeSpeaker(s, -1, true);
-                if (alive(s)) cb();
-            },
-            onFallback: () => {
-                if (alive(s)) speakLocal(s, text, cb);
-            }
-        })) {
-            return;
-        }
         speakLocal(s, text, cb);
     }
 
@@ -554,6 +527,7 @@
         const i = s.turns.length % s.size;
         activeSpeaker(s, i, true);
         $('iv-speaker').textContent = panel[i][0] + ' · ' + panel[i][1];
+        $('iv-voice-note').textContent = '';
 
         let finished = false;
         let cadenceTimer = null;
@@ -564,6 +538,8 @@
             finished = true;
             clearTimeout(s.speechTimer);
             clearInterval(cadenceTimer);
+            s.cadenceTimer = null;
+            s.utterance = null;
             setSpeakLevel(s, i, 0);
             activeSpeaker(s, -1, true);
             if (alive(s)) cb();
@@ -571,24 +547,27 @@
 
         const runWebSpeech = () => {
             if (!window.speechSynthesis || typeof window.SpeechSynthesisUtterance !== 'function') {
+                $('iv-voice-note').textContent = 'Interviewer voice unavailable; read the displayed question.';
                 done();
                 return;
             }
             try {
                 const u = new SpeechSynthesisUtterance(text);
+                s.utterance = u;
+                window.speechSynthesis.resume();
                 u.lang = 'en-IN';
                 const pace=s.type==='pressure'?({easy:1,medium:1.08,high:1.15}[s.pressure]||1):1;
                 u.rate=Math.max(.8,Math.min(1.5,pace*(Number(AppState.voiceSettings.rate)||1)));
                 u.pitch=Math.max(.8,Math.min(1.3,(i===1?1.07:.95)*(Number(AppState.voiceSettings.pitch)||1)));
                 const voice=getVoiceForPersona(panel[i][2]);
                 if(voice){u.voice=voice;u.lang=voice.lang;}
-                else $('iv-media').textContent='Matching browser voice unavailable; system voice is used. Install an Indian English system voice.';
+                else $('iv-voice-note').textContent='Matching Indian English voice unavailable; using the browser default.';
 
                 let step = 0;
                 u.onboundary = () => { wordBoost = 0.92; };
                 u.onend = done;
                 u.onerror = () => {
-                    if (alive(s)) $('iv-status').textContent = 'Voice playback unavailable; read the question.';
+                    if (alive(s)) $('iv-voice-note').textContent = 'Interviewer voice playback unavailable; read the displayed question.';
                     done();
                 };
                 cadenceTimer = setInterval(() => {
@@ -598,6 +577,7 @@
                     const syllable = 0.16 + Math.abs(Math.sin(step * 1.45) * Math.cos(step * 0.58)) * 0.44;
                     setSpeakLevel(s, i, Math.min(1, syllable + wordBoost * 0.55));
                 }, 55);
+                s.cadenceTimer = cadenceTimer;
                 s.speechTimer = setTimeout(() => {
                     try { speechSynthesis.cancel(); } catch (e) { }
                     done();
@@ -608,13 +588,6 @@
             }
         };
 
-        if (window.PrepVoiceTTS?.(text, panel[i][2], done, runWebSpeech, lvl => setSpeakLevel(s, i, lvl))) {
-            s.speechTimer = setTimeout(() => {
-                window.PrepVoiceTTSStop?.();
-                done();
-            }, Math.min(45000, Math.max(12000, text.length * 140)));
-            return;
-        }
         runWebSpeech();
     }
 
@@ -685,8 +658,9 @@
     function stopRecognition(s) {
         const r = s.rec;
         s.rec = null;
+        clearTimeout(s.recRestart);
         if (r) {
-            r.onresult = r.onend = r.onerror = null;
+            r.onresult = r.onend = r.onerror = r.onstart = r.onaudiostart = null;
             try { r.abort(); } catch (e) { }
         }
     }
@@ -716,6 +690,9 @@
 
         $('iv-submit').disabled = false;
         $('iv-cloud-record').disabled = s.pressure === 'high' || !window.PrepSpeech;
+        $('iv-retry-mic').disabled = false;
+        s.recFailures = 0;
+        s.audioContext?.resume().catch(()=>{});
         $('iv-skip').disabled = false;
         $('iv-status').textContent = 'Listening — answer in full and click "Finish answer" when done.';
         if ($('iv-turn-timer')) $('iv-turn-timer').hidden = s.pressure !== 'high';
@@ -733,10 +710,10 @@
     }
 
     function recognize(s) {
-        if (!alive(s) || s.phase !== 'listening') return;
+        if (!alive(s) || s.phase !== 'listening' || s.rec || s.cloudRecording) return;
         const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
         if (!SR) {
-            $('iv-status').textContent = 'Type your answer below and click "Finish answer" when done.';
+            $('iv-status').textContent = 'Live transcription is unavailable in this browser. Use Record with Whisper or type below.';
             return;
         }
         let r;
@@ -745,6 +722,8 @@
         r.lang = 'en-IN';
         r.continuous = true;
         r.interimResults = true;
+        r.onstart = () => { if (alive(s) && s.rec === r) $('iv-status').textContent = 'Microphone listening — speak your answer.'; };
+        r.onaudiostart = () => { if (alive(s) && s.rec === r) $('iv-mic-status').textContent = 'Microphone audio detected.'; };
 
         r.onresult = e => {
             if (!alive(s) || s.rec !== r || s.phase !== 'listening') return;
@@ -759,6 +738,7 @@
             }
             s.interim = interim.slice(0, 4000);
             if (interim.trim() || s.final.trim()) {
+                s.recFailures = 0;
                 s.heard = true;
                 s.lastSpoken = performance.now();
             }
@@ -773,9 +753,8 @@
                 $('iv-transcript').textContent = '';
             }
             s.rec = null;
-            setTimeout(() => {
-                if (alive(s) && s.phase === 'listening' && !s.rec) recognize(s);
-            }, 250);
+            if (++s.recFailures > 4) { $('iv-status').textContent = 'No speech result. Retry microphone, use Record with Whisper, or type.'; return; }
+            s.recRestart = setTimeout(() => recognize(s), 350);
         };
 
         // Never end the interview on speech-recognition errors; let user speak or type
@@ -785,14 +764,15 @@
             if (s.interim) { appendVoiceSegment(s, s.interim); s.interim = ''; }
             stopRecognition(s);
             const reason = ({'not-allowed':'microphone permission denied','service-not-allowed':'browser transcription service blocked','network':'transcription service network error','audio-capture':'microphone unavailable'})[e.error] || e.error;
-            $('iv-status').textContent = `Voice capture paused (${reason}); type or finish editing below and click "Finish answer".`;
+            $('iv-status').textContent = `Voice capture paused (${reason}); retry microphone or use Record with Whisper. You may also type.`;
         };
 
         try {
-            r.start();
+            const track = s.stream?.getAudioTracks().find(t => t.readyState === 'live');
+            try { if (track) r.start(track); else r.start(); } catch (e) { r.start(); }
         } catch (e) {
             s.rec = null;
-            $('iv-status').textContent = 'Type or edit your answer below and click "Finish answer" when ready.';
+            $('iv-status').textContent = 'Microphone transcription could not start. Retry microphone or use Record with Whisper.';
         }
     }
 
@@ -810,6 +790,7 @@
         s.phase = 'transition';
         s.cloudRecording?.abort();
         $('iv-cloud-record').disabled = true;
+        $('iv-retry-mic').disabled = true;
         clearInterval(s.answerTimer);
         stopRecognition(s);
 
@@ -852,6 +833,27 @@
         return a && b && ratio > 0.30 && ratio < 0.70;
     }
 
+    function drawEyes(v, landmarks, gaze) {
+        const canvas = $('iv-eye-overlay');
+        if (!canvas || !v.videoWidth || !v.videoHeight) return;
+        const w = v.clientWidth, h = v.clientHeight;
+        if (!w || !h) return;
+        if (canvas.width !== w || canvas.height !== h) { canvas.width=w; canvas.height=h; }
+        const c = canvas.getContext('2d');
+        if (!c) return;
+        c.clearRect(0,0,w,h);
+        if (!landmarks || gaze === null) return;
+        const scale=Math.max(w/v.videoWidth,h/v.videoHeight);
+        const dx=(w-v.videoWidth*scale)/2, dy=(h-v.videoHeight*scale)/2;
+        c.strokeStyle=gaze?'#34d399':'#fbbf24'; c.lineWidth=2;
+        for(const i of [468,473]){
+            const p=landmarks[i];
+            if(!p)continue;
+            const x=w-(dx+p.x*v.videoWidth*scale), y=dy+p.y*v.videoHeight*scale;
+            c.beginPath(); c.arc(x,y,9,0,Math.PI*2); c.stroke();
+        }
+    }
+
     function updateFace(s, now) {
         const v = $('iv-video');
         if (v.readyState < 2 || v.currentTime === s.lastVideo) return;
@@ -859,7 +861,7 @@
         const result = s.face.detectForVideo(v, now), m = s.metrics;
         m.faceFrames++;
         const l = result.faceLandmarks?.[0];
-        if (!l) { $('iv-gaze').textContent = 'Face not visible — center yourself in frame'; return; }
+        if (!l) { drawEyes(v,null,null); $('iv-gaze').textContent = 'Face not visible — center yourself in frame'; return; }
         m.visible++;
         const n = l[1];
         if (n.x > 0.2 && n.x < 0.8 && n.y > 0.15 && n.y < 0.85) m.centered++;
@@ -868,6 +870,7 @@
             if (keys.every(k => Number.isFinite(map[k]))) arr.push(keys.reduce((sum, k) => sum + map[k], 0) / keys.length);
         }
         const g = gazeSample(l);
+        drawEyes(v,l,g);
         if (g !== null) {
             s.gaze.push(Number(g));
             $('iv-gaze').textContent = `Camera gaze est.: ${Math.round(100 * s.gaze.slice(-20).reduce((a, b) => a + b, 0) / Math.min(20, s.gaze.length))}%`;
@@ -894,30 +897,48 @@
         });
     }
 
+    const visionRoots = ['https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21', 'https://unpkg.com/@mediapipe/tasks-vision@0.10.21'];
+    function visionTimeout(task, label, dispose) {
+        let expired=false, timer;
+        const pending=Promise.resolve(task).then(value=>{if(expired){dispose?.(value);throw Error(label+' timed out');}return value;});
+        return Promise.race([pending,new Promise((_,reject)=>{timer=setTimeout(()=>{expired=true;reject(Error(label+' timed out'));},25000);})]).finally(()=>clearTimeout(timer));
+    }
     async function models(s) {
+        if (s.modelLoading || !alive(s)) return;
+        s.modelLoading = true;
+        $('iv-retry-camera').hidden = true;
+        $('iv-media').textContent = 'Loading face and posture models…';
+        let error;
         try {
-            const { FaceLandmarker, PoseLandmarker, FilesetResolver } = await import(pptVisionRoot + '/vision_bundle.mjs');
-            if (!alive(s)) return;
-            const wasm = await FilesetResolver.forVisionTasks(pptVisionRoot + '/wasm');
-            if (!alive(s)) return;
-            const face = await FaceLandmarker.createFromOptions(wasm, { baseOptions: { modelAssetPath: pptFaceModel, delegate: 'CPU' }, runningMode: 'VIDEO', numFaces: 1, outputFaceBlendshapes: true });
-            if (!alive(s)) { face.close(); return; }
-            s.face = face;
-            $('iv-media').textContent = 'Face tracking active; loading posture model.';
-            try {
-                const pose = await PoseLandmarker.createFromOptions(wasm, { baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task', delegate: 'CPU' }, runningMode: 'VIDEO', numPoses: 1 });
-                if (!alive(s)) { pose.close(); return; }
-                s.pose = pose;
-                $('iv-media').textContent = 'Face and posture tracking active. Frame your shoulders and upper body.';
-            } catch (e) {
-                if (alive(s)) $('iv-media').textContent = 'Face tracking active; posture model unavailable.';
+            for (const root of visionRoots) {
+                if (!alive(s)) return;
+                try {
+                    const { FaceLandmarker, PoseLandmarker, FilesetResolver } = await visionTimeout(import(root + '/vision_bundle.mjs'),'Vision library');
+                    const wasm = await visionTimeout(FilesetResolver.forVisionTasks(root + '/wasm'),'Vision runtime');
+                    if (!alive(s)) return;
+                    if (!s.face) {
+                        const face = await visionTimeout(FaceLandmarker.createFromOptions(wasm, {baseOptions:{modelAssetPath:pptFaceModel,delegate:'CPU'},runningMode:'VIDEO',numFaces:1,outputFaceBlendshapes:true}),'Face model',m=>m.close());
+                        if (!alive(s)) { face.close(); return; }
+                        s.face=face;
+                    }
+                    $('iv-gaze').textContent = 'Camera gaze: waiting for face';
+                    if (!s.pose) {
+                        const pose = await visionTimeout(PoseLandmarker.createFromOptions(wasm, {baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task',delegate:'CPU'},runningMode:'VIDEO',numPoses:1}),'Posture model',m=>m.close());
+                        if (!alive(s)) { pose.close(); return; }
+                        s.pose=pose;
+                    }
+                    break;
+                } catch(e) { error=e; }
             }
-        } catch (e) {
-            if (alive(s)) {
-                $('iv-gaze').textContent = 'Camera gaze: model unavailable';
-                $('iv-media').textContent = 'Camera analysis model unavailable; check internet connection.';
+            if (!alive(s)) return;
+            if(s.face && s.pose) $('iv-media').textContent='Face and posture tracking active. Frame your shoulders and upper body.';
+            else {
+                $('iv-media').textContent=(s.face?'Face tracking active; posture model unavailable.':'Camera preview active; face analysis model unavailable.')+' Retry camera analysis.';
+                if (!s.face) $('iv-gaze').textContent='Camera gaze: model unavailable';
+                $('iv-retry-camera').hidden=false;
+                console.warn('Interview vision initialization failed:',error?.message||'unknown');
             }
-        }
+        } finally { s.modelLoading=false; }
     }
 
     function updateCandidateMicBar(s) {
@@ -945,6 +966,7 @@
             s.audioSource.connect(s.analyser);
         } catch (e) {
             s.analyser = null;
+            $('iv-mic-status').textContent='Microphone meter unavailable. Retry microphone.';
         }
         models(s);
         s.measureTimer = setInterval(() => {
@@ -959,8 +981,11 @@
             if (s.phase === 'listening' && s.analyser) {
                 try {
                     const before = s.metrics.audioSeconds, quiet = s.metrics.quietSeconds;
-                    pptReadAudio(s, now);
-                    updateCandidateMicBar(s);
+                    if (s.audioContext.state === 'running') {
+                        pptReadAudio(s, now);
+                        updateCandidateMicBar(s);
+                        $('iv-mic-status').textContent=s.stream.getAudioTracks().some(t=>t.muted)?'Microphone muted by browser or device.':'Microphone active — speak to see the level meter.';
+                    } else $('iv-mic-status').textContent='Microphone analyzer suspended. Click Retry microphone.';
                     const voiced = (s.metrics.audioSeconds - before) - (s.metrics.quietSeconds - quiet);
                     if (voiced > 0) {
                         s.answerSeconds += voiced;
@@ -968,15 +993,16 @@
                     }
                 } catch (e) {
                     s.analyser = null;
+                    $('iv-mic-status').textContent='Microphone analysis failed. Retry microphone.';
                 }
             }
             if (s.face && now - (s.faceTick || 0) > 280) {
                 s.faceTick = now;
-                try { updateFace(s, now); } catch (e) { s.face.close(); s.face = null; $('iv-gaze').textContent = 'Camera gaze: tracking unavailable'; }
+                try { updateFace(s, now); } catch (e) { s.face.close(); s.face = null; drawEyes($('iv-video'),null,null); $('iv-gaze').textContent = 'Camera gaze: tracking unavailable'; $('iv-retry-camera').hidden=false; }
             }
             if (s.pose && now - (s.poseTick || 0) > 500) {
                 s.poseTick = now;
-                try { updatePose(s, now); } catch (e) { s.pose.close(); s.pose = null; }
+                try { updatePose(s, now); } catch (e) { s.pose.close(); s.pose = null; $('iv-retry-camera').hidden=false; }
             }
         }, 100);
     }
@@ -1000,6 +1026,7 @@
         }
 
         starting = true;
+        try { unlockBrowserAudio(); } catch (_) {}
         const token = ++generation;
         const button = $('iv-start');
         button.disabled = true;
@@ -1070,6 +1097,8 @@
             $('iv-results').hidden = true;
             $('iv-video').srcObject = s.stream;
             $('iv-video').play().catch(()=>{});
+            $('iv-voice-note').textContent = '';
+            $('iv-mic-status').textContent = 'Microphone connected; waiting for your turn.';
             $('iv-gaze').textContent = 'Camera gaze: loading';
             $('iv-media').textContent = 'Loading local analysis models…';
 
@@ -1098,6 +1127,9 @@
         s.ended = true;
         s.cloudRecording?.abort();
         $('iv-cloud-record').disabled = true;
+        $('iv-retry-mic').disabled = true;
+        clearInterval(s.cadenceTimer);
+        if(s.utterance) {s.utterance.onend=s.utterance.onerror=s.utterance.onboundary=null;s.utterance=null;}
         if (s.avatarRaf && typeof cancelAnimationFrame === 'function') {
             try { cancelAnimationFrame(s.avatarRaf); } catch (e) { }
         }
@@ -1116,6 +1148,7 @@
         try { s.audioSource?.disconnect(); } catch (e) { }
         if (s.audioContext && s.audioContext.state !== 'closed') s.audioContext.close().catch(() => { });
         for (const track of s.stream?.getTracks() || []) { try { track.stop(); } catch(e) {} }
+        drawEyes($('iv-video'),null,null);
         $('iv-video').srcObject = null;
         session = null;
         AppState.isInterviewActive = false;
@@ -1196,6 +1229,14 @@
 
     $('iv-restart').onclick = () => { generation++; $('iv-results').hidden = true; $('iv-setup').hidden = false; };
     $('iv-start').onclick = start;
+    $('iv-retry-camera').onclick = () => {if(session && alive(session)) models(session);};
+    $('iv-retry-mic').onclick = () => {
+        const s=session; if(!s || !alive(s) || s.phase!=='listening' || s.cloudRecording) return;
+        if(s.interim){appendVoiceSegment(s,s.interim);s.interim='';}
+        stopRecognition(s);s.recFailures=0;
+        s.audioContext?.resume().catch(()=>{});
+        recognize(s);
+    };
     $('iv-cloud-record').onclick = async () => {
         const s = session;
         if (!s || !alive(s) || s.phase !== 'listening' || s.cloudRecording || s.pressure === 'high') return;
@@ -1205,6 +1246,7 @@
         if(s.interim){appendVoiceSegment(s,s.interim);s.interim='';}
         stopRecognition(s);
         button.disabled = true;
+        $('iv-retry-mic').disabled = true;
         $('iv-submit').disabled = true;
         $('iv-status').textContent = 'Whisper recording: speak for up to 20 seconds after confirming.';
         try {
@@ -1216,7 +1258,7 @@
             if(alive(s) && s.phase === 'listening') $('iv-status').textContent = e.message + ' You can type your answer.';
         } finally {
             if(s.cloudRecording === controller)s.cloudRecording=null;
-            if(alive(s) && s.phase === 'listening'){button.disabled=false;$('iv-submit').disabled=false;}
+            if(alive(s) && s.phase === 'listening'){button.disabled=false;$('iv-submit').disabled=false;$('iv-retry-mic').disabled=false;}
         }
     };
     $('iv-submit').onclick = () => { if (session) submit(session, 'answered'); };
