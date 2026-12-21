@@ -32,11 +32,12 @@
         if (!dialog.open) dialog.showModal();
     }
     function blocked(module) {
-        if (module && paused(module) && !limited()) {
+        if (module && paused(module)) {
             showToast('This module is temporarily paused.','info');
             return true;
         }
         if (!limited()) return !AppState.currentUser;
+        if (module === 'ppt' || module === 'doom') return false;
         show(access() === 'pending');
         return true;
     }
