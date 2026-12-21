@@ -30,7 +30,7 @@
     let owner = null, rows = [], pending = [], generation = 0, busy = false, aiAccepted = 0, progressDraft = null;
     const val = id => ($('rm-' + id)?.value || '').trim();
     const status = s => { if ($('rm-status')) $('rm-status').textContent = s; };
-    const identity = () => (typeof AppState !== 'undefined' && AppState.currentUser?.email || '').toLowerCase();
+    const identity = () => (typeof AppState !== 'undefined' && (AppState.currentUser?.id ? 'server:'+AppState.currentUser.id : AppState.currentUser?.email) || '').toLowerCase();
 
     function clear() {
         generation++;
@@ -44,6 +44,9 @@
         if ($('rm-ai')) $('rm-ai').checked = false;
         if ($('rm-review')) $('rm-review').hidden = true;
         if ($('rm-proposals')) $('rm-proposals').hidden = true;
+        $('rm-applied-changes')?.replaceChildren();
+        if ($('rm-applied-changes')) $('rm-applied-changes').hidden=true;
+        if ($('rm-job-source')) $('rm-job-source').textContent='';
         $('rm-paper')?.replaceChildren();
         $('rm-diff')?.replaceChildren();
         if ($('rm-file-status')) $('rm-file-status').textContent = '';
@@ -72,7 +75,7 @@
 
     function setBusy(b) {
         busy = b;
-        for (const id of ['generate', 'revise', 'file', 'print', 'pdf']) {
+        for (const id of ['generate', 'revise', 'file', 'print', 'pdf', 'gen-summary', 'gen-job']) {
             if ($('rm-' + id)) $('rm-' + id).disabled = b;
         }
     }
@@ -302,12 +305,26 @@
         $('rm-diff')?.replaceChildren();
     }
 
+    async function resumeRequest(url, options, read) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 45000);
+        try {
+            const res = await fetch(url, { ...options, signal: controller.signal });
+            return await read(res);
+        } catch (e) {
+            if (controller.signal.aborted) throw Error('Resume request timed out. Please retry; your draft is unchanged.');
+            if (e instanceof TypeError) throw Error('Resume service could not be reached. Check the connection and deployment.');
+            throw e;
+        } finally { clearTimeout(timer); }
+    }
+
     async function json(url, options) {
-        const res = await fetch(url, options);
-        let data;
-        try { data = await res.json(); } catch (e) { throw Error('Resume backend unavailable. Start the Python server.'); }
-        if (!res.ok) throw Error(data.error || 'Request failed');
-        return data;
+        return resumeRequest(url, options, async res => {
+            let data;
+            try { data = await res.json(); } catch (e) { throw Error('Resume API returned an invalid response (HTTP ' + res.status + ').'); }
+            if (!res.ok) throw Error(data.error || 'Request failed');
+            return data;
+        });
     }
 
     async function suggest(instruction) {
@@ -329,7 +346,8 @@
                 body: JSON.stringify({ rows, instruction, ai_config: window.PrepAIConfig?.get?.() })
             });
             if (token !== generation || snapshot !== JSON.stringify(rows)) return;
-            pending = (data.edits || []).filter(e => e.index >= 0 && e.index < rows.length && e.text.trim() !== rows[e.index].text);
+            if (!Array.isArray(data.edits)) throw Error('AI returned invalid resume suggestions. Your draft is unchanged.');
+            pending = data.edits.filter(e => e && Number.isInteger(e.index) && e.index >= 0 && e.index < rows.length && typeof e.text === 'string' && e.text.trim() && e.text.trim() !== rows[e.index].text);
             if (!pending.length) {
                 status('No wording changes suggested. Your draft already reads cleanly.');
                 return;
@@ -377,6 +395,7 @@
             progressDraft = window.PrepProgress?.add(identity(), 'resume', { detail: val('mode') === 'upload' ? 'Converted resume' : 'New resume' });
             cancelProposals();
             draw();
+            $('rm-applied-changes')?.replaceChildren(); if ($('rm-applied-changes')) $('rm-applied-changes').hidden=true;
             status('Draft generated cleanly. Review inline or export PDF.');
             if ($('rm-export-status')) $('rm-export-status').textContent = '';
             if ($('rm-ai')?.checked) await suggest('');
@@ -420,6 +439,12 @@
         if (!valid(updated)) {
             status('Proposed changes exceed supported line or character limits.');
             return;
+        }
+        const audit = $('rm-applied-changes');
+        if (audit && edits.size) {
+            if (audit.hidden) { const heading=document.createElement('h4');heading.textContent='Applied changes';audit.append(heading); }
+            for (const [index, value] of edits) { const line=document.createElement('p');line.textContent='Before: '+rows[index].text+'\nAfter: '+(value||'(Removed)');line.style.whiteSpace='pre-wrap';audit.append(line); }
+            audit.hidden=false;
         }
         rows = updated;
         aiAccepted += edits.size;
@@ -466,16 +491,17 @@
             setBusy(true);
             if ($('rm-export-status')) $('rm-export-status').textContent = 'Creating selectable-text PDF…';
             try {
-                const res = await fetch('/api/resume/pdf', {
+                const blob = await resumeRequest('/api/resume/pdf', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ rows })
+                }, async res => {
+                    if (!res.ok) {
+                        const d = await res.json().catch(() => ({}));
+                        throw Error(d.error || 'PDF could not be generated (HTTP ' + res.status + ').');
+                    }
+                    return res.blob();
                 });
-                if (!res.ok) {
-                    const d = await res.json().catch(() => ({}));
-                    throw Error(d.error || 'PDF could not be generated.');
-                }
-                const blob = await res.blob();
                 if (token !== generation) return;
                 if (!blob.type.includes('pdf')) throw Error('Server did not return a PDF.');
                 const url = URL.createObjectURL(blob);
@@ -500,6 +526,25 @@
     $('rm-form')?.addEventListener('submit', generate);
     $('rm-file')?.addEventListener('change', readFile);
     $('rm-job')?.addEventListener('input', metrics);
+    async function draftField(kind) {
+        if (busy) return;
+        const role=val('role');
+        if (!role) {status('Enter a target role first.');return;}
+        const token=++generation, original=val(kind), currentOwner=identity();
+        setBusy(true); status('Generating '+(kind==='summary'?'career objective':'example job description')+'…');
+        try {
+            const facts=Object.fromEntries(['education','skills','experience','projects','certifications'].map(k=>[k,val(k)]));
+            const result=await json('/api/resume/draft-fields',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({role,kind,facts:kind==='summary'?facts:{},ai_config:window.PrepAIConfig?.get?.()})});
+            if (token!==generation || identity()!==currentOwner || val('role')!==role || val(kind)!==original) return;
+            $('rm-'+kind).value=result.text;
+            if (kind==='job') { $('rm-job-source').textContent='AI-generated example, not a real vacancy. Use the actual job description for a reliable keyword comparison.';metrics(); }
+            status('Draft ready. Review and correct before using.');
+        } catch(e) {if(token===generation)status(e.message);}
+        finally {if(token===generation)setBusy(false);}
+    }
+    $('rm-gen-summary')?.addEventListener('click',()=>draftField('summary'));
+    $('rm-gen-job')?.addEventListener('click',()=>draftField('job'));
+    $('rm-job')?.addEventListener('input',()=>{if($('rm-job-source'))$('rm-job-source').textContent='';});
     $('rm-revise')?.addEventListener('click', () => suggest(val('instruction')));
     $('rm-accept')?.addEventListener('click', accept);
     $('rm-reject')?.addEventListener('click', () => { cancelProposals(); status('Kept your existing draft.'); });

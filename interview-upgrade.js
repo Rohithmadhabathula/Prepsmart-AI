@@ -165,7 +165,7 @@
       <button type="button" class="iv-pill" id="iv-api-pill" style="cursor:pointer" onclick="window.openAPIKeysModal?.()">Studio Mode</button>
     </div>
     <div class="iv-studio-right">
-      <span class="iv-pill" id="iv-clock">00:00</span>
+      <span class="iv-pill" id="iv-clock" hidden>00:00</span>
     </div>
   </div>
   <div id="iv-panel"></div>
@@ -191,16 +191,18 @@
         <div id="iv-diagram" class="iv-diagram" hidden></div>
         <div class="iv-turn-meta">
           <span id="iv-status" role="status"></span>
-          <span id="iv-turn-timer" style="font-variant-numeric:tabular-nums">00:00</span>
+          <span id="iv-turn-timer" hidden style="font-variant-numeric:tabular-nums">00:00</span>
         </div>
         <label for="iv-typed" class="iv-muted" style="margin:10px 0 2px">Your answer (voice transcript + editable text — take your time):</label>
         <textarea id="iv-typed" class="form-textarea iv-typed-box" rows="4" maxlength="4000" placeholder="Speak naturally into your mic (transcript appears here), or type your answer. Click 'Finish answer' when ready..."></textarea>
         <p id="iv-transcript" class="iv-interim"></p>
         <div class="iv-actions">
+          <button class="btn btn-secondary" id="iv-cloud-record" type="button" disabled>Record with Whisper</button>
           <button class="btn btn-primary" id="iv-submit" disabled>Finish answer</button>
           <button class="btn btn-secondary" id="iv-skip" disabled>Skip question</button>
           <button class="btn btn-secondary" id="iv-end">End interview</button>
         </div>
+      </div>
     </div>
   </div>
 </div>
@@ -208,6 +210,7 @@
   <h3>Final Interview Results</h3>
   <pre id="iv-local"></pre>
   <pre id="iv-ai" role="status"></pre>
+  <button class="btn btn-primary" id="iv-restart">New interview</button>
 </div>`;
 
     for (const b of Object.keys(branches)) $('iv-branch').add(new Option(labels[b] || b, b));
@@ -282,15 +285,26 @@
     }
 
     async function request(path, payload, signal) {
-        const r = await fetch('/api/interview/' + path, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload),
-            signal
-        });
-        const j = await r.json();
-        if (!r.ok) throw Error(j.error || 'AI request failed');
-        return j;
+        const controller = new AbortController();
+        const cancel = () => controller.abort();
+        if (signal?.aborted) cancel();
+        else signal?.addEventListener('abort', cancel, { once: true });
+        const timer = setTimeout(cancel, path === 'next' ? 18000 : 35000);
+        try {
+            const r = await fetch('/api/interview/' + path, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload),
+                signal: controller.signal
+            });
+            const j = await r.json();
+            if (!r.ok) throw Error(j.error || 'AI request failed');
+            if (path === 'next' && (typeof j.question !== 'string' || !j.question.trim())) throw Error('No question returned');
+            return j;
+        } finally {
+            clearTimeout(timer);
+            signal?.removeEventListener('abort', cancel);
+        }
     }
 
     async function extract(file) {
@@ -563,12 +577,12 @@
             try {
                 const u = new SpeechSynthesisUtterance(text);
                 u.lang = 'en-IN';
-                u.rate = s.type === 'pressure' ? ({ easy: 1, medium: 1.08, high: 1.15 }[s.pressure] || 1) : 0.98;
-                u.pitch = i === 1 ? 1.12 : 0.95;
-                const voices = speechSynthesis.getVoices().filter(x => x.lang.toLowerCase().startsWith('en'));
-                const indian = voices.filter(x => x.lang.toLowerCase() === 'en-in');
-                if (indian.length) u.voice = indian[i % indian.length];
-                else if (voices.length) u.voice = voices[i % voices.length];
+                const pace=s.type==='pressure'?({easy:1,medium:1.08,high:1.15}[s.pressure]||1):1;
+                u.rate=Math.max(.8,Math.min(1.5,pace*(Number(AppState.voiceSettings.rate)||1)));
+                u.pitch=Math.max(.8,Math.min(1.3,(i===1?1.07:.95)*(Number(AppState.voiceSettings.pitch)||1)));
+                const voice=getVoiceForPersona(panel[i][2]);
+                if(voice){u.voice=voice;u.lang=voice.lang;}
+                else $('iv-media').textContent='Matching browser voice unavailable; system voice is used. Install an Indian English voice or configure ElevenLabs.';
 
                 let step = 0;
                 u.onboundary = () => { wordBoost = 0.92; };
@@ -611,12 +625,18 @@
             pressure: s.pressure,
             context: s.context,
             history: s.turns.map(({ question, answer, outcome }) => ({ question, answer, outcome })),
+            recent_questions: readRecent(s),
             ai_config: window.PrepAIConfig?.get?.()
         };
     }
 
+    function recentKey(s){return 'prepsmart.iv.questions.v2.'+((AppState.currentUser?.id ? 'server:'+AppState.currentUser.id : AppState.currentUser?.email)||'local')+'.'+s.branch+'.'+s.type;}
+    function readRecent(s){try{const a=JSON.parse(localStorage.getItem(recentKey(s))||'[]');return Array.isArray(a)?a.slice(-40):[];}catch(e){return [];}}
+    function remember(s,q){try{localStorage.setItem(recentKey(s),JSON.stringify([...readRecent(s),q].slice(-40)));}catch(e){}}
     function clientFallbackQuestion(s) {
-        return CLIENT_FALLBACKS[s.turns.length % CLIENT_FALLBACKS.length];
+        const seen=new Set([...readRecent(s),...s.turns.map(t=>t.question)]);
+        const choices=CLIENT_FALLBACKS.filter(q=>!seen.has(q));
+        return choices[Math.floor(Math.random()*choices.length)]||'Describe one new challenge in '+s.branch+' and explain how you would approach it.';
     }
 
     async function next(s) {
@@ -643,14 +663,9 @@
         try {
             const aiCfg = window.PrepAIConfig?.get?.();
             const allowFallback = !aiCfg || aiCfg.provider === 'auto' || s.turns.length > 0;
-            j = await request('next', { ...data(s), allow_fallback: allowFallback }, s.controller.signal);
+            if (s.pressure === 'high') { j = {question: clientFallbackQuestion(s), diagram:null, fallback:true}; } else j = await request('next', { ...data(s), allow_fallback: allowFallback }, s.controller.signal);
         } catch (e) {
             if (!alive(s)) return;
-            if (s.turns.length === 0) {
-                $('iv-setup-status').textContent = 'Interview could not fetch opening question: ' + e.message;
-                finish(s, e.message, false);
-                return;
-            }
             s.usedFallback = true;
             j = { question: clientFallbackQuestion(s), diagram: null, fallback: true };
         }
@@ -658,6 +673,7 @@
         if (!alive(s)) return;
         if (j.fallback) s.usedFallback = true;
         s.question = j.question;
+        remember(s,j.question);
         $('iv-question').textContent = j.question;
         diagram(j.diagram);
         updateApiPill(s);
@@ -699,15 +715,19 @@
         s.metrics.quietRun = 0;
 
         $('iv-submit').disabled = false;
+        $('iv-cloud-record').disabled = s.pressure === 'high' || !window.PrepSpeech;
         $('iv-skip').disabled = false;
         $('iv-status').textContent = 'Listening — answer in full and click "Finish answer" when done.';
+        if ($('iv-turn-timer')) $('iv-turn-timer').hidden = s.pressure !== 'high';
+        if (s.pressure === 'high') $('iv-status').textContent = 'Rapid-fire: answer within 20 seconds.';
         recognize(s);
 
         clearInterval(s.answerTimer);
         s.answerTimer = setInterval(() => {
             if (!alive(s) || s.phase !== 'listening') return;
             const elapsed = (performance.now() - s.answerStart) / 1000;
-            if ($('iv-turn-timer')) $('iv-turn-timer').textContent = formatClock(elapsed);
+            if ($('iv-turn-timer')) $('iv-turn-timer').textContent = formatClock(s.pressure === 'high' ? Math.max(0, 20-elapsed) : elapsed);
+            if (s.pressure === 'high' && elapsed >= 20) { submit(s, 'answered'); return; }
             if ($('iv-clock')) $('iv-clock').textContent = formatClock((Date.now() - s.startedAt) / 1000);
         }, 350);
     }
@@ -719,7 +739,8 @@
             $('iv-status').textContent = 'Type your answer below and click "Finish answer" when done.';
             return;
         }
-        const r = new SR();
+        let r;
+        try { r = new SR(); } catch (_) { $('iv-status').textContent = 'Voice transcription unavailable. Type your answer below.'; return; }
         s.rec = r;
         r.lang = 'en-IN';
         r.continuous = true;
@@ -761,8 +782,10 @@
         r.onerror = e => {
             if (!alive(s) || s.rec !== r) return;
             if (e.error === 'no-speech' || e.error === 'aborted') return;
+            if (s.interim) { appendVoiceSegment(s, s.interim); s.interim = ''; }
             stopRecognition(s);
-            $('iv-status').textContent = `Voice capture paused (${e.error}); type or finish editing below and click "Finish answer".`;
+            const reason = ({'not-allowed':'microphone permission denied','service-not-allowed':'browser transcription service blocked','network':'transcription service network error','audio-capture':'microphone unavailable'})[e.error] || e.error;
+            $('iv-status').textContent = `Voice capture paused (${reason}); type or finish editing below and click "Finish answer".`;
         };
 
         try {
@@ -785,6 +808,8 @@
     function submit(s, outcome) {
         if (!alive(s) || s.phase !== 'listening') return;
         s.phase = 'transition';
+        s.cloudRecording?.abort();
+        $('iv-cloud-record').disabled = true;
         clearInterval(s.answerTimer);
         stopRecognition(s);
 
@@ -834,7 +859,7 @@
         const result = s.face.detectForVideo(v, now), m = s.metrics;
         m.faceFrames++;
         const l = result.faceLandmarks?.[0];
-        if (!l) { $('iv-gaze').textContent = 'Camera gaze: face not visible'; return; }
+        if (!l) { $('iv-gaze').textContent = 'Face not visible — center yourself in frame'; return; }
         m.visible++;
         const n = l[1];
         if (n.x > 0.2 && n.x < 0.8 && n.y > 0.15 && n.y < 0.85) m.centered++;
@@ -957,6 +982,7 @@
     }
 
     async function start() {
+        if (window.PrepStudy?.blocked('interview')) return;
         if (starting || session) return;
         const b = $('iv-branch').value, t = $('iv-type').value;
         if (!branches[b] || !t) {
@@ -1010,13 +1036,13 @@
             if (token !== generation) return;
 
             const maxQ = Math.max(3, Math.min(20, Number($('iv-qcount')?.value) || 5));
-            const maxMs = Math.max(20, maxQ * 4) * 60 * 1000;
+            const maxMs = 12 * 60 * 1000;
             const s = {
                 progressOwner: window.PrepProgress?.owner(),
                 startedAt: Date.now(),
                 branch: b,
                 type: t,
-                pressure: $('iv-pressure').value,
+                pressure: t === 'pressure' ? $('iv-pressure').value : 'medium',
                 size: Number($('iv-size').value),
                 maxQuestions: maxQ,
                 usedFallback: false,
@@ -1043,6 +1069,7 @@
             $('iv-arena').hidden = false;
             $('iv-results').hidden = true;
             $('iv-video').srcObject = s.stream;
+            $('iv-video').play().catch(()=>{});
             $('iv-gaze').textContent = 'Camera gaze: loading';
             $('iv-media').textContent = 'Loading local analysis models…';
 
@@ -1052,7 +1079,11 @@
             media(s);
             next(s);
         } catch (e) {
-            if (token === generation) $('iv-setup-status').textContent = 'Interview not started: ' + e.message;
+            if (token === generation) {
+                if (session) { try { cleanup(session); } catch (_) { session=null; AppState.isInterviewActive=false; } }
+                $('iv-arena').hidden=true; $('iv-setup').hidden=false; $('iv-results').hidden=true;
+                $('iv-setup-status').textContent = 'Interview not started: ' + e.message;
+            }
         } finally {
             if (stream) stream.getTracks().forEach(tr => tr.stop());
             if (ctx && ctx.state !== 'closed') ctx.close().catch(() => { });
@@ -1065,24 +1096,26 @@
 
     function cleanup(s) {
         s.ended = true;
+        s.cloudRecording?.abort();
+        $('iv-cloud-record').disabled = true;
         if (s.avatarRaf && typeof cancelAnimationFrame === 'function') {
             try { cancelAnimationFrame(s.avatarRaf); } catch (e) { }
         }
-        window.PrepAvatar?.cancel();
-        window.PrepVoiceTTSStop?.();
-        s.controller.abort();
+        try { window.PrepAvatar?.cancel(); } catch (e) {}
+        try { window.PrepVoiceTTSStop?.(); } catch (e) {}
+        try { s.controller.abort(); } catch (e) {}
         clearTimeout(s.speechTimer);
         clearTimeout(s.endTimer);
         clearInterval(s.answerTimer);
         clearInterval(s.measureTimer);
         stopRecognition(s);
         try { speechSynthesis.cancel(); } catch (e) { }
-        activeSpeaker(s, -1);
+        try { activeSpeaker(s, -1); } catch (e) {}
         try { s.face?.close(); } catch (e) { }
         try { s.pose?.close(); } catch (e) { }
         try { s.audioSource?.disconnect(); } catch (e) { }
         if (s.audioContext && s.audioContext.state !== 'closed') s.audioContext.close().catch(() => { });
-        s.stream.getTracks().forEach(t => t.stop());
+        for (const track of s.stream?.getTracks() || []) { try { track.stop(); } catch(e) {} }
         $('iv-video').srcObject = null;
         session = null;
         AppState.isInterviewActive = false;
@@ -1118,13 +1151,21 @@
             });
         }
 
-        cleanup(s);
+        try { cleanup(s); } catch(e) { console.warn('Interview media cleanup failed', e); session=null; AppState.isInterviewActive=false; }
         $('iv-arena').hidden = true;
-        $('iv-setup').hidden = false;
+        $('iv-setup').hidden = show;
         if (show) $('iv-setup-status').textContent = '';
         if (!show) return;
 
-        const progressId = window.PrepProgress?.add(s.progressOwner, 'interview', {
+        const token = ++generation;
+        $('iv-results').hidden = false;
+        try { $('iv-local').textContent = localReport(s, reason); } catch(e) {
+            $('iv-local').textContent = reason + '\nDelivery measurements unavailable.\n\n' + s.turns.map((t,i)=> (i+1)+'. '+t.question+'\nAnswer: '+(t.answer||'(no answer captured)')).join('\n\n');
+        }
+        $('iv-ai').textContent = 'Preparing final AI interview evaluation…';
+        $('iv-results').scrollIntoView({behavior:'smooth'});
+        let progressId;
+        try { progressId = window.PrepProgress?.add(s.progressOwner, 'interview', {
             detail: s.branch + ' / ' + s.type,
             seconds: (Date.now() - s.startedAt) / 1000,
             count: s.turns.filter(t => t.answer).length,
@@ -1133,30 +1174,51 @@
                 s.turns.map(t => t.answer),
                 s.turns.filter(t => t.answer).reduce((a, t) => a + t.seconds, 0)
             )
-        });
-
-        const token = ++generation;
-        $('iv-results').hidden = false;
-        $('iv-local').textContent = localReport(s, reason);
-        $('iv-ai').textContent = 'Preparing final AI interview evaluation…';
-        $('iv-results').scrollIntoView({ behavior: 'smooth' });
+        }); } catch(e) { console.warn('Progress tracking unavailable'); }
 
         if (!s.turns.some(t => t.answer)) {
             $('iv-ai').textContent = 'Content score unavailable: no answers captured.';
             return;
         }
+        const reportController = new AbortController();
+        const reportDeadline = setTimeout(()=>reportController.abort(), 190000);
         try {
-            const j = await request('report', data(s));
-            window.PrepProgress?.score(s.progressOwner, progressId, j.score);
+            const j = await request('report', data(s),reportController.signal);
+            if (!Number.isFinite(j.score) || typeof j.feedback !== 'string' || !j.feedback.trim()) throw Error('AI returned an incomplete report.');
+            try { window.PrepProgress?.score(s.progressOwner, progressId, j.score); } catch(e) {}
             if (token === generation) {
                 $('iv-ai').textContent = `Overall Content Assessment: ${j.score}/100 (AI coaching estimate)\n${j.feedback}`;
             }
         } catch (e) {
-            if (token === generation) $('iv-ai').textContent = e.message;
-        }
+            if (token === generation) $('iv-ai').textContent = 'AI evaluation unavailable: '+(e.message||'Request failed')+'. Your captured answers remain above.';
+        } finally {clearTimeout(reportDeadline);}
     }
 
+    $('iv-restart').onclick = () => { generation++; $('iv-results').hidden = true; $('iv-setup').hidden = false; };
     $('iv-start').onclick = start;
+    $('iv-cloud-record').onclick = async () => {
+        const s = session;
+        if (!s || !alive(s) || s.phase !== 'listening' || s.cloudRecording || s.pressure === 'high') return;
+        const button = $('iv-cloud-record');
+        const controller = new AbortController();
+        s.cloudRecording = controller;
+        if(s.interim){appendVoiceSegment(s,s.interim);s.interim='';}
+        stopRecognition(s);
+        button.disabled = true;
+        $('iv-submit').disabled = true;
+        $('iv-status').textContent = 'Whisper recording: speak for up to 20 seconds after confirming.';
+        try {
+            const text = await window.PrepSpeech.record(s.stream,{duration:20,signal:controller.signal});
+            if (!alive(s) || s.phase !== 'listening' || controller.signal.aborted) return;
+            if(text){appendVoiceSegment(s,text);s.heard=true;s.lastSpoken=performance.now();}
+            $('iv-status').textContent = text ? 'Whisper transcript ready. Review it and finish your answer.' : 'No new transcript. You may record again or type.';
+        } catch(e) {
+            if(alive(s) && s.phase === 'listening') $('iv-status').textContent = e.message + ' You can type your answer.';
+        } finally {
+            if(s.cloudRecording === controller)s.cloudRecording=null;
+            if(alive(s) && s.phase === 'listening'){button.disabled=false;$('iv-submit').disabled=false;}
+        }
+    };
     $('iv-submit').onclick = () => { if (session) submit(session, 'answered'); };
     $('iv-skip').onclick = () => { if (session) submit(session, 'skipped'); };
     $('iv-end').onclick = () => { if (session) finish(session, 'Interview ended by user'); };
@@ -1258,6 +1320,7 @@
         sharedLast = v.currentTime;
         try {
             const l = sharedFace.detectForVideo(v, performance.now()).faceLandmarks?.[0], g = gazeSample(l);
+            if (!l) { badge.textContent = 'Face not visible — center yourself'; sharedValues=[]; return; }
             if (g === null) { badge.textContent = 'Camera gaze: tracking uncertain'; return; }
             sharedValues.push(Number(g));
             if (sharedValues.length > 20) sharedValues.shift();

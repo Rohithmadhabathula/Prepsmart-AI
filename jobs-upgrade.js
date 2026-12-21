@@ -97,6 +97,7 @@
         return iconMap[job.portal] || 'fa-solid fa-globe text-emerald';
     }
 
+    let liveFeedError = '';
     function renderLiveJobsList(filtered = null) {
         const container = $('jobs-cards-container');
         if (!container) return;
@@ -108,11 +109,11 @@
             empty.className = 'glass-panel';
             empty.style.cssText = 'grid-column:1/-1;text-align:center;padding:42px 24px;';
             const h4 = document.createElement('h4');
-            h4.textContent = 'No Live Matching Postings Found';
+            h4.textContent = liveFeedError ? 'Live Job Feed Unavailable' : 'No Live Matching Postings Found';
             const p = document.createElement('p');
             p.style.cssText = 'font-size:0.9rem;opacity:0.85;margin:8px 0 14px;';
-            p.textContent = (AppState.jobFilterPortal || 'all').toLowerCase() === 'naukri' && !window.PrepAIConfig?.getJobKeys?.()?.jsearch_key
-                ? 'Direct Naukri live cards in-app require a JSearch (RapidAPI) key in API Keys. Open live Naukri results directly or switch to All Portals / LinkedIn.'
+            p.textContent = liveFeedError ? liveFeedError + ' Retry the search or open a portal directly.' : (AppState.jobFilterPortal || 'all').toLowerCase() === 'naukri'
+                ? 'No matching Naukri listings were returned. Try another search or open the Naukri portal directly.'
                 : 'Try broader keywords, switch to All Portals, or open the live portal search links above.';
             const actions = document.createElement('div');
             actions.style.cssText = 'display:flex;justify-content:center;gap:10px;flex-wrap:wrap;';
@@ -247,13 +248,8 @@
             const p = String(j.portal || '').toLowerCase();
             const matchesPortal = portal === 'all' || p === portal.toLowerCase();
             const matchesType = oppType === 'all' || j.type === oppType;
-            const matchesQuery = !q || (
-                j.title.toLowerCase().includes(q) ||
-                j.company.toLowerCase().includes(q) ||
-                j.location.toLowerCase().includes(q) ||
-                j.portal.toLowerCase().includes(q) ||
-                (j.skills || []).some(s => s.toLowerCase().includes(q))
-            );
+            const haystack = [j.title,j.company,j.location,j.portal,...(j.skills || [])].join(' ').toLowerCase();
+            const matchesQuery = !q || q.split(/\s+/).every(word => haystack.includes(word));
             return matchesPortal && matchesType && matchesQuery;
         });
 
@@ -266,6 +262,9 @@
         }
         liveFetchController = typeof AbortController === 'function' ? new AbortController() : null;
 
+        const thisRequest = liveFetchController;
+        let timedOut = false;
+        const timeout = setTimeout(() => { timedOut = true; thisRequest?.abort(); }, 45000);
         const q = ($('job-search-input')?.value || '').trim();
         const portal = AppState.jobFilterPortal || 'all';
         const oppType = AppState.jobFilterType || 'all';
@@ -288,7 +287,7 @@
             const res = await fetch('/api/jobs/live', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                signal: liveFetchController?.signal,
+                signal: thisRequest?.signal,
                 body: JSON.stringify({
                     query: q || 'software engineer',
                     location: loc,
@@ -301,10 +300,13 @@
                 })
             });
             const data = await res.json();
+            if (thisRequest !== liveFetchController) return;
             if (!res.ok) throw Error(data.error || 'Live portal sync failed');
 
+            if (!Array.isArray(data.jobs)) throw Error('Job service returned an invalid listings response.');
+            liveFeedError = '';
             hasFetchedOnce = true;
-            AppState.jobsList = Array.isArray(data.jobs) ? data.jobs : [];
+            AppState.jobsList = data.jobs.filter(j => j && typeof j === 'object' && typeof j.title === 'string');
             lastSources = Array.isArray(data.sources) ? data.sources : [];
             lastPortalLinks = data.portalLinks || {};
             lastSyncedAt = data.syncedAt || '';
@@ -319,13 +321,15 @@
                 showToast(`Synced ${AppState.jobsList.length} live postings!`, 'success');
             }
         } catch (err) {
-            if (err?.name === 'AbortError') return;
-            AppState.jobsList = [];
-            renderBanner('Live feed error: ' + err.message);
+            if (thisRequest !== liveFetchController || (err?.name === 'AbortError' && !timedOut)) return;
+            liveFeedError = timedOut ? 'Live job search timed out.' : (err instanceof TypeError ? 'Job service could not be reached.' : err.message);
+            renderBanner('Live feed error: ' + liveFeedError + (AppState.jobsList?.length ? ' Showing previously retrieved listings.' : ''));
             applyLocalFilters();
             if (!silent && typeof showToast === 'function') {
                 showToast('Could not reach live job portals right now.', 'warn');
             }
+        } finally {
+            clearTimeout(timeout);
         }
     }
 

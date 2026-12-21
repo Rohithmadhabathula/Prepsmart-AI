@@ -295,13 +295,13 @@
         const local = getElevenLabsConfig();
         const hasLocalKey = Boolean(local.api_key && local.api_key.length > 10);
         const hasServerKey = Boolean(serverStatus.elevenlabs?.configured);
-        if (!hasLocalKey && !hasServerKey) return false;
+        if (window.AppState?.voiceSettings?.engine !== 'elevenlabs' || (!hasLocalKey && !hasServerKey)) return false;
 
         const cleanText = String(text || '').replace(/[*#_`~\[\]]/g, '').trim();
         if (!cleanText) return false;
 
         stopTTS();
-        const voiceId = local.voice_id || VOICE_MAP[persona] || VOICE_MAP.aarav;
+        const voiceId = VOICE_MAP[persona] || local.voice_id || VOICE_MAP.aarav;
         const body = { text: cleanText.slice(0, 2900), voice_id: voiceId };
         if (hasLocalKey) body.api_key = local.api_key;
 
@@ -317,6 +317,7 @@
             .then(blob => {
                 const url = URL.createObjectURL(blob);
                 const audio = new Audio(url);
+                audio.playbackRate = Math.max(.8,Math.min(1.3,Number(window.AppState?.voiceSettings?.rate)||1));
                 activeAudio = audio;
                 activeAudioUrl = url;
                 attachAudioLevelMeter(audio, onLevel);
@@ -355,7 +356,7 @@
         const badge = document.getElementById('api-keys-badge');
         if (!badge) return;
         const ready = effectiveAIReady();
-        badge.textContent = ready ? 'AI Ready' : 'Setup Keys';
+        badge.textContent = ready ? 'AI Configured' : 'Setup Keys';
         badge.style.background = ready ? 'rgba(16,185,129,0.22)' : 'rgba(245,158,11,0.22)';
         badge.style.color = ready ? '#6ee7b7' : '#fcd34d';
     }
@@ -369,11 +370,11 @@
         overlay.innerHTML = `
         <div class="app-modal-box glass-panel" style="max-width:680px;max-height:90vh;overflow-y:auto;">
             <div class="modal-header">
-                <h3><i class="fa-solid fa-key text-cyan"></i> API Keys &amp; AI Services</h3>
+                <h3><i class="fa-solid fa-key text-cyan"></i> AI Model Settings</h3>
                 <button type="button" class="modal-close-btn" id="ak-close-x"><i class="fa-solid fa-xmark"></i></button>
             </div>
             <div class="modal-body">
-                <p class="modal-intro">Configure keys once here (or in your server <code>.env</code> file) to power <strong>AI PPT</strong>, <strong>Mock Interview</strong>, <strong>Group Discussion</strong>, <strong>ATS Resume</strong>, <strong>ElevenLabs Voice</strong>, and <strong>D-ID Avatars</strong>.</p>
+                <p class="modal-intro">Choose an AI language model. Voice, avatars, job feeds and images are managed by the administrator.</p>
                 <div id="ak-status-row" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px;"></div>
 
                 <div class="glass-panel" style="padding:14px;margin-bottom:14px;">
@@ -404,7 +405,7 @@
                     </div>
                 </div>
 
-                <div class="glass-panel" style="padding:14px;margin-bottom:14px;">
+                <div hidden class="glass-panel" data-admin-only="true" style="display:none!important;padding:14px;margin-bottom:14px;">
                     <h4 style="margin-bottom:10px;"><i class="fa-solid fa-volume-high text-emerald"></i> 2. ElevenLabs Neural Voice (Optional)</h4>
                     <div class="form-group">
                         <label for="ak-el-key">ElevenLabs API Key</label>
@@ -412,7 +413,7 @@
                     </div>
                 </div>
 
-                <div class="glass-panel" style="padding:14px;">
+                <div hidden class="glass-panel" data-admin-only="true" style="display:none!important;padding:14px;">
                     <h4 style="margin-bottom:8px;"><i class="fa-solid fa-video text-amber"></i> 3. Photorealistic Talking AI Avatars (D-ID or HeyGen)</h4>
                     <p class="modal-intro" style="font-size:12.5px;margin-bottom:10px;">For a real lip-synced talking video avatar, configure <strong>D-ID REST API Key</strong> (works automatically with panel portraits + ElevenLabs voice), <strong>HeyGen API Key</strong>, or <strong>D-ID Client Key + Agents</strong>.</p>
                     <div class="form-group">
@@ -446,7 +447,7 @@
                     </details>
                 </div>
 
-                <div class="glass-panel" style="padding:14px;margin-top:14px;">
+                <div hidden class="glass-panel" data-admin-only="true" style="display:none!important;padding:14px;margin-top:14px;">
                     <h4 style="margin-bottom:8px;"><i class="fa-solid fa-briefcase text-cyan"></i> 4. Live Job Portals (Optional — Free Live Portals Work Without Keys)</h4>
                     <p class="modal-intro" style="font-size:12.5px;margin-bottom:10px;">LinkedIn Guest, The Muse, Remotive, Arbeitnow &amp; Jobicy run automatically without keys. Add JSearch (RapidAPI) to also aggregate live Naukri, Indeed &amp; Glassdoor feeds in-app.</p>
                     <div class="form-group">
@@ -459,7 +460,7 @@
                     </div>
                 </div>
 
-                <div class="glass-panel" style="padding:14px;margin-top:14px;">
+                <div hidden class="glass-panel" data-admin-only="true" style="display:none!important;padding:14px;margin-top:14px;">
                     <h4 style="margin-bottom:8px;"><i class="fa-solid fa-images text-emerald"></i> 5. Google Images &amp; Stock Photos for PPT (Optional)</h4>
                     <p class="modal-intro" style="font-size:12.5px;margin-bottom:10px;">Uses public Google Images, Wikipedia &amp; Openverse automatically. Add a Google Custom Search (CSE) API Key + CX ID or SerpAPI / Pexels key for guaranteed high-accuracy Google Image selection per slide.</p>
                     <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:8px;">
@@ -475,7 +476,7 @@
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" id="ak-clear-btn">Clear Browser Keys</button>
                 <button type="button" class="btn btn-secondary" id="ak-close-btn">Cancel</button>
-                <button type="button" class="btn btn-primary btn-glow" id="ak-save-btn"><i class="fa-solid fa-floppy-disk"></i> Save &amp; Apply All Keys</button>
+                <button type="button" class="btn btn-primary btn-glow" id="ak-save-btn"><i class="fa-solid fa-floppy-disk"></i> Save Model Settings</button>
             </div>
         </div>`;
         document.body.appendChild(overlay);
@@ -522,13 +523,7 @@
         const aiText = aiOk
             ? (aiCfg.provider === 'auto' ? `${serverStatus.ai.provider} (${serverStatus.ai.model})` : `${aiCfg.provider}`)
             : 'Not Connected';
-        row.replaceChildren(
-            mkPill('AI Model', aiOk, aiText),
-            mkPill('ElevenLabs', elOk, elOk ? 'Active' : 'Fallback Voice'),
-            mkPill('Talking Avatar', avOk, avText),
-            mkPill('Job Feeds', true, jobsProOk ? 'LinkedIn + Naukri/Indeed API' : 'Free Live Portals'),
-            mkPill('PPT Images', true, gImgOk ? 'Google / Stock API Active' : 'Public Google & Wiki')
-        );
+        row.replaceChildren(mkPill('AI Model', aiOk, aiText));
     }
 
     function openModal() {

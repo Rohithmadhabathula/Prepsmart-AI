@@ -41,9 +41,134 @@
 
     <link rel="stylesheet" href="dashboard-progress.css">
     <link rel="stylesheet" href="ppt-upgrade.css">
+    <link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="responsive-doom.css">
+    <link rel="stylesheet" href="interface.css">
 </head>
 
-<body class="app-body">
+<body class="app-body ps-landing-mode">
+    <!-- Public landing page: independent of the existing signed-in practice views. -->
+    <div id="ps-landing" class="ps-site">
+        <header class="ps-header" id="ps-top">
+            <div class="ps-container ps-header-inner">
+                <a href="#ps-top" class="ps-wordmark" aria-label="PrepSmart AI home"><span class="ps-logo" aria-hidden="true"></span>PrepSmart AI</a>
+                <button class="ps-menu-toggle" type="button" aria-controls="ps-site-nav" aria-expanded="false"><i class="fa-solid fa-bars" aria-hidden="true"></i><span>Menu</span></button>
+                <nav class="ps-site-nav" id="ps-site-nav" aria-label="Main navigation">
+                    <a href="#ps-features">Features</a><a href="#ps-process">How it works</a><a href="#ps-plans">Plans</a><a href="#ps-faq">FAQ</a>
+                </nav>
+                <div class="ps-header-actions">
+                    <button type="button" class="ps-btn ps-btn-text" data-ps-auth="login">Sign in</button>
+                    <button type="button" class="ps-btn ps-btn-primary" data-ps-auth="register">Get started</button>
+                </div>
+            </div>
+        </header>
+        <main id="ps-content">
+            <section class="ps-container ps-hero" aria-labelledby="ps-hero-title">
+                <div class="ps-hero-copy">
+                    <h1 id="ps-hero-title">Prepare smarter.<br>Speak with confidence.</h1>
+                    <p>Create presentations, practice interviews and group discussions, and improve your communication skills with AI-powered feedback.</p>
+                    <div class="ps-actions">
+                        <button type="button" class="ps-btn ps-btn-primary" data-ps-auth="register">Get started</button>
+                        <a href="#ps-features" class="ps-btn ps-btn-outline">Explore tools</a>
+                    </div>
+                    <div class="ps-proof">
+                        <p>Built for students and job seekers</p>
+                        <dl class="ps-metrics">
+                            <div><dt>6</dt><dd>Preparation tools</dd></div>
+                            <div><dt>5 min</dt><dd>Group discussion</dd></div>
+                            <div><dt>60 sec</dt><dd>JAM practice</dd></div>
+                            <div><dt>2</dt><dd>Resume modes</dd></div>
+                        </dl>
+                    </div>
+                </div>
+                <div class="ps-browser" aria-label="Illustrated preview of the PrepSmart AI workspace">
+                    <div class="ps-browser-chrome"><span class="ps-browser-dots" aria-hidden="true"><span></span><span></span><span></span></span><span class="ps-browser-url">prepsmart-ai-ten.vercel.app</span></div>
+                    <div class="ps-preview">
+                        <aside class="ps-preview-sidebar" aria-hidden="true">
+                            <div class="ps-preview-brand"><span class="ps-logo" aria-hidden="true"></span>PrepSmart AI</div>
+                            <div class="ps-preview-nav ps-preview-current"><i class="fa-solid fa-table-columns"></i> Dashboard</div>
+                            <div class="ps-preview-nav"><i class="fa-solid fa-microphone"></i> Practice</div>
+                            <div class="ps-preview-nav"><i class="fa-regular fa-file"></i> Create</div>
+                        </aside>
+                        <div class="ps-preview-main">
+                            <p class="ps-preview-caption">Workspace preview</p>
+                            <h2>Your preparation, in one place</h2>
+                            <div class="ps-preview-grid">
+                                <div><i class="fa-solid fa-microphone" aria-hidden="true"></i><span>Mock Interview</span></div>
+                                <div><i class="fa-solid fa-people-group" aria-hidden="true"></i><span>Group Discussion</span></div>
+                                <div><i class="fa-regular fa-comment" aria-hidden="true"></i><span>JAM Practice</span></div>
+                                <div><i class="fa-solid fa-display" aria-hidden="true"></i><span>AI PPT Maker</span></div>
+                                <div><i class="fa-regular fa-file-lines" aria-hidden="true"></i><span>ATS Resume</span></div>
+                                <div><i class="fa-solid fa-briefcase" aria-hidden="true"></i><span>Job Matcher</span></div>
+                            </div>
+                            <button class="ps-preview-doom" type="button" data-ps-doom><span class="ps-chat-mark" aria-hidden="true"></span> Doom</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            <section class="ps-tools-strip" aria-label="Preparation tools">
+                <div class="ps-container"><p>Everything you need to prepare for your next opportunity.</p>
+                    <div class="ps-tool-marks">
+                        <span><i class="fa-solid fa-microphone" aria-hidden="true"></i> Interview</span><span><i class="fa-solid fa-people-group" aria-hidden="true"></i> GD</span><span><i class="fa-regular fa-clock" aria-hidden="true"></i> JAM</span><span><i class="fa-solid fa-display" aria-hidden="true"></i> PPT</span><span><i class="fa-regular fa-file-lines" aria-hidden="true"></i> Resume</span><span><i class="fa-solid fa-briefcase" aria-hidden="true"></i> Jobs</span>
+                    </div>
+                </div>
+            </section>
+            <section class="ps-container ps-section" id="ps-features" aria-labelledby="ps-features-title">
+                <div class="ps-section-intro"><h2 id="ps-features-title">Build the skills that open doors.</h2><p>From your first practice session to your next interview, prepare with tools that work together.</p></div>
+                <article class="ps-feature-row">
+                    <div class="ps-feature-copy"><h3>Speak with greater confidence.</h3><p>Practice interviews tailored to your branch, participate in group discussions, or speak on a fresh JAM topic. Review your answers and communication habits after each session.</p><ul><li>Branch-specific mock interviews</li><li>Five-minute group discussions and 60-second JAM sessions</li><li>Camera and microphone-based practice with feedback</li></ul><button type="button" class="ps-btn ps-btn-outline" data-ps-auth="register">Start practicing <span aria-hidden="true">→</span></button></div>
+                    <div class="ps-illustration ps-practice-illustration" aria-label="Illustration of interview practice">
+                        <div class="ps-illustration-window"><div class="ps-illustration-heading"><strong>Mock interview</strong><span class="ps-demo-label">Practice preview</span></div><div class="ps-speaker-grid"><div class="ps-speaker"><i class="fa-regular fa-user" aria-hidden="true"></i><span>AI interviewer</span></div><div class="ps-speaker ps-speaker-user"><i class="fa-solid fa-video" aria-hidden="true"></i><span>Your camera</span></div></div><div class="ps-question"><small>Interview question</small><strong>Tell me about a project you worked on.</strong></div><div class="ps-voice-wave" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b></div><p>Speak clearly and structure your answer.</p></div>
+                    </div>
+                </article>
+                <article class="ps-feature-row ps-feature-reverse">
+                    <div class="ps-feature-copy"><h3>Make presentations that you can actually present.</h3><p>Turn a topic and your key points into a slide deck. Prepare what to say for each slide, then practice your presentation to discover where you can improve.</p><ul><li>Topic, audience, slide count and template selection</li><li>Slide-by-slide coaching</li><li>Mock presentation and feedback</li></ul><button type="button" class="ps-btn ps-btn-outline" data-ps-auth="register">Create a presentation <span aria-hidden="true">→</span></button></div>
+                    <div class="ps-illustration ps-deck-illustration" aria-label="Illustration of presentation maker">
+                        <div class="ps-illustration-window"><div class="ps-illustration-heading"><strong>AI PPT Maker</strong><span class="ps-demo-label">Deck preview</span></div><div class="ps-deck-preview"><div class="ps-slide-thumbs"><span>01</span><span>02</span><span>03</span></div><div class="ps-slide-art"><div class="ps-slide-content"><small>Presentation example</small><strong>Design thinking</strong><p>Understand. Explore. Create.</p></div><div class="ps-slide-shape" aria-hidden="true"></div></div></div><div class="ps-question"><small>Speaker notes</small><strong>Explain the problem before introducing your solution.</strong></div></div>
+                    </div>
+                </article>
+                <article class="ps-feature-row">
+                    <div class="ps-feature-copy"><h3>Showcase what makes you ready.</h3><p>Build an ATS-friendly resume from your own information, or improve an existing one. Find relevant roles and track your preparation progress in one workspace.</p><ul><li>Create or upload your resume</li><li>Review formatting and revise wording</li><li>Discover job opportunities and prepare for them</li></ul><button type="button" class="ps-btn ps-btn-outline" data-ps-auth="register">Build your resume <span aria-hidden="true">→</span></button></div>
+                    <div class="ps-illustration ps-resume-illustration" aria-label="Illustration of ATS resume workspace">
+                        <div class="ps-illustration-window"><div class="ps-illustration-heading"><strong>ATS Resume Maker</strong><span class="ps-demo-label">Resume preview</span></div><div class="ps-resume-preview"><div class="ps-mini-resume"><strong>Your name</strong><small>Contact details</small><hr><b>Summary</b><span></span><span></span><b>Education</b><span></span><b>Skills</b><span></span><span></span></div><div class="ps-resume-checks"><strong>Resume checklist</strong><p><i class="fa-solid fa-check" aria-hidden="true"></i> Clear headings</p><p><i class="fa-solid fa-check" aria-hidden="true"></i> Single-column layout</p><p><i class="fa-solid fa-check" aria-hidden="true"></i> Genuine skills</p><p><i class="fa-solid fa-check" aria-hidden="true"></i> Readable PDF</p></div></div></div>
+                    </div>
+                </article>
+            </section>
+            <section class="ps-process ps-section" id="ps-process" aria-labelledby="ps-process-title"><div class="ps-container">
+                <div class="ps-section-intro"><h2 id="ps-process-title">Your preparation, made simple.</h2><p>One workspace to build, practice and improve.</p></div>
+                <ol class="ps-steps"><li><span class="ps-step-number">1</span><h3>Choose your goal</h3><p>Pick a preparation tool and tell PrepSmart what you want to work on.</p></li><li><span class="ps-step-number">2</span><h3>Practice with AI</h3><p>Complete a session or create your material using the guided workspace.</p></li><li><span class="ps-step-number">3</span><h3>Review and improve</h3><p>Use feedback and your progress dashboard to identify the next skill to practice.</p></li></ol>
+            </div></section>
+            <section class="ps-container ps-section ps-perspectives" id="ps-student-goals" aria-labelledby="ps-goals-title">
+                <div class="ps-section-intro"><h2 id="ps-goals-title">Designed around real preparation goals.</h2><p>Illustrative student and job-seeker scenarios, not customer testimonials.</p></div>
+                <div class="ps-perspective-grid"><article class="ps-perspective ps-perspective-main"><i class="fa-solid fa-graduation-cap" aria-hidden="true"></i><h3>For students</h3><p>Prepare for college presentations and placement interviews while building the confidence to explain what you know.</p></article><article class="ps-perspective"><i class="fa-regular fa-comments" aria-hidden="true"></i><h3>For graduates</h3><p>Rehearse interview answers and practice speaking under time pressure.</p></article><article class="ps-perspective"><i class="fa-solid fa-briefcase" aria-hidden="true"></i><h3>For job seekers</h3><p>Polish your resume and prepare for opportunities that match your skills.</p></article></div>
+            </section>
+            <section class="ps-container ps-section" id="ps-plans" aria-labelledby="ps-plans-title">
+                <div class="ps-section-intro"><h2 id="ps-plans-title">Choose how you prepare.</h2><p>PrepSmart AI is a project workspace. Paid subscription prices have not been announced.</p></div>
+                <div class="ps-plan-grid">
+                    <article class="ps-plan ps-plan-recommended"><p class="ps-plan-tag">Start here</p><h3>Demo workspace</h3><p class="ps-plan-price">Explore</p><p>Find your way around the available preparation tools.</p><ul><li>Practice workspace</li><li>Progress dashboard</li><li>Built-in Doom guidance</li></ul><button class="ps-btn ps-btn-primary" type="button" data-ps-auth="register">Get started</button></article>
+                    <article class="ps-plan"><h3>AI-enabled workspace</h3><p class="ps-plan-price">Your AI provider</p><p>Connect a supported AI provider for advanced generation and coaching. Provider fees may apply.</p><ul><li>AI-generated presentations</li><li>Adaptive AI responses</li><li>AI-assisted resume revisions</li></ul><button class="ps-btn ps-btn-outline" type="button" data-ps-auth="login">Sign in to configure</button></article>
+                    <article class="ps-plan"><h3>Institutional access</h3><p class="ps-plan-price">Not launched</p><p>Institutional plans and pricing are not available at present.</p><ul><li>Individual practice is available now</li><li>Institution-level access not configured</li></ul><a class="ps-btn ps-btn-outline" href="#ps-faq">Learn more</a></article>
+                </div>
+            </section>
+            <section id="ps-faq" class="ps-container ps-section ps-faq" aria-labelledby="ps-faq-title">
+                <div class="ps-section-intro"><h2 id="ps-faq-title">Frequently asked questions.</h2><p>What to know before you get started.</p></div>
+                <div class="ps-faq-list">
+                    <details><summary>What is PrepSmart AI?</summary><p>A career and communication preparation workspace combining presentation creation, interview, group discussion and JAM practice, resume tools and job matching.</p></details>
+                    <details><summary>Do I need a camera and microphone?</summary><p>Yes for interactive interview practice. Camera and microphone access are also used in other speaking practice modules. Device permissions depend on your browser and operating system.</p></details>
+                    <details><summary>Can I use my own resume or presentation topic?</summary><p>Yes. Upload a PowerPoint for slide-by-slide preparation, create one from a topic or review a resume. Always verify generated content before using it.</p></details>
+                    <details><summary>Do I need an AI API key?</summary><p>Some AI features require a configured cloud provider. Open API Keys in the workspace to configure an authorized provider. Built-in guidance may be available when AI is offline.</p></details>
+                    <details><summary>Will PrepSmart work on my phone?</summary><p>The responsive interface adapts to mobile, tablet and desktop layouts. Camera, microphone, speech and avatar availability may vary by device.</p></details>
+                    <details><summary>How does Doom help me?</summary><p>Doom answers study, career preparation and PrepSmart AI questions. It offers built-in guidance and can use a configured AI provider for broader responses.</p></details>
+                </div>
+            </section>
+            <section class="ps-closing"><div class="ps-container ps-closing-inner"><h2>Start preparing for your next opportunity.</h2><div class="ps-actions"><button type="button" class="ps-btn ps-btn-primary" data-ps-auth="register">Get started</button><button type="button" class="ps-btn ps-btn-inverse" data-ps-auth="login">Sign in</button></div></div></section>
+        </main>
+        <footer class="ps-footer"><div class="ps-container">
+            <div class="ps-footer-grid"><div><a class="ps-wordmark" href="#ps-top"><span class="ps-logo" aria-hidden="true"></span>PrepSmart AI</a><p>AI-powered career and communication preparation for students and job seekers.</p></div><div><h3>Product</h3><a href="#ps-features">Features</a><a href="#ps-process">How it works</a><a href="#ps-plans">Plans</a></div><div><h3>Resources</h3><a href="#ps-faq">FAQ</a><button type="button" data-ps-doom>Ask Doom</button><a href="https://github.com/Rohithmadhabathula/Prepsmart-AI" target="_blank" rel="noopener noreferrer">GitHub <i class="fa-brands fa-github" aria-hidden="true"></i></a></div><div><h3>Account</h3><button type="button" data-ps-auth="login">Sign in</button><button type="button" data-ps-auth="register">Create account</button></div></div>
+            <div class="ps-footer-bottom"><span>© <span id="ps-year">2026</span> PrepSmart AI</span><span>Academic project. AI-generated content should be verified.</span></div>
+        </div></footer>
+    </div>
+
 
     <!-- Background Animated Glow Blobs -->
 
@@ -65,66 +190,13 @@
 
         <div class="nav-brand" onclick="navigateTo('dashboard')">
 
-            <div class="brand-logo prepsmart-brand-logo-wrap">
-
-                <svg class="prepsmart-brand-svg" viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg">
-
-                    <defs>
-
-                        <linearGradient id="psGlowGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-
-                            <stop offset="0%" stop-color="#818cf8" />
-
-                            <stop offset="50%" stop-color="#6366f1" />
-
-                            <stop offset="100%" stop-color="#06b6d4" />
-
-                        </linearGradient>
-
-                        <radialGradient id="psCoreGlow" cx="50%" cy="50%" r="50%">
-
-                            <stop offset="0%" stop-color="rgba(99, 102, 241, 0.45)" />
-
-                            <stop offset="100%" stop-color="rgba(15, 23, 42, 0)" />
-
-                        </radialGradient>
-
-                    </defs>
-
-                    <rect x="2" y="2" width="40" height="40" rx="12" fill="url(#psCoreGlow)" />
-
-                    <rect x="4" y="4" width="36" height="36" rx="10" fill="#0b0f19" stroke="url(#psGlowGrad)"
-                        stroke-width="2" />
-
-                    <path d="M14 31V13H24C27.3137 13 30 15.6863 30 19C30 22.3137 27.3137 25 24 25H14"
-                        stroke="url(#psGlowGrad)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
-
-                    <line x1="24" y1="19" x2="28" y2="15" stroke="#38bdf8" stroke-width="1.8" stroke-linecap="round" />
-
-                    <line x1="24" y1="19" x2="28" y2="23" stroke="#c084fc" stroke-width="1.8" stroke-linecap="round" />
-
-                    <circle cx="14" cy="13" r="2.2" fill="#818cf8" />
-
-                    <circle cx="14" cy="25" r="2.2" fill="#6366f1" />
-
-                    <circle cx="14" cy="31" r="2.2" fill="#06b6d4" />
-
-                    <circle cx="24" cy="19" r="2.5" fill="#38bdf8" />
-
-                    <circle cx="28" cy="15" r="2" fill="#ec4899" />
-
-                    <circle cx="28" cy="23" r="2" fill="#a855f7" />
-
-                </svg>
-
-            </div>
+            <span class="ps-logo" aria-hidden="true"></span>
 
             <div class="brand-text">
 
-                <span class="brand-name">PrepSmart <span class="brand-badge"><i class="fa-solid fa-sparkles"></i>
-                        AI</span></span>
+                <span class="brand-name">PrepSmart AI</span>
 
-                <span class="brand-sub">Career & Exam Intelligence</span>
+
 
             </div>
 
@@ -182,21 +254,14 @@
 
         <div class="nav-actions">
 
-            <button class="btn btn-secondary btn-sm" id="api-keys-btn" title="Configure AI, Voice & Avatar API Keys"
+            <button class="btn btn-secondary btn-sm" id="api-keys-btn" title="AI language model settings"
                 onclick="window.openAPIKeysModal?.()" style="display:inline-flex;align-items:center;gap:6px;padding:6px 11px;">
                 <i class="fa-solid fa-key text-cyan"></i>
-                <span>API Keys</span>
+                <span>AI Settings</span>
                 <span class="ppt-ai-badge" id="api-keys-badge">Setup</span>
             </button>
 
-            <button class="btn-icon" id="voice-settings-btn" title="Voice & Speech Settings"
-                onclick="openVoiceSettingsModal()">
-
-                <i class="fa-solid fa-sliders"></i>
-
-                <span class="voice-badge-indicator" id="voice-indicator-badge">IN</span>
-
-            </button>
+            <span id="voice-indicator-badge" hidden aria-hidden="true"></span>
 
 
 
@@ -240,9 +305,9 @@
 
                         <h4 id="dd-user-name">Rohith Madhabathula</h4>
 
-                        <span class="dropdown-user-email" id="dd-user-email">rohithmadhabathula001@gmail.com</span>
+                        <span class="dropdown-user-email" id="dd-user-email" hidden>rohithmadhabathula001@gmail.com</span>
 
-                        <span class="dropdown-track-pill" id="dd-user-track">Software & Cloud Architect</span>
+                        <span class="dropdown-track-pill" id="dd-user-track" hidden>Software & Cloud Architect</span>
 
                     </div>
 
@@ -288,6 +353,10 @@
                 </div>
 
                 <div class="dropdown-actions-list">
+                    <button id="ps-feedback-button" class="dropdown-action-item" hidden type="button">
+                        <div class="action-info"><strong>Send feedback</strong><span>Report an issue or suggest a change</span></div>
+                    </button>
+                    <button id="ps-admin-button" class="dropdown-action-item" hidden type="button"><div class="action-info"><strong>Admin Dashboard</strong><span>Manage user accounts</span></div></button>
 
                     <button class="dropdown-action-item" onclick="openProfileSettingsModal()">
 
@@ -305,21 +374,7 @@
 
                     </button>
 
-                    <button class="dropdown-action-item" onclick="openVoiceSettingsModal()">
-
-                        <div class="action-icon bg-purple"><i class="fa-solid fa-microphone-lines"></i></div>
-
-                        <div class="action-info">
-
-                            <strong>ElevenLabs & Indian Voices</strong>
-
-                            <span>Switch AI accents & voice neural engine</span>
-
-                        </div>
-
-                        <i class="fa-solid fa-chevron-right action-arrow"></i>
-
-                    </button>
+                    
 
                     <button class="dropdown-action-item" onclick="exportUserDataJSON()">
 
@@ -476,7 +531,7 @@
 
                                 <h4>AI PPT Generation</h4>
 
-                                <p>Instant slide decks with Design Thinking templates & speaker notes.</p>
+                                <p>Instant slide decks with professional templates & speaker notes.</p>
 
                             </div>
 
@@ -492,7 +547,7 @@
 
                                 <h4>Realistic Voice Interviewer</h4>
 
-                                <p>Interactive ElevenLabs & Indian accent voice dialogue with avatar.</p>
+                                <p>Interactive voice dialogue with AI interviewer avatars.</p>
 
                             </div>
 
@@ -571,6 +626,8 @@
                 <!-- Right Column: Login & Sign Up Form -->
 
                 <div class="auth-box glass-panel">
+                    <button class="ps-auth-back" type="button" data-ps-home>← Back to PrepSmart AI</button>
+                    <h1 class="ps-auth-heading">Your preparation starts here.</h1>
 
                     <div class="auth-tabs">
 
@@ -594,22 +651,21 @@
 
                         <div class="form-group">
 
-                            <label><i class="fa-regular fa-envelope"></i> Email Address</label>
+                            <label for="login-email"><i class="fa-regular fa-envelope"></i> Email Address</label>
 
                             <input type="email" id="login-email" class="form-input"
-                                placeholder="e.g. rohithmadhabathula001@gmail.com"
-                                value="rohithmadhabathula001@gmail.com" required>
+                                placeholder="name@example.com" autocomplete="email" required>
 
                         </div>
 
                         <div class="form-group">
 
-                            <label><i class="fa-solid fa-lock"></i> Password</label>
+                            <label for="login-password"><i class="fa-solid fa-lock"></i> Password</label>
 
                             <div class="password-wrapper">
 
-                                <input type="password" id="login-password" class="form-input"
-                                    placeholder="Enter password" value="rohith2005" required>
+                                <input type="password" id="login-password" minlength="6" required class="form-input"
+                                    placeholder="Enter password" autocomplete="current-password">
 
                                 <button type="button" class="btn-toggle-pw"
                                     onclick="togglePasswordVisibility('login-password')">
@@ -641,38 +697,47 @@
 
                         <div class="form-group">
 
-                            <label><i class="fa-regular fa-user"></i> Full Name</label>
+                            <label for="reg-name"><i class="fa-regular fa-user"></i> Full Name</label>
 
-                            <input type="text" id="reg-name" class="form-input" placeholder="Rohith Madhabathula"
+                            <input type="text" id="reg-name" class="form-input" placeholder="Your full name" autocomplete="name"
                                 required>
 
                         </div>
 
                         <div class="form-group">
 
-                            <label><i class="fa-regular fa-envelope"></i> Email Address</label>
+                            <label for="reg-email"><i class="fa-regular fa-envelope"></i> Email Address</label>
 
                             <input type="email" id="reg-email" class="form-input" placeholder="name@domain.com"
                                 required>
 
                         </div>
 
-                        <div class="form-group">
-
-                            <label><i class="fa-solid fa-briefcase"></i> Target Domain / Role</label>
-
-                            <input type="text" id="reg-domain" class="form-input"
-                                placeholder="e.g. Full Stack Developer, Data Scientist, Product Manager"
-                                value="Full Stack Developer">
-
+                        <div id="reg-studies" class="ps-studies">
+                            <label>Age in years
+                                <input id="reg-age" type="number" class="form-input" min="1" max="120" step="1" inputmode="numeric" required>
+                            </label>
+                            <label>Current education level
+                                <select id="reg-education" class="form-input" required>
+                                    <option value="">Select a level</option>
+                                    <option value="school">Class 10 or below</option>
+                                    <option value="higher_secondary">Class 11 or 12</option>
+                                    <option value="diploma">Diploma or ITI</option>
+                                    <option value="undergraduate">Undergraduate</option>
+                                    <option value="postgraduate">Postgraduate or research</option>
+                                    <option value="graduate">Graduate or working</option>
+                                    <option value="other">Other, above Class 10</option>
+                                </select>
+                            </label>
+                            <p>Under 18 or in Class 10 or below? You can use Doom and AI PPT Maker. We keep your age group and education level.</p>
                         </div>
 
                         <div class="form-group">
 
-                            <label><i class="fa-solid fa-lock"></i> Create Password</label>
+                            <label for="reg-password"><i class="fa-solid fa-lock"></i> Create Password</label>
 
-                            <input type="password" id="reg-password" class="form-input"
-                                placeholder="At least 6 characters" required>
+                            <input type="password" id="reg-password" minlength="6" required class="form-input"
+                                placeholder="At least 6 characters" autocomplete="new-password" required>
 
                         </div>
 
@@ -688,9 +753,7 @@
 
 
 
-                    <p class="auth-note"><i class="fa-solid fa-shield-check text-cyan"></i> <strong>Individual Data
-                            Security:</strong> Every email account maintains completely isolated, independent data
-                        profiles, resumes, interviews, and job records.</p>
+                    <p class="auth-note">This project uses browser-local accounts and progress. Use a unique password, not a password from another service.</p>
 
                 </div>
 
@@ -716,13 +779,11 @@
 
                     <div class="user-greeting">
 
-                        <span class="greeting-badge"><i class="fa-solid fa-sparkles"></i> Design Thinking Innovation
-                            Hub</span>
 
-                        <h2>Welcome back, <span id="dash-greeting-name" class="gradient-text">Rohith</span>! 👋</h2>
 
-                        <p>Your AI career and communication platform is active. Choose a feature below or jump straight
-                            into an interactive session.</p>
+                        <h2>Welcome back, <span id="dash-greeting-name" class="gradient-text">there</span>!</h2>
+
+                        <p>Choose a preparation tool or review your progress.</p>
 
                     </div>
 
@@ -730,6 +791,12 @@
 
 
 
+                <div id="ps-study-intro" hidden>
+                    <strong>Your study tools</strong>
+                    <p>Create a presentation, prepare from your slides or ask Doom a question.</p>
+                    <button type="button" class="btn btn-primary" onclick="navigateTo('ppt')">Open AI PPT Maker</button>
+                    <button type="button" class="btn btn-secondary" id="study-doom">Ask Doom</button>
+                </div>
                 <div id="progress-overview" class="progress-overview" aria-live="polite"></div>
             </div>
 
@@ -737,9 +804,9 @@
 
             <div class="section-title-wrap">
 
-                <h3><i class="fa-solid fa-layer-group text-indigo"></i> Direct Feature Access</h3>
+                <h3><i class="fa-solid fa-layer-group text-indigo"></i> Your preparation tools</h3>
 
-                <p>Click any module to start interacting immediately</p>
+
 
             </div>
 
@@ -751,14 +818,13 @@
 
                 <div class="feature-card glass-panel" onclick="navigateTo('ppt')">
 
-                    <div class="card-badge bg-indigo-subtle text-indigo">Design Thinking & Pro</div>
+                    <div class="card-badge bg-indigo-subtle text-indigo">Professional presentations</div>
 
                     <div class="card-icon-lg bg-indigo"><i class="fa-solid fa-file-powerpoint"></i></div>
 
                     <h3>AI PPT Generation & Prep</h3>
 
-                    <p>Generate presentation decks automatically with Design Thinking stages, interactive slide viewer,
-                        audio speaker notes, and instant download.</p>
+                    <p>Create a deck from a topic or upload your PowerPoint for speaking prompts and practice questions.</p>
 
                     <div class="card-action">
 
@@ -924,8 +990,7 @@
                     <h2><i class="fa-solid fa-file-powerpoint text-indigo"></i> AI PPT Generator & Presentation Coach
                     </h2>
 
-                    <p>Generate audience-specific slides, learn how to present each slide, and practise with a mock
-                        presentation.</p>
+                    <p>Create a new deck or upload your PowerPoint to practise presenting it.</p>
 
                 </div>
 
@@ -946,6 +1011,27 @@
 
                 <div class="ppt-config-panel glass-panel">
 
+                    <div class="deck-mode" role="group" aria-label="Presentation source">
+                        <button type="button" id="deck-create" aria-pressed="true">Create a deck</button>
+                        <button type="button" id="deck-upload" aria-pressed="false">Prepare my PPT</button>
+                    </div>
+                    <section id="deck-import" hidden>
+                        <h3>Prepare from your slides</h3>
+                        <p>Choose a PowerPoint to see its key points, speaker cues and practice questions. Your original file stays unchanged.</p>
+                        <label class="deck-drop" for="deck-file">Choose PowerPoint
+                            <input type="file" id="deck-file" accept=".pptx,.ppt" aria-describedby="deck-limits">
+                        </label>
+                        <p id="deck-limits">Up to 60 slides. PPTX up to 30 MB is read in this browser. Older PPT files up to 4 MB go to the server for text extraction. Use a copy without sensitive information.</p>
+                        <p id="deck-status" role="status"></p>
+                        <section id="deck-outline" hidden>
+                            <h4 id="deck-summary"></h4>
+                            <p>Text preview only. Review pictures and animations in PowerPoint.</p>
+                            <label for="deck-index">Jump to a slide</label>
+                            <select class="form-input" id="deck-index"></select>
+                            <button id="deck-remove" type="button" class="btn btn-secondary btn-sm">Remove upload</button>
+                        </section>
+                    </section>
+                    <div id="deck-builder">
                     <h3><i class="fa-solid fa-sliders"></i> Deck Configuration</h3>
 
 
@@ -1031,6 +1117,7 @@
 
                     <div class="ppt-gen-status" id="ppt-gen-status" role="status" aria-live="polite" hidden></div>
 
+                    </div>
                     <details class="ppt-ai-settings" id="ppt-ai-settings">
                         <summary class="ppt-ai-summary">
                             <span><i class="fa-solid fa-microchip"></i> AI Model Settings</span>
@@ -1097,21 +1184,16 @@
 
                         <div class="deck-meta">
 
-                            <h4 id="deck-title-display">Design Thinking: Smart Waste Management System</h4>
+                            <h4 id="deck-title-display">Sample presentation: Smart Waste Management System</h4>
 
                             <span class="badge bg-indigo-subtle text-indigo" id="deck-badge-display">8 Slides •
-                                Innovation Framework</span>
+                                Sample deck</span>
 
                         </div>
 
                         <div class="deck-controls">
 
-                            <button class="btn btn-secondary btn-sm" onclick="startPresentationMode()"
-                                title="Present full screen with AI voice narrator">
 
-                                <i class="fa-solid fa-play text-emerald"></i> Present with Voice
-
-                            </button>
 
                             <button class="btn btn-primary btn-sm btn-glow" onclick="downloadNativePPTX()"
                                 title="Download true Microsoft PowerPoint (.pptx) presentation file">
@@ -1244,9 +1326,24 @@
 
 
 
+                    <section id="deck-guide" hidden aria-label="Slide preparation">
+                        <h3 id="deck-focus"></h3>
+                        <p id="deck-advice"></p>
+                        <div id="deck-manual" hidden><label for="deck-description">What does the image or chart show?</label>
+                            <textarea class="form-textarea" rows="2" id="deck-description" maxlength="1000"></textarea>
+                            <button type="button" class="btn btn-secondary btn-sm" id="deck-add">Use my description</button>
+                        </div>
+                        <p id="deck-bridge"></p>
+                        <h4>Practise answering</h4>
+                        <p id="deck-question"></p>
+                        <details id="deck-answer"><summary>Show an answer cue</summary><p></p></details>
+                        <button type="button" class="btn btn-primary" id="deck-ai">Get AI coaching for this slide</button>
+                        <p class="deck-caption">Sends this slide’s text and speaker notes, plus the next title, to your AI provider. Review the advice before presenting.</p>
+                        <p id="deck-ai-status" role="status"></p>
+                    </section>
                     <div class="speaker-notes-box" id="ppt-training"><button class="btn btn-secondary"
                             onclick="pptCoach()">Start slide-by-slide coaching</button> <button class="btn btn-primary"
-                            onclick="pptMockStart()">Start mock presentation</button>
+                            id="ppt-mock-start" onclick="pptMockStart()">Start mock presentation</button>
                         <p id="ppt-coach-status"></p>
                         <div id="ppt-mock" hidden><video id="ppt-camera" autoplay muted playsinline
                                 style="width:180px;max-width:100%"></video>
@@ -1321,11 +1418,7 @@
 
                     <div class="subview-actions">
 
-                        <button class="btn btn-secondary" onclick="openVoiceSettingsModal()">
-
-                            <i class="fa-solid fa-microphone-lines text-amber"></i> Voice Settings
-
-                        </button>
+                        
 
                     </div>
 
@@ -2405,7 +2498,7 @@
 
                             <h5>Ananya Sen</h5>
 
-                            <span class="peer-stance">Human Empathy & Design Thinking</span>
+                            <span class="peer-stance">User-focused perspectives</span>
 
                         </div>
 
@@ -2504,6 +2597,7 @@
 
                     <!-- User Speech Interjection Bar -->
 
+                    <p id="gd-live-transcript" aria-live="polite" style="white-space:pre-wrap;overflow-wrap:anywhere"></p>
                     <div class="gd-user-input-bar">
 
                         <input type="text" id="gd-user-custom-input" class="form-input"
@@ -2665,7 +2759,7 @@
 
                         <span class="badge bg-rose-subtle text-rose">Spontaneous Topic</span>
 
-                        <h2 class="jam-topic-title" id="jam-topic-display">"Sustainable Cities: Urban Green Corridors"
+                        <h2 class="jam-topic-title" id="jam-topic-display">"Select a fresh topic"
                         </h2>
 
                     </div>
@@ -2873,7 +2967,7 @@
                             <div class="form-group"><label for="rm-summary">Professional summary or career
                                     objective</label><textarea class="form-textarea" id="rm-summary" rows="3"
                                     maxlength="2500"
-                                    placeholder="Describe your actual background and interests."></textarea></div>
+                                    placeholder="Describe your actual background and interests."></textarea><button type="button" class="btn btn-secondary btn-sm" id="rm-gen-summary">Generate objective with AI</button></div>
                             <div class="form-group"><label for="rm-education">Education *</label><textarea
                                     class="form-textarea" id="rm-education" rows="4" maxlength="5000"
                                     placeholder="Degree, college, graduation dates, CGPA (if applicable). One detail per line."></textarea>
@@ -2916,7 +3010,7 @@
                         <div class="form-group"><label for="rm-job">Target job description (optional, for keyword
                                 coverage only)</label><textarea class="form-textarea" id="rm-job" rows="3"
                                 maxlength="5000"
-                                placeholder="Paste a job description. Missing keywords are not added automatically."></textarea>
+                                placeholder="Paste a real job description for accurate matching."></textarea><button type="button" class="btn btn-secondary btn-sm" id="rm-gen-job">Generate example job description</button><p id="rm-job-source" role="status"></p>
                         </div>
                         <label class="rm-opt"><input type="checkbox" id="rm-ai"> Suggest AI wording improvements
                             (requires configured model; may send resume content to the configured provider)</label>
@@ -2943,7 +3037,7 @@
                             provider. You can edit individual lines directly in the preview. Use the revision box for
                             AI-assisted changes. For new facts or major restructuring, update the original form/source
                             and generate again.</p>
-                        <div id="rm-proposals" hidden>
+                        <div id="rm-applied-changes" hidden></div><div id="rm-proposals" hidden>
                             <h4>Review proposed changes</h4>
                             <p>Nothing changes until you accept. Check every claim against your experience.</p>
                             <div id="rm-diff"></div><button class="btn btn-primary" type="button" id="rm-accept">Accept
@@ -3146,7 +3240,7 @@
 
                         <input type="password" id="elevenlabs-key-input" class="form-input" placeholder="sk_...">
 
-                        <span class="form-hint">Stored securely in your local browser session only.</span>
+                        <span class="form-hint">Stored in this browser. Use a dedicated, limited-quota key; never share it.</span>
 
                     </div>
 
@@ -3185,7 +3279,7 @@
 
                     <div class="form-group">
 
-                        <label>Preferred Indian English Voice (`en-IN`):</label>
+                        <label>Preferred browser voice (Indian English when installed):</label>
 
                         <select id="webspeech-voice-select" class="form-input">
 
@@ -3676,7 +3770,7 @@
                             <strong>Account Data Privacy</strong>
 
                             <p>All your mock interview recordings, ATS optimized resumes, PPT decks, and job application
-                                history are stored locally in your individual encrypted browser account.</p>
+                                history are stored locally in your individual browser profile on this device (not encrypted or synced).</p>
 
                         </div>
 
@@ -3699,7 +3793,7 @@
 
                             <label><i class="fa-solid fa-key"></i> New Password</label>
 
-                            <input type="password" id="set-new-pw" class="form-input"
+                            <input type="password" id="set-new-pw" minlength="6" class="form-input"
                                 placeholder="At least 6 characters">
 
                         </div>
@@ -3725,7 +3819,7 @@
 
                 <button class="btn btn-secondary" onclick="closeProfileSettingsModal()">Cancel</button>
 
-                <button class="btn btn-primary btn-glow" onclick="saveProfileSettings()">
+                <button class="btn btn-primary btn-glow" id="settings-save-button" onclick="saveProfileSettings()">
 
                     <i class="fa-solid fa-floppy-disk"></i> Save Profile Settings
 
@@ -3753,7 +3847,7 @@
 
             <div class="pres-header">
 
-                <div class="pres-title" id="pres-title">Design Thinking Presentation Deck</div>
+                <div class="pres-title" id="pres-title">Presentation Deck</div>
 
                 <div class="pres-controls">
 
@@ -3804,15 +3898,83 @@
 
 
 
+    <dialog id="ps-feedback-dialog" aria-labelledby="feedback-heading">
+        <form id="ps-feedback-form">
+            <h2 id="feedback-heading">Send feedback</h2>
+            <label for="ps-feedback-text">What would you like us to improve?</label>
+            <textarea id="ps-feedback-text" maxlength="1000" rows="5" required></textarea>
+            <p>Your name and message will be visible to administrators. Leave out personal details and passwords.</p>
+            <p role="alert" id="ps-feedback-error"></p>
+            <button type="submit" class="btn btn-primary">Send feedback</button>
+            <button id="ps-feedback-close" type="button" class="btn btn-secondary">Cancel</button>
+        </form>
+    </dialog>
+    <dialog id="ps-study-dialog" aria-labelledby="ps-study-title">
+        <h2 id="ps-study-title">Study tools available</h2>
+        <p id="ps-study-message"></p>
+        <form id="ps-study-form" hidden><div id="ps-study-fields"></div>
+            <p id="ps-study-error" role="alert"></p>
+            <button class="btn btn-primary" type="submit">Save and continue</button>
+            <button class="btn btn-secondary" id="study-logout" type="button">Sign out</button>
+        </form>
+        <div id="ps-study-actions">
+            <button class="btn btn-primary" id="study-ppt" type="button">Open AI PPT Maker</button>
+            <button class="btn btn-secondary" id="study-close" type="button">Close</button>
+        </div>
+    </dialog>
+    <dialog id="ps-admin-dialog" aria-labelledby="ps-admin-title">
+        <header class="ps-admin-header">
+            <h2 id="ps-admin-title">Administrator dashboard</h2>
+            <p id="ps-admin-status" role="status"></p>
+        </header>
+        <div id="ps-account-counts"></div>
+        <div class="admin-tabs" role="group" aria-label="Administration">
+            <button type="button" data-admin-page="accounts" aria-pressed="true">Accounts</button>
+            <button type="button" data-admin-page="modules" aria-pressed="false">Modules &amp; services</button>
+            <button type="button" data-admin-page="feedback" aria-pressed="false">Feedback</button>
+            <button type="button" data-admin-page="history" aria-pressed="false">Activity log</button>
+        </div>
+        <section id="admin-accounts" class="admin-page">
+        <div class="ps-filters">
+            <input type="search" id="ps-admin-search" aria-label="Search accounts" placeholder="Search by name or email">
+            <select id="ps-admin-filter" aria-label="Filter accounts">
+                <option value="">All accounts</option><option value="student">Study tools only</option>
+                <option value="full">Full access</option><option value="pending">Details needed</option>
+                <option value="disabled">Disabled</option>
+            </select>
+        </div>
+        <div class="ps-admin-table" tabindex="0" role="region" aria-label="Registered accounts"><table><thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Role</th><th scope="col">Access &amp; education</th><th scope="col">Status</th><th scope="col">Action</th></tr></thead><tbody id="ps-admin-users"></tbody></table></div>
+        </section>
+        <section id="admin-modules" class="admin-page" hidden>
+            <h3>Module availability</h3>
+            <p>Pausing blocks new server requests. Open pages reflect changes on reload. Age restrictions always apply.</p>
+            <div id="ps-module-list"></div>
+            <h3>Connected services</h3>
+            <p id="ps-services"></p>
+        </section>
+        <section id="admin-feedback" class="admin-page" hidden>
+            <h3>Feedback inbox</h3><p>Up to 100 messages, with open issues first.</p>
+            <div id="ps-inbox"></div>
+        </section>
+        <section id="admin-history" class="admin-page ps-admin-history" hidden><h3>Last 20 actions</h3><ol id="ps-admin-log"></ol></section>
+        <footer class="ps-admin-actions"><button class="btn btn-secondary" type="button" id="ps-admin-refresh">Refresh</button><button class="btn btn-primary" type="button" id="ps-admin-close">Close</button></footer>
+    </dialog>
     <script src="app.js"></script>
     <script src="api-keys.js"></script>
     <script src="ppt-upgrade.js"></script>
+    <script src="speech-fallback.js"></script>
     <script src="interview-upgrade.js"></script>
     <script src="avatar-stream.js"></script>
     <script src="gd-upgrade.js"></script>
     <script src="resume-upgrade.js"></script>
     <script src="jobs-upgrade.js"></script>
     <script src="dashboard-progress.js"></script>
+    <script src="doom.js"></script>
+    <script src="interface.js"></script>
+    <script src="deck-reader.js"></script>
+    <script src="deck-practice.js"></script>
+    <script src="study-access.js"></script>
+    <script src="auth-ui.js"></script>
 
 </body>
 

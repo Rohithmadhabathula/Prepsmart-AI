@@ -1,7 +1,7 @@
 """Real-time multi-portal Job & Internship aggregator.
 
 Fetches live active postings from:
-- JSearch (RapidAPI — indexes LinkedIn, Naukri, Indeed, Glassdoor) when JSEARCH_API_KEY / RAPIDAPI_KEY is set
+- JSearch (OpenWeb Ninja or RapidAPI; publisher coverage varies)
 - Adzuna (India / Global) when ADZUNA_APP_ID + ADZUNA_APP_KEY are set
 - LinkedIn Public Guest Jobs search (keyless HTML fragment parser)
 - Indeed RSS feeds (keyless XML when reachable)
@@ -12,6 +12,9 @@ from datetime import datetime, timezone
 from html import unescape
 from html.parser import HTMLParser
 import json
+import hashlib
+import time
+import threading
 import os
 import re
 import urllib.error
@@ -263,24 +266,47 @@ def _fetch_linkedin_guest(query: str, location: str, opp_type: str, user_skills:
     return 'LinkedIn', items
 
 
-def _fetch_jsearch(query: str, location: str, opp_type: str, api_key: str, user_skills: list[str]) -> tuple[str, list[dict]]:
+_jsearch_cache = {}
+_jsearch_lock = threading.Lock()
+
+def _fetch_jsearch(query: str, location: str, opp_type: str, api_key: str, user_skills: list[str], direct=False) -> tuple[str, list[dict]]:
     q = f'{query or "software engineer"} {"internship" if opp_type == "internship" else ""} in {location or "India"}'.strip()
     params = {'query': q, 'page': '1', 'num_pages': '1', 'date_posted': 'month'}
     if opp_type == 'internship':
         params['employment_types'] = 'INTERN'
     elif opp_type == 'job':
         params['employment_types'] = 'FULLTIME'
-    url = 'https://jsearch.p.rapidapi.com/search?' + urllib.parse.urlencode(params)
-    _, raw = _http_get(
-        url,
-        headers={'X-RapidAPI-Key': api_key, 'X-RapidAPI-Host': 'jsearch.p.rapidapi.com'},
-        timeout=9,
-    )
-    data = json.loads(raw.decode('utf-8')).get('data') or []
+    if direct:
+        base = 'https://api.openwebninja.com/jsearch/search-v2'
+        headers = {'X-API-Key': api_key}
+    else:
+        base = 'https://jsearch.p.rapidapi.com/search-v2'
+        headers = {'X-RapidAPI-Key': api_key, 'X-RapidAPI-Host': 'jsearch.p.rapidapi.com'}
+    url = base + '?' + urllib.parse.urlencode(params)
+    # Cache raw listings, not candidate-specific matching scores or credentials.
+    cache_key = (url, hashlib.sha256(api_key.encode()).hexdigest())
+    with _jsearch_lock:
+        cached = _jsearch_cache.get(cache_key)
+    if cached and time.monotonic() < cached[0]:
+        data = cached[1]
+    else:
+        _, raw = _http_get(url, headers=headers, timeout=12)
+        result = json.loads(raw.decode('utf-8'))
+        data = result.get('data')
+        if not isinstance(data, list):
+            raise ValueError('Unexpected job search provider response.')
+        with _jsearch_lock:
+            if len(_jsearch_cache) >= 64:
+                _jsearch_cache.pop(next(iter(_jsearch_cache)), None)
+            _jsearch_cache[cache_key] = (time.monotonic() + 300, data)
     items = []
     for j in data[:20]:
+        if not isinstance(j, dict):
+            continue
         emp_types = ' '.join(j.get('job_employment_types') or [])
-        t = _detect_type(j.get('job_title', ''), j.get('job_employment_type', '') + ' ' + emp_types)
+        t = _detect_type(j.get('job_title', ''), (j.get('job_employment_type') or '') + ' ' + emp_types)
+        if opp_type != 'all' and t != opp_type:
+            continue
         portal = _normalize_portal(j.get('job_publisher', ''), j.get('job_apply_link', ''))
         loc = j.get('job_location') or ', '.join(x for x in (j.get('job_city'), j.get('job_state'), j.get('job_country')) if x)
         sal = j.get('job_salary_string') or ''
@@ -302,7 +328,7 @@ def _fetch_jsearch(query: str, location: str, opp_type: str, api_key: str, user_
         )
         if it:
             items.append(it)
-    return 'JSearch (LinkedIn/Naukri/Indeed)', items
+    return 'JSearch (OpenWeb Ninja)' if direct else 'JSearch (RapidAPI)', items
 
 
 def _fetch_adzuna(query: str, location: str, opp_type: str, app_id: str, app_key: str, user_skills: list[str]) -> tuple[str, list[dict]]:
@@ -544,12 +570,18 @@ def live_jobs():
         raw_skills = [x.strip() for x in raw_skills.split(',') if x.strip()]
     user_skills = [str(s).strip() for s in raw_skills[:30] if str(s).strip()]
 
+    from auth_store import secure_mode
+    if secure_mode():
+        d = {k:v for k,v in d.items() if k not in ('jsearch_key','adzuna_app_id','adzuna_app_key')}
+    direct_key = os.environ.get('OPENWEBNINJA_API_KEY', '').strip()
     jsearch_key = str(d.get('jsearch_key') or os.environ.get('JSEARCH_API_KEY') or os.environ.get('RAPIDAPI_KEY') or '').strip()
     adzuna_id = str(d.get('adzuna_app_id') or os.environ.get('ADZUNA_APP_ID') or '').strip()
     adzuna_key = str(d.get('adzuna_app_key') or os.environ.get('ADZUNA_APP_KEY') or '').strip()
 
     tasks = []
-    if jsearch_key:
+    if direct_key:
+        tasks.append(lambda: _fetch_jsearch(query, location, opp_type, direct_key, user_skills, direct=True))
+    elif jsearch_key:
         tasks.append(lambda: _fetch_jsearch(query, location, opp_type, jsearch_key, user_skills))
     if adzuna_id and adzuna_key:
         tasks.append(lambda: _fetch_adzuna(query, location, opp_type, adzuna_id, adzuna_key, user_skills))
@@ -592,7 +624,7 @@ def live_jobs():
         'jobs': all_items[:45],
         'sources': sources_ok,
         'syncedAt': datetime.now(timezone.utc).isoformat(),
-        'jsearchConfigured': bool(jsearch_key),
+        'jsearchConfigured': bool(direct_key or jsearch_key),
         'adzunaConfigured': bool(adzuna_id and adzuna_key),
         'portalLinks': _portal_search_links(query, location, opp_type),
     })

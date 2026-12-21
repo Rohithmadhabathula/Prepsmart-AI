@@ -1,14 +1,9 @@
 {
   "version": 2,
-  "rewrites": [
-    {
-      "source": "/api/health",
-      "destination": "/api/health.py"
-    },
-    {
-      "source": "/(.*)",
-      "destination": "/$1"
+  "functions": {
+    "api/index.py": {
+      "includeFiles": "{server.py,auth_store.py,auth_api.py,*_ai.py,assets/**}",
+      "maxDuration": 60
     }
-  ]
+  }
 }
-
