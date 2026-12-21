@@ -73,8 +73,10 @@
         $('deck-answer').open=false;
         $('deck-answer').querySelector('p').textContent=s.coach?.answer||s.answer;
         ai.disabled=s.missing || s.busy;
-        ai.textContent=s.busy?'Preparing…':s.coach?'Refresh AI coaching':'Get AI coaching for this slide';
-        $('deck-ai-status').textContent=s.error||'';
+        ai.textContent=s.busy?'Preparing…':s.error?'Retry AI coaching':s.coach?'Refresh AI coaching':'Get AI coaching for this slide';
+        ai.setAttribute('aria-busy',String(!!s.busy));
+        $('deck-ai-status').setAttribute('role','status');
+        $('deck-ai-status').textContent=s.busy?'Analyzing slide content and preparing your speaking guide…':s.error||(s.coach?'AI coaching ready. Review your speaker notes and practice question.':'');
     }
     function outline() {
         index.replaceChildren(...imported.slides.map((s,i)=>new Option((i+1)+'. '+excerpt(s.title,55),i)));
@@ -119,22 +121,25 @@
     };
     ai.onclick=async()=>{
         if(!imported || pptMock)return;
-        const i=AppState.currentSlideIdx,s=imported.slides[i];
+        const deck=imported,i=AppState.currentSlideIdx,s=deck.slides[i];
         if(s.missing || s.busy)return;
         coaching?.abort();
         const controller=coaching=new AbortController();
-        const timer=setTimeout(()=>controller.abort(),35000);
+        let timedOut=false;
+        const timer=setTimeout(()=>{timedOut=true;controller.abort();},45000);
         s.busy=true;s.error='';display(imported,i,false);
         try{
             const response=await fetch('/api/ppt/prepare',{
                 method:'POST',headers:{'Content-Type':'application/json'},signal:controller.signal,
-                body:JSON.stringify({title:s.title,text:s.bullets.join('\n').slice(0,4500),notes:s.original.slice(0,2000),
-                    next_title:imported.slides[i+1]?.title||'',ai_config:pptGetAIConfig()})
+                body:JSON.stringify({title:s.title,text:(s.bullets.join('\n')||s.original||s.title).slice(0,4500),notes:s.original.slice(0,2000),
+                    next_title:deck.slides[i+1]?.title||'',ai_config:pptGetAIConfig()})
             });
-            const data=await response.json();
-            if(!response.ok || !['script','question','answer','tip','transition'].every(k=>typeof data[k]==='string'&&data[k].trim())) throw Error();
-            if(coaching===controller){s.coach=data;s.notes=data.script;}
-        }catch(e){s.error='AI coaching is unavailable. You can still use the slide guide.';}
+            let data;
+            try{data=await response.json();}catch(_){throw Error('Coaching service returned an invalid response (HTTP '+response.status+').');}
+            if(!response.ok)throw Error(typeof data?.error==='string'?data.error:'Coaching request failed (HTTP '+response.status+').');
+            if(!data || !['script','question','answer','tip','transition'].every(k=>typeof data[k]==='string'&&data[k].trim()))throw Error('AI returned an incomplete coaching guide.');
+            if(coaching===controller && imported===deck){s.coach=data;s.notes=data.script;}
+        }catch(e){if(coaching===controller && imported===deck)s.error=(timedOut?'AI coaching timed out.':e.message||'AI coaching unavailable.')+' Retry or use the local slide guide.';}
         finally{
             clearTimeout(timer);s.busy=false;
             if(coaching===controller)coaching=null;
