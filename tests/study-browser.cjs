@@ -18,7 +18,7 @@ const {once}=require('node:events');
         const page=await browser.newPage({viewport:{width,height:900}});
         page.on('pageerror',e=>errors.push(e.message));
         page.setDefaultTimeout(16000);
-        await page.addInitScript(()=>{window.calls=0;navigator.mediaDevices.getUserMedia=async()=>{window.calls++;throw Error('No devices');};});
+        await page.addInitScript(()=>{window.calls=0;window.SpeechRecognition=undefined;window.webkitSpeechRecognition=undefined;navigator.mediaDevices.getUserMedia=async()=>{window.calls++;throw Error('No devices');};});
         await page.route('**/*',route=>{
             const url=route.request().url();
             if(!url.startsWith(base+'/'))return route.abort();
@@ -72,7 +72,7 @@ const {once}=require('node:events');
     assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
     await p.click('#deck-ai');await p.waitForFunction(()=>document.querySelector('#deck-question').textContent==='How much?');
     assert.match(await p.textContent('#slide-speaker-notes'),/fifty litres/);
-    provider=false;await p.click('#deck-ai');await p.waitForFunction(()=>document.querySelector('#deck-ai-status').textContent.includes('unavailable'));
+    provider=false;await p.click('#deck-ai');await p.waitForFunction(()=>document.querySelector('#deck-ai-status').textContent.includes('Test offline') && document.querySelector('#deck-ai-status').textContent.includes('local slide guide'));
     assert.match(await p.textContent('#slide-speaker-notes'),/fifty litres/);
     await p.selectOption('#deck-index','1');assert.match(await p.textContent('#slide-content'),/A & B/);
     await p.selectOption('#deck-index','2');await p.fill('#deck-description','Water diagram');await p.click('#deck-add');
