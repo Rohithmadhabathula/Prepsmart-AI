@@ -284,15 +284,26 @@
     }
 
     async function request(path, payload, signal) {
-        const r = await fetch('/api/interview/' + path, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload),
-            signal
-        });
-        const j = await r.json();
-        if (!r.ok) throw Error(j.error || 'AI request failed');
-        return j;
+        const controller = new AbortController();
+        const cancel = () => controller.abort();
+        if (signal?.aborted) cancel();
+        else signal?.addEventListener('abort', cancel, { once: true });
+        const timer = setTimeout(cancel, path === 'next' ? 18000 : 35000);
+        try {
+            const r = await fetch('/api/interview/' + path, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload),
+                signal: controller.signal
+            });
+            const j = await r.json();
+            if (!r.ok) throw Error(j.error || 'AI request failed');
+            if (path === 'next' && (typeof j.question !== 'string' || !j.question.trim())) throw Error('No question returned');
+            return j;
+        } finally {
+            clearTimeout(timer);
+            signal?.removeEventListener('abort', cancel);
+        }
     }
 
     async function extract(file) {
@@ -654,11 +665,6 @@
             if (s.pressure === 'high') { j = {question: clientFallbackQuestion(s), diagram:null, fallback:true}; } else j = await request('next', { ...data(s), allow_fallback: allowFallback }, s.controller.signal);
         } catch (e) {
             if (!alive(s)) return;
-            if (s.turns.length === 0) {
-                $('iv-setup-status').textContent = 'Interview could not fetch opening question: ' + e.message;
-                finish(s, e.message, false);
-                return;
-            }
             s.usedFallback = true;
             j = { question: clientFallbackQuestion(s), diagram: null, fallback: true };
         }
