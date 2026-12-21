@@ -1594,12 +1594,30 @@ async function pptMockStart() {
     pptEl('ppt-camera').srcObject = m.stream.getVideoTracks().length ? m.stream : null;
     if(m.stream.getVideoTracks().length) pptEl('ppt-camera').play().catch(()=>{});
     if(m.audioContext?.state==='suspended')m.audioContext.resume().catch(()=>{});
-    m.ready = true; pptStartDelivery(m); pptMockSlide();
+    m.ready = true;
+    let cloud = pptEl('ppt-cloud-record');
+    if(!cloud){cloud=document.createElement('button');cloud.id='ppt-cloud-record';cloud.type='button';cloud.className='btn btn-secondary';cloud.textContent='Record with Whisper';cloud.onclick=pptRecordCloud;pptEl('ppt-transcript').after(cloud);}
+    cloud.disabled=!window.PrepSpeech||!m.stream.getAudioTracks().length;
+    pptStartDelivery(m); pptMockSlide();
 }
 function pptMockSlide() { const m = pptMock; if (!m?.ready) return; AppState.currentSlideIdx = m.idx; renderCurrentSlide(); pptEl('slide-dots').style.pointerEvents = 'none'; pptEl('ppt-transcript').value = ''; m.start = Date.now(); m.metrics = pptFreshMetrics(); pptEl('ppt-mock-status').textContent = `Present slide ${m.idx + 1} of ${m.deck.slides.length}. Speak naturally or type your response if speech recognition is unavailable. For delivery analysis, speak for at least a few seconds.`; const SR = window.SpeechRecognition || window.webkitSpeechRecognition; if (SR) { let r; try { r = new SR(); } catch (_) { pptEl('ppt-mock-status').textContent = 'Voice transcription could not initialize. Type your transcript; acoustic analysis can continue.'; return; } m.rec = r; r.lang = 'en-IN'; r.continuous = true; r.interimResults = true; let previousInterim = ''; r.onresult = e => { if (pptMock !== m || m.rec !== r) return; const field = pptEl('ppt-transcript'); if (previousInterim && field.value.endsWith(previousInterim)) field.value = field.value.slice(0,-previousInterim.length); let interim = ''; for (let i = e.resultIndex; i < e.results.length; i++) { if (e.results[i].isFinal) field.value += ' ' + e.results[i][0].transcript; else interim += ' ' + e.results[i][0].transcript; } previousInterim = interim; field.value += interim; }; r.onerror = () => { if (pptMock === m && m.rec === r) pptEl('ppt-mock-status').textContent = 'Speech recognition unavailable; type or correct your transcript. Acoustic analysis can continue independently.'; }; try { r.start(); } catch (e) { m.rec = null; pptEl('ppt-mock-status').textContent = 'Voice transcription could not start. Type or correct your transcript.'; } } else { pptEl('ppt-mock-status').textContent = 'Browser transcription unavailable. Type your transcript; acoustic analysis can continue.'; } }
-function pptMockCancel() { const m = pptMock; pptMock = null; document.querySelector('.ppt-viewer-panel')?.classList.remove('ppt-mock-fullscreen'); if (m) { if (m.rec) { m.rec.onresult = null; m.rec.onerror = null; try { m.rec.abort(); } catch (e) { } } pptStopDelivery(m); if (m.stream) m.stream.getTracks().forEach(t => t.stop()); } pptEl('ppt-camera').srcObject = null; pptEl('ppt-mock').hidden = true; pptEl('slide-dots').style.pointerEvents = ''; if (m) renderCurrentSlide(); }
+async function pptRecordCloud(){
+    const m=pptMock;if(!m?.ready||m.cloudRecording||!window.PrepSpeech)return;
+    const idx=m.idx,ctrl=new AbortController(),button=pptEl('ppt-cloud-record');
+    m.cloudRecording=ctrl;button.disabled=true;
+    if(m.rec){m.rec.onresult=m.rec.onerror=m.rec.onend=null;try{m.rec.abort();}catch(_){}m.rec=null;}
+    pptEl('ppt-mock-status').textContent='Whisper recording: speak for up to 20 seconds after confirming.';
+    try{
+        const t=await window.PrepSpeech.record(m.stream,{duration:20,signal:ctrl.signal});
+        if(pptMock!==m||m.idx!==idx||ctrl.signal.aborted)return;
+        if(t){const field=pptEl('ppt-transcript');field.value=(field.value+' '+t).trim();}
+        pptEl('ppt-mock-status').textContent=t?'Transcript ready. Review or record another segment.':'No new transcript. You can type or record again.';
+    }catch(e){if(pptMock===m&&m.idx===idx)pptEl('ppt-mock-status').textContent=e.message+' You can type your transcript.';}
+    finally{if(m.cloudRecording===ctrl)m.cloudRecording=null;if(pptMock===m&&m.idx===idx)button.disabled=false;}
+}
+function pptMockCancel() { const m = pptMock; m?.cloudRecording?.abort(); pptMock = null; document.querySelector('.ppt-viewer-panel')?.classList.remove('ppt-mock-fullscreen'); if (m) { if (m.rec) { m.rec.onresult = null; m.rec.onerror = null; try { m.rec.abort(); } catch (e) { } } pptStopDelivery(m); if (m.stream) m.stream.getTracks().forEach(t => t.stop()); } pptEl('ppt-camera').srcObject = null; pptEl('ppt-mock').hidden = true; pptEl('slide-dots').style.pointerEvents = ''; if (m) renderCurrentSlide(); }
 async function pptMockNext() {
-    const m = pptMock; if (!m?.ready) return; const transcript = pptEl('ppt-transcript').value.trim(); if (!transcript) { showToast('Provide your spoken transcript or typed response first.', 'warn'); return; } if (m.rec) { m.rec.onresult = null; m.rec.onerror = null; try { m.rec.abort(); } catch (e) { } m.rec = null; }
+    const m = pptMock; if (!m?.ready) return; if(m.cloudRecording){showToast('Wait for Whisper transcription or cancel practice.','warn');return;} const transcript = pptEl('ppt-transcript').value.trim(); if (!transcript) { showToast('Provide your spoken transcript or typed response first.', 'warn'); return; } if (m.rec) { m.rec.onresult = null; m.rec.onerror = null; try { m.rec.abort(); } catch (e) { } m.rec = null; }
     m.records.push({ slide: m.deck.slides[m.idx], transcript, seconds: Math.max(1, (Date.now() - m.start) / 1000), delivery: pptSummarize(m.metrics) }); m.idx++; if (m.idx < m.deck.slides.length) { pptMockSlide(); return; }
     const out = pptEl('ppt-results');
     try {pptMockCancel();} catch(e){pptMock=null;document.querySelector('.ppt-viewer-panel')?.classList.remove('ppt-mock-fullscreen');}
