@@ -737,7 +737,8 @@
             $('iv-status').textContent = 'Type your answer below and click "Finish answer" when done.';
             return;
         }
-        const r = new SR();
+        let r;
+        try { r = new SR(); } catch (_) { $('iv-status').textContent = 'Voice transcription unavailable. Type your answer below.'; return; }
         s.rec = r;
         r.lang = 'en-IN';
         r.continuous = true;
@@ -779,8 +780,10 @@
         r.onerror = e => {
             if (!alive(s) || s.rec !== r) return;
             if (e.error === 'no-speech' || e.error === 'aborted') return;
+            if (s.interim) { appendVoiceSegment(s, s.interim); s.interim = ''; }
             stopRecognition(s);
-            $('iv-status').textContent = `Voice capture paused (${e.error}); type or finish editing below and click "Finish answer".`;
+            const reason = ({'not-allowed':'microphone permission denied','service-not-allowed':'browser transcription service blocked','network':'transcription service network error','audio-capture':'microphone unavailable'})[e.error] || e.error;
+            $('iv-status').textContent = `Voice capture paused (${reason}); type or finish editing below and click "Finish answer".`;
         };
 
         try {
