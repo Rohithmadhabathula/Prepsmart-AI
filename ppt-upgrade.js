@@ -1158,34 +1158,41 @@ function pptBuildLocalOutline(topic, audience, count, notes) {
 }
 
 async function pptRequest(path, data) {
-    let r;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 45000);
     try {
-        r = await fetch('/api/ppt/' + path, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(data)
-        });
-    } catch (netErr) {
-        const err = new Error('The AI API is unreachable. On the deployed site, check the deployment and API Keys; for local use, start python server.py.');
-        err.code = 'backend_unreachable';
-        throw err;
+        let r;
+        try {
+            r = await fetch('/api/ppt/' + path, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data),
+                signal: controller.signal
+            });
+        } catch (netErr) {
+            const err = new Error(controller.signal.aborted
+                ? 'The PPT AI request timed out. Please retry.'
+                : 'The AI API is unreachable. Check the deployment and API configuration.');
+            err.code = 'backend_unreachable';
+            throw err;
+        }
+        const ct = r.headers.get('content-type') || '';
+        if (!ct.includes('application/json')) {
+            const err = new Error('PPT API unavailable (HTTP ' + r.status + '). Check the deployment.');
+            err.code = 'backend_unreachable';
+            throw err;
+        }
+        const j = await r.json();
+        if (!r.ok) {
+            const err = new Error(j.error || 'AI request failed');
+            err.code = j.code || 'request_failed';
+            err.canFallback = Boolean(j.can_fallback);
+            throw err;
+        }
+        return j;
+    } finally {
+        clearTimeout(timer);
     }
-
-    const ct = r.headers.get('content-type') || '';
-    if (!ct.includes('application/json')) {
-        const err = new Error('PPT API unavailable. Check the deployment or start python server.py for local use.');
-        err.code = 'backend_unreachable';
-        throw err;
-    }
-
-    const j = await r.json();
-    if (!r.ok) {
-        const err = new Error(j.error || 'AI request failed');
-        err.code = j.code || 'request_failed';
-        err.canFallback = Boolean(j.can_fallback);
-        throw err;
-    }
-    return j;
 }
 
 async function pptApplyGeneratedDeck(topic, count, audience, slides, modeLabel, statusKind, statusMsg, actions = []) {
