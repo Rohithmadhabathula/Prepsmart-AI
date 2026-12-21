@@ -76,7 +76,7 @@
         if(busy)return;busy=true;const t=++operation;
         const prefix=kind==='login'?'login':'reg';
         const data={email:$(prefix+'-email').value.trim(),password:$(prefix+'-password').value};
-        if(kind==='register'){data.name=$('reg-name').value.trim();data.domain=$('reg-domain').value.trim();data.age=$('reg-age').valueAsNumber;data.education=$('reg-education').value;}
+        if(kind==='register'){data.name=$('reg-name').value.trim();data.domain='';data.age=$('reg-age').valueAsNumber;data.education=$('reg-education').value;}
         const button=document.querySelector('#form-'+(kind==='login'?'login':'register')+' button[type=submit]');
         if(button)button.disabled=true;
         try{const j=await request('auth/'+kind,data);if(t===operation){$(prefix+'-password').value='';activate(j.user);}}
