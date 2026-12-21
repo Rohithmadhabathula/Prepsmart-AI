@@ -7009,6 +7009,7 @@ async function startJAMChallenge() {
         if(started || !AppState.isJAMActive || jamWebcamStream !== sessionStream)return;
         started = true;
         clearTimeout(promptTimeout);
+        stopAllSpeech(); // Never transcribe the coach if the prompt watchdog starts the speech timer.
         const deadline = Date.now() + 60000;
 
         // Start 60s Countdown Timer after prompt
