@@ -154,7 +154,7 @@
   <p class="iv-muted">The panel waits patiently until you finish answering each question and click <strong>Finish answer</strong>. Overall scores and feedback are shown only after the full interview completes.</p>
   <div class="iv-actions">
     <button class="btn btn-primary" id="iv-start">Start interview</button>
-    <button type="button" class="btn btn-secondary" onclick="window.openAPIKeysModal?.()">API Keys &amp; AI Settings</button>
+    <button type="button" class="btn btn-secondary" data-client-ai-settings hidden style="display:none" onclick="window.openAPIKeysModal?.()">API Keys &amp; AI Settings</button>
   </div>
   <p id="iv-setup-status" role="status"></p>
 </div>
@@ -1216,11 +1216,11 @@
         const reportController = new AbortController();
         const reportDeadline = setTimeout(()=>reportController.abort(), 190000);
         try {
-            const j = await request('report', data(s),reportController.signal);
+            const j = await request('report', {...data(s),review_version:1},reportController.signal);
             if (!Number.isFinite(j.score) || typeof j.feedback !== 'string' || !j.feedback.trim()) throw Error('AI returned an incomplete report.');
             try { window.PrepProgress?.score(s.progressOwner, progressId, j.score); } catch(e) {}
             if (token === generation) {
-                $('iv-ai').textContent = `Overall Content Assessment: ${j.score}/100 (AI coaching estimate)\n${j.feedback}`;
+                $('iv-ai').textContent = `Overall Content Assessment: ${j.score}/100 (AI coaching estimate)\n${j.feedback}\n\n${window.PrepAnswerReview?.format(j.reviews)||'Per-answer review unavailable.'}`;
             }
         } catch (e) {
             if (token === generation) $('iv-ai').textContent = 'AI evaluation unavailable: '+(e.message||'Request failed')+'. Your captured answers remain above.';

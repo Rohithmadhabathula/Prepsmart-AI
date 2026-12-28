@@ -949,22 +949,10 @@ function pptRemoveCurrentSlideImage() {
     renderCurrentSlide();
 }
 
-function pptLoadSavedAIConfig() {
-    try {
-        const parsed = JSON.parse(localStorage.getItem(pptAIConfigStorageKey) || '{}');
-        if (parsed && typeof parsed === 'object') {
-            return {
-                provider: typeof parsed.provider === 'string' ? parsed.provider : 'auto',
-                model: typeof parsed.model === 'string' ? parsed.model : '',
-                base_url: typeof parsed.base_url === 'string' ? parsed.base_url : '',
-                api_key: typeof parsed.api_key === 'string' ? parsed.api_key : ''
-            };
-        }
-    } catch (e) { }
-    return { provider: 'auto', model: '', base_url: '', api_key: '' };
-}
+function pptLoadSavedAIConfig() { return window.PrepAIConfig?.get?.() || {provider:'auto',model:'',base_url:'',api_key:''}; }
 
 function pptGetAIConfig() {
+    if (!window.PrepAIConfig?.localSettingsAllowed?.()) return pptLoadSavedAIConfig();
     const providerEl = pptEl('ppt-provider-select');
     if (!providerEl) return pptLoadSavedAIConfig();
     return {
@@ -986,13 +974,13 @@ function pptSyncProviderFields() {
 
 function pptSaveAIConfig() {
     const cfg = pptGetAIConfig();
-    try { localStorage.setItem(pptAIConfigStorageKey, JSON.stringify(cfg)); } catch (e) { }
+    window.PrepAIConfig?.set?.(cfg);
     pptRefreshAIStatus();
     window.PrepAIConfig?.refreshStatus?.();
 }
 
 function pptResetAIConfig() {
-    try { localStorage.removeItem(pptAIConfigStorageKey); } catch (e) { }
+    window.PrepAIConfig?.set?.({provider:'auto'});
     if (pptEl('ppt-provider-select')) pptEl('ppt-provider-select').value = 'auto';
     if (pptEl('ppt-model-input')) pptEl('ppt-model-input').value = '';
     if (pptEl('ppt-base-url-input')) pptEl('ppt-base-url-input').value = '';
@@ -1038,16 +1026,16 @@ async function pptRefreshAIStatus() {
         } else if (s.ollama_running) {
             badge.className = 'ppt-ai-badge is-offline';
             badge.textContent = 'Ollama: No Model';
-            if (help) help.textContent = 'Ollama is running, but no models are pulled. Run: ollama pull qwen2.5:7b (or select Gemini/Groq/OpenAI above).';
+            if (help) help.textContent = 'Local Ollama has no model. Ask the administrator to install a model or configure Groq/OpenRouter.';
         } else {
             badge.className = 'ppt-ai-badge is-offline';
             badge.textContent = 'AI Offline';
-            if (help) help.textContent = 'Ollama is not running and no server API key is set. Choose Gemini/Groq/OpenAI above or use Outline mode.';
+            if (help) help.textContent = 'AI is not configured. Ask the administrator to configure a supported free provider (Groq/OpenRouter), or use Outline mode.';
         }
     } catch (e) {
         badge.className = 'ppt-ai-badge is-offline';
         badge.textContent = 'Server Offline';
-        if (help) help.textContent = 'Start "python server.py" and open http://127.0.0.1:5050 for AI generation, or generate an offline outline from your notes.';
+        if (help) help.textContent = 'AI service unavailable. Retry or generate an offline outline from your notes.';
     }
 }
 
@@ -1195,7 +1183,7 @@ async function pptRequest(path, data) {
     }
 }
 
-async function pptApplyGeneratedDeck(topic, count, audience, slides, modeLabel, statusKind, statusMsg, actions = []) {
+async function pptApplyGeneratedDeck(topic, count, audience, slides, modeLabel, statusKind, statusMsg, actions = [], guard = () => true) {
     const visualMode = pptEl('ppt-visual-mode')?.value || 'smart';
     const deck = {
         title: topic,
@@ -1220,15 +1208,21 @@ async function pptApplyGeneratedDeck(topic, count, audience, slides, modeLabel, 
         await pptPopulateDeckVisuals(deck, visualMode);
     }
 
-    if (window.PrepDeck?.uploading()) return;
+    if (window.PrepDeck?.uploading() || !guard()) return false;
     AppState.currentDeck = deck;
     AppState.currentSlideIdx = 0;
     renderCurrentSlide();
     pptSetGenStatus(statusKind, statusMsg, actions);
+    return true;
 }
 
+let pptGeneration=0;
 async function generateAIDeck() {
+    const generation=++pptGeneration;
     const progressOwner = window.PrepProgress?.owner();
+    const stillCurrent=()=>generation===pptGeneration && progressOwner===window.PrepProgress?.owner();
+    let recorded=false;
+    const applyDeck=async (...args)=>{const ok=await pptApplyGeneratedDeck(...args.slice(0,7),args[7]||[],stillCurrent);if(ok && stillCurrent() && !recorded){recorded=true;try{window.PrepProgress?.add(progressOwner,'deck',{detail:topic,count});}catch(_){}}return ok;};
     const topic = pptEl('ppt-topic-input').value.trim();
     const count = Number(pptEl('ppt-count-select').value);
     const audience = pptEl('ppt-audience-select').value;
@@ -1251,8 +1245,9 @@ async function generateAIDeck() {
     pptEl('ppt-progress-text').textContent = 'Generating slide content from your prompt…';
 
     const openSettingsAction = {
-        label: 'Configure AI Provider',
+        label: window.PrepAIConfig?.localSettingsAllowed?.()?'Configure AI Provider':'AI provider status',
         onClick: () => {
+            if(!window.PrepAIConfig?.localSettingsAllowed?.()){showToast('AI providers are managed by the administrator.','info');return;}
             const det = pptEl('ppt-ai-settings');
             if (det) {
                 det.open = true;
@@ -1271,12 +1266,13 @@ async function generateAIDeck() {
             ai_config: aiCfg,
             allow_fallback: aiCfg.provider === 'auto'
         });
+        if(!stillCurrent())return;
         if (!Array.isArray(j.slides) || j.slides.length !== count) {
             throw Error('Invalid slide count returned.');
         }
 
         if (j.mode === 'outline') {
-            await pptApplyGeneratedDeck(
+            await applyDeck(
                 topic,
                 count,
                 audience,
@@ -1286,9 +1282,9 @@ async function generateAIDeck() {
                 j.warning || 'No AI model connected — built a structured outline from your topic and notes.',
                 [openSettingsAction]
             );
-            showToast('Generated structured slide outline with visuals.', 'info');
+            if(stillCurrent() && recorded)showToast('Generated structured slide outline with visuals.', 'info');
         } else {
-            await pptApplyGeneratedDeck(
+            await applyDeck(
                 topic,
                 count,
                 audience,
@@ -1297,13 +1293,13 @@ async function generateAIDeck() {
                 'success',
                 `Generated ${count} slides on "${topic}" using ${j.provider || 'AI'} (${j.model || 'model'}). Review facts before presenting.`
             );
-            showToast('AI deck and slide visuals generated!', 'success');
+            if(stillCurrent() && recorded)showToast('AI deck and slide visuals generated!', 'success');
         }
-        window.PrepProgress?.add(progressOwner, 'deck', { detail: topic, count });
     } catch (e) {
+        if(!stillCurrent())return;
         if (e.code === 'backend_unreachable') {
             const localSlides = pptBuildLocalOutline(topic, audience, count, notes);
-            await pptApplyGeneratedDeck(
+            await applyDeck(
                 topic,
                 count,
                 audience,
@@ -1313,18 +1309,18 @@ async function generateAIDeck() {
                 e.message + ' Built a local structured outline from your topic and notes instead.',
                 [openSettingsAction]
             );
-            showToast('Server offline — built local slide outline with visuals.', 'info');
-            window.PrepProgress?.add(progressOwner, 'deck', { detail: topic, count });
+            if(stillCurrent() && recorded)showToast('Server offline — built local slide outline with visuals.', 'info');
         } else {
             showToast(e.message, 'warn');
             pptEl('ppt-coach-status').textContent = e.message;
-            pptSetGenStatus('error', e.message, [
+            pptSetGenStatus('error', e.message+' The visible deck is the previous/sample preview until a new deck is generated.', [
                 openSettingsAction,
                 {
                     label: 'Build Outline from My Notes Instead',
                     onClick: async () => {
+                        if(!stillCurrent() || recorded)return;
                         const localSlides = pptBuildLocalOutline(topic, audience, count, notes);
-                        await pptApplyGeneratedDeck(
+                        await applyDeck(
                             topic,
                             count,
                             audience,

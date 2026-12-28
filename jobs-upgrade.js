@@ -11,27 +11,31 @@
     let hasFetchedOnce = false;
 
     function collectCandidateSkills() {
-        const set = new Set();
-        const resumeSkills = ($('rm-skills')?.value || '').split(/[,\n;|]+/);
-        for (const s of resumeSkills) {
-            const c = s.trim();
-            if (c && c.length <= 30) set.add(c);
-        }
-        const activeUser = typeof AppState !== 'undefined' ? (AppState.currentUserData || AppState.currentUser) : null;
-        if (activeUser?.domain) {
-            for (const w of String(activeUser.domain).split(/[&,|]+/)) {
-                const c = w.trim();
-                if (c.length >= 2) set.add(c);
-            }
-        }
-        if (typeof AppState !== 'undefined' && Array.isArray(AppState.jobsList)) {
-            const afSkills = ($('af-skills')?.value || '').split(',');
-            for (const s of afSkills) {
-                const c = s.trim();
-                if (c && set.size < 16) set.add(c);
-            }
-        }
-        return [...set];
+        const exec = AppState.currentUserData?.executiveResume || {};
+        const facts=window.PrepResume?.candidateFacts?.();
+        return [...new Set([
+            ...String(facts?.skills || $('rm-skills')?.value || '').split(/[,\n;|]+/),
+            ...Object.values(exec.skills || {}).flatMap(v => typeof v === 'string' ? v.split(/[,\n;|]+/) : [])
+        ].map(s=>s.trim()).filter(s=>s && s.length<=80))].slice(0,80);
+    }
+
+    const clean = v => typeof v === 'string' ? v.trim() : '';
+    const safeURL = v => {try {const u=new URL(v);return ['http:','https:'].includes(u.protocol)?u.href:'';}catch(_){return '';}};
+    function formatEntries(value, keys) {
+        return Array.isArray(value) ? value.map(v=>typeof v==='string'?v:keys.map(k=>clean(v?.[k])).filter(Boolean).join(' — ')).filter(Boolean).join('; ') : clean(value);
+    }
+    function coverLetter(job) {
+        const v=k=>clean($('af-'+k)?.value);
+        const details=[];
+        if(v('education'))details.push('My education: '+v('education')+'.');
+        if(v('exp'))details.push('My experience: '+v('exp')+'.');
+        if(v('skills'))details.push('Relevant skills I can offer: '+v('skills')+'.');
+        const body=['Dear Hiring Team'+(clean(job.company)?' at '+job.company:'')+',',
+            'I am writing to express my interest in the '+job.title+' opportunity.',
+            ...details,'I would welcome the opportunity to discuss how my background fits the role.',
+            'Sincerely,',v('name'),[v('email'),v('phone')].filter(Boolean).join(' | ')].filter(Boolean).join('\n\n');
+        $('af-coverletter').value=body;
+        $('af-status').textContent='Draft based on the supplied fields. Review and edit before copying.';
     }
 
     function ensureBanner() {
@@ -211,9 +215,9 @@
 
             const btnGroup = document.createElement('div');
             btnGroup.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;';
-            if (job.url) {
+            if (safeURL(job.url)) {
                 const applyLink = document.createElement('a');
-                applyLink.href = job.url;
+                applyLink.href = safeURL(job.url);
                 applyLink.target = '_blank';
                 applyLink.rel = 'noopener noreferrer';
                 applyLink.className = 'btn btn-secondary btn-sm';
@@ -225,7 +229,10 @@
             autoBtn.className = 'btn btn-primary btn-sm btn-glow';
             autoBtn.textContent = 'Prepare Cover Letter';
             autoBtn.onclick = () => openAutoFillModal(job.id);
-            btnGroup.append(autoBtn);
+            const tailor=document.createElement('button');
+            tailor.type='button';tailor.className='btn btn-secondary btn-sm';tailor.textContent='Analyze & Tailor Resume';
+            tailor.onclick=()=>window.PrepResume?.tailorJob(job);
+            btnGroup.append(autoBtn,tailor);
 
             footer.append(portalTag, btnGroup);
             card.append(bodyWrap, footer);
@@ -333,47 +340,62 @@
         }
     }
 
-    // Populate modal fields from the logged-in user instead of static personal defaults
-    function liveOpenAutoFill(jobId) {
-        const job = (AppState.jobsList || []).find(j => j.id === jobId);
-        if (!job) return;
-        AppState.selectedJobForAutoFill = job;
-
-        const activeData = AppState.currentUserData || {};
-        const exec = activeData.executiveResume || {};
-        const titleEl = $('autofill-job-title');
-        const compEl = $('autofill-company-name');
-        const portalEl = $('autofill-portal-name');
-        if (titleEl) titleEl.textContent = `${job.title} - ${job.company}`;
-        if (compEl) compEl.textContent = job.company;
-        if (portalEl) portalEl.textContent = job.portal;
-
-        if ($('af-name')) $('af-name').value = $('rm-name')?.value || activeData.name || AppState.currentUser?.name || 'Candidate';
-        if ($('af-email')) $('af-email').value = $('rm-email')?.value || activeData.email || AppState.currentUser?.email || '';
-        if ($('af-phone')) $('af-phone').value = $('rm-phone')?.value || exec.phone || '';
-        if ($('af-location')) $('af-location').value = $('rm-location')?.value || exec.location || 'India';
-        if ($('af-education')) $('af-education').value = exec.education || $('rm-education')?.value?.split('\n')[0] || '';
-        if ($('af-skills')) $('af-skills').value = (job.skills || []).join(', ') || $('rm-skills')?.value || '';
-
-        if (typeof generateTailoredCoverLetter === 'function') generateTailoredCoverLetter(job);
-        const modal = $('autofill-modal');
-        if (modal) modal.style.display = 'flex';
+    let accountGeneration=0;
+    function clearAccount(){
+        accountGeneration++;liveFetchController?.abort();liveFetchController=null;clearTimeout(searchDebounce);
+        hasFetchedOnce=false;lastPortalLinks={};lastSources=[];lastSyncedAt='';liveFeedError='';
+        AppState.jobsList=[];AppState.selectedJobForAutoFill=null;
+        for(const k of ['name','email','phone','location','linkedin','github','education','exp','skills','coverletter'])if($('af-'+k))$('af-'+k).value='';
+        if($('af-submit'))$('af-submit').disabled=false;
+        if($('af-status'))$('af-status').replaceChildren();
+        closeAutoFillModal();
+        $('jobs-cards-container')?.replaceChildren();$('jobs-live-banner')?.replaceChildren();updateCounters([]);
     }
-
-    function liveSubmitApplication() {
-        const job = AppState.selectedJobForAutoFill;
-        if (!job) return;
-        const letter = $('af-coverletter')?.value || '';
-        if (letter && navigator.clipboard?.writeText) {
-            navigator.clipboard.writeText(letter).catch(() => { });
-        }
-        if (typeof closeAutoFillModal === 'function') closeAutoFillModal();
-        if (job.url) {
-            window.open(job.url, '_blank', 'noopener,noreferrer');
-        }
-        if (typeof showToast === 'function') {
-            showToast(`Cover letter copied! Opening live ${job.portal} application page for ${job.company}.`, 'success');
-        }
+    function liveOpenAutoFill(jobId) {
+        const job=(AppState.jobsList||[]).find(j=>j.id===jobId);if(!job)return;
+        AppState.selectedJobForAutoFill=job;accountGeneration++;
+        const active=AppState.currentUserData||{},exec=active.executiveResume||{},facts=window.PrepResume?.candidateFacts?.();
+        const resume=k=>clean(facts?.[k]||$('rm-'+k)?.value);
+        const links=[...(facts?.links||[]),...clean($('rm-links')?.value).split(/[\s,|;]+/)].filter(Boolean);
+        const values={
+            name:resume('name')||clean(active.name)||clean(AppState.currentUser?.name),
+            email:resume('email')||clean(active.email)||clean(AppState.currentUser?.email),
+            phone:resume('phone')||clean(exec.phone),location:resume('location')||clean(exec.location),
+            linkedin:links.find(u=>/^(https?:\/\/)?(?:www\.)?linkedin\.com\//i.test(u))||clean(exec.linkedinUrl),
+            github:links.find(u=>/^(https?:\/\/)?(?:www\.)?github\.com\//i.test(u))||clean(exec.githubUrl),
+            education:resume('education')||formatEntries(exec.education,['degree','institution','year','gpa']),
+            exp:resume('experience')||formatEntries(exec.experience,['role','title','company','period','duration']),
+            skills:collectCandidateSkills().join(', ')
+        };
+        for(const [k,v] of Object.entries(values))if($('af-'+k))$('af-'+k).value=v;
+        $('autofill-job-title').textContent=job.title+' - '+job.company;
+        $('autofill-company-name').textContent=job.company||'Selected company';
+        $('autofill-portal-name').textContent=job.portal||'job portal';
+        $('af-submit').disabled=false;coverLetter(job);$('autofill-modal').style.display='flex';
+    }
+    async function liveSubmitApplication() {
+        const job=AppState.selectedJobForAutoFill;
+        const letter=clean($('af-coverletter')?.value); if(!job||!letter)return;
+        const generation=accountGeneration, href=safeURL(job.url), status=$('af-status');
+        $('af-submit').disabled=true;
+        try {
+            if(!navigator.clipboard?.writeText)throw Error('Clipboard unavailable');
+            await navigator.clipboard.writeText(letter);
+            if(generation!==accountGeneration)return;
+            status.textContent='Cover letter copied. No application has been submitted.';
+            window.PrepProgress?.add(window.PrepProgress?.owner(),'application',{detail:'Cover letter copied: '+job.title+' — '+job.company});
+            if(href){
+                // Keep a real, user-activated link when the browser blocks an asynchronous popup.
+                const link=document.createElement('a');link.href=href;link.target='_blank';link.rel='noopener noreferrer';link.textContent=' Open job listing';status.append(link);
+                window.open(href,'_blank','noopener,noreferrer');
+            }
+            if(typeof showToast==='function')showToast('Cover letter copied. Submit your application on the job portal.','success');
+        }catch(_){
+            if(generation!==accountGeneration)return;
+            status.textContent='Could not copy to the clipboard. Select and copy the letter manually.';
+            if(href){const link=document.createElement('a');link.href=href;link.target='_blank';link.rel='noopener noreferrer';link.textContent=' Open job listing';status.append(link);}
+            if(typeof showToast==='function')showToast('Clipboard unavailable. Copy the letter manually.','warn');
+        }finally{if(generation===accountGeneration)$('af-submit').disabled=false;}
     }
 
     // Override static mock job functions cleanly
@@ -414,6 +436,9 @@
         if ($('refresh-timer-countdown')) $('refresh-timer-countdown').textContent = '60s';
         return fetchLiveJobs(silent);
     };
+    window.PrepJobs={clearAccount};
+    generateTailoredCoverLetter=coverLetter;
+    regenerateCoverLetter=()=>{if(AppState.selectedJobForAutoFill)coverLetter(AppState.selectedJobForAutoFill);};
     openAutoFillModal = liveOpenAutoFill;
     submitAutoFilledApplication = liveSubmitApplication;
 

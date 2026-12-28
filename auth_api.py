@@ -141,12 +141,14 @@ def password():
 def users():
     try:
         db=store()
-        def configured(*names):
-            return any(os.environ.get(name,'').strip() for name in names)
-        services={'Cloud AI':configured('GROQ_API_KEY','GEMINI_API_KEY','OPENAI_API_KEY','OPENROUTER_API_KEY'),
-                  'Job search':configured('OPENWEBNINJA_API_KEY','JSEARCH_API_KEY','RAPIDAPI_KEY','ADZUNA_APP_KEY'),
-                  'Avatars':configured('DID_API_KEY','HEYGEN_API_KEY')}
-        return jsonify(users=db.list_users(),events=db.recent_actions(),services=services,**db.overview())
+        from ppt_ai import runtime_status
+        ai=runtime_status()
+        services={'Cloud AI':bool(ai['configured'] and ai['provider'] in ('groq','openrouter')),
+                  'Job search':True,'Avatars':True}
+        details={'AI':(f"{ai['provider']} / {ai['model']} configured" if ai['configured'] else 'No supported AI provider configured'),
+                 'Job search':'Public feeds; live availability varies',
+                 'Avatars':'Browser animated avatars and browser voice; no paid provider required'}
+        return jsonify(users=db.list_users(),events=db.recent_actions(),services=services,service_details=details,**db.overview())
     except Exception as exc:
         logger.error('Account service failure: endpoint=%s exception=%s', request.endpoint, type(exc).__name__)
         return error('Account service unavailable.',503)

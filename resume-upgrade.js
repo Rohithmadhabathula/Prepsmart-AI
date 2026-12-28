@@ -33,6 +33,7 @@
     const identity = () => (typeof AppState !== 'undefined' && (AppState.currentUser?.id ? 'server:'+AppState.currentUser.id : AppState.currentUser?.email) || '').toLowerCase();
 
     function clear() {
+        resetTailor(true);
         generation++;
         busy = false;
         rows = [];
@@ -52,6 +53,7 @@
         if ($('rm-file-status')) $('rm-file-status').textContent = '';
         if ($('rm-export-status')) $('rm-export-status').textContent = '';
         status('');
+        contactError();
         toggle();
         setBusy(false);
     }
@@ -112,14 +114,22 @@
         return wrapChunks(body).map(chunk => row(isBullet ? 'bullet' : 'text', chunk));
     }
 
+    function contactError(message='') {
+        const e=$('rm-contact-error');if(e){e.hidden=!message;e.textContent=message;}
+        for(const k of ['email','phone'])$('rm-'+k)?.setAttribute('aria-invalid',message?'true':'false');
+        if(message)$('rm-email')?.focus();
+    }
     function formRows() {
+        contactError();
         if (!val('name') || !val('education') || !val('skills')) {
             throw Error('Enter your name, education and skills.');
         }
         if (!val('email') && !val('phone')) {
+            contactError('Provide at least one contact method (email or phone).');
             throw Error('Provide at least one contact method (email or phone).');
         }
         if (val('email') && $('rm-email') && !$('rm-email').validity.valid) {
+            contactError('Enter a valid email address.');
             throw Error('Enter a valid email address.');
         }
         const result = [row('name', val('name').slice(0, 150))];
@@ -282,6 +292,7 @@
                 el.addEventListener('input', () => {
                     rows[i].text = el.textContent.replace(/[\r\n\0]+/g, ' ').trim();
                     cancelProposals();
+                    resetTailor(false);
                     metrics();
                 });
                 el.addEventListener('blur', () => {
@@ -391,6 +402,7 @@
             const next = val('mode') === 'upload' ? uploadRows(val('source')) : formRows();
             if (!valid(next)) throw Error('Resume exceeds 250 lines or 30,000 total characters.');
             rows = next;
+            resetTailor(false);
             aiAccepted = 0;
             progressDraft = window.PrepProgress?.add(identity(), 'resume', { detail: val('mode') === 'upload' ? 'Converted resume' : 'New resume' });
             cancelProposals();
@@ -432,6 +444,7 @@
     }
 
     function accept() {
+        resetTailor(false);
         if (!pending.length) return;
         const selected = new Set([...$('rm-diff').querySelectorAll('input:checked')].map(x => Number(x.dataset.edit)));
         const edits = new Map(pending.filter((_, i) => selected.has(i)).map(e => [e.index, e.text.trim()]));
@@ -522,6 +535,115 @@
         }
     }
 
+    // Extractive, consent-based tailoring: only rearrange existing facts; never fabricate.
+    let targetJob=null, tailorState=null, tailoredRows=null, tailorEpoch=0;
+    const snapshot=rs=>rs.map(r=>({...r}));
+    function resetTailor(clearJob=false){
+        tailorState=null;tailoredRows=null;tailorEpoch++;
+        for(const id of ['rm-tailor-results','rm-tailor-paper','rm-tailor-status'])$(id)?.replaceChildren();
+        for(const id of ['rm-tailor-actions','rm-tailor-preview'])if($(id))$(id).hidden=true;
+        if(clearJob){targetJob=null;if($('rm-tailoring'))$('rm-tailoring').hidden=true;if($('rm-tailor-confirm'))$('rm-tailor-confirm').checked=false;}
+    }
+    const tailorStatus=t=>{$('rm-tailor-status').textContent=t;};
+    function tailorJob(job){
+        if(window.PrepStudy?.blocked('resume'))return;
+        window.rmAccountChanged();resetTailor(true);
+        targetJob={title:String(job.title||''),company:String(job.company||''),missing:(job.missing||[]).filter(x=>typeof x==='string')};
+        navigateTo('resume');
+        $('rm-job').value=String(job.description||job.summary||'').slice(0,5000);
+        $('rm-job-source').textContent=job.description&&!job.descriptionTruncated?'Job feed description. Verify it against the official listing.':'Job feed excerpt only. Replace it with the full official job description before confirming.';
+        $('rm-tailor-role').textContent=targetJob.title+' — '+targetJob.company;
+        $('rm-tailoring').hidden=false;
+        $('rm-tailoring').scrollIntoView({block:'start',behavior:'smooth'});
+        metrics();
+    }
+    function sectionBlocks(rs){
+        const blocks=[];let current=null;
+        for(const r of rs){if(r.kind==='heading'||!current){current={heading:r.kind==='heading'?r.text:'',rows:[]};blocks.push(current);}current.rows.push({...r});}return blocks;
+    }
+    function compareTailor(){
+        resetTailor(false);
+        if(!targetJob||!rows.length||!valid(rows)){tailorStatus('Generate a valid resume first, then return here.');return;}
+        if(pending.length){tailorStatus('Accept or reject pending wording suggestions first.');return;}
+        const jd=val('job');if(!jd||!$('rm-tailor-confirm').checked||$('rm-job-source').textContent.includes('AI-generated example')){tailorStatus('Paste and confirm the actual job description first.');return;}
+        const original=snapshot(rows), all=new Set(words(original.map(r=>r.text).join(' '))), terms=new Set(words(jd).filter(w=>w.length>=2&&!stop.has(w)));
+        const a=assess(original,jd), proposals=[];
+        const blocks=sectionBlocks(original);
+        const skills=blocks.find(b=>b.heading==='Skills');
+        const matchCount=t=>words(t).filter(w=>terms.has(w)).length;
+        if(skills){
+            // Only reorder clearly comma/semicolon-delimited lists or individual skill rows.
+            const next=skills.rows.slice(1).map(r=>{
+                const parts=r.text.split(/[,;]+/).map(x=>x.trim());
+                if(parts.length<2||parts.some(x=>!x||x.length>100||x.includes(':')))return {...r};
+                const sorted=[...parts].sort((x,y)=>matchCount(y)-matchCount(x));
+                return sorted.some((x,i)=>x!==parts[i])?{...r,text:sorted.join(', ')}:{...r};
+            }).sort((x,y)=>matchCount(y.text)-matchCount(x.text));
+            if(JSON.stringify(next)!==JSON.stringify(skills.rows.slice(1)))proposals.push({id:'skills',title:'Put job-relevant existing skills first',before:skills.rows.slice(1).map(r=>r.text).join(' | '),after:next.map(r=>r.text).join(' | '),apply:b=>{const x=b.find(x=>x.heading==='Skills');x.rows=[x.rows[0],...snapshot(next)];}});
+        }
+        const criteria=['Skills','Projects'];
+        for(const name of criteria){
+            const index=blocks.findIndex(b=>b.heading===name), first=blocks.findIndex(b=>b.heading&&!['Summary'].includes(b.heading));
+            if(index>first&&first>=0&&blocks[index].rows.slice(1).some(r=>matchCount(r.text)>0))proposals.push({id:'section-'+name,title:'Move '+name+' closer to the top',before:'Current section position: '+(index+1),after:'Place relevant '+name.toLowerCase()+' before other detail sections; all entries retained.',apply:b=>{const from=b.findIndex(x=>x.heading===name);const to=b.findIndex(x=>x.heading&&!['Summary'].includes(x.heading));if(from>to)b.splice(to,0,b.splice(from,1)[0]);}});
+        }
+        const box=$('rm-tailor-results');
+        const p=document.createElement('p');p.textContent='Keyword overlap estimate: '+(a.coverage===null?'not measurable':a.coverage+'%')+'. This is not an employer ATS score or hiring prediction.';box.append(p);
+        const matched=[...terms].filter(x=>all.has(x)).slice(0,35);
+        const gaps=targetJob.missing.filter(x=>!words(x).every(w=>all.has(w)));
+        for(const t of ['Present keywords: '+(matched.join(', ')||'None detected'), 'Possible missing skills reported by the job feed: '+(gaps.join(', ')||'None reported'), 'Other missing JD words (review whether actually required): '+(a.missing.slice(0,30).join(', ')||'None detected'), 'Add missing skills only if you genuinely possess them. Otherwise, build those skills before claiming them.']){
+            const line=document.createElement('p');line.textContent=t;box.append(line);
+        }
+        tailorState={owner:identity(),original,jd,proposals};
+        for(const proposal of proposals){
+            const label=document.createElement('label');label.style.display='block';
+            const input=document.createElement('input');input.type='checkbox';input.value=proposal.id;label.append(input,document.createTextNode(' '+proposal.title));
+            const desc=document.createElement('p');desc.textContent='Before: '+proposal.before+'\nAfter: '+proposal.after;desc.style.whiteSpace='pre-wrap';box.append(label,desc);
+        }
+        if(!proposals.length){tailorStatus('No safe automatic rearrangements found. Review the gaps, update only genuine facts in the original form if needed, or apply with your current resume.');return;}
+        $('rm-tailor-actions').hidden=false;tailorStatus('Select the changes you permit. Your original remains unchanged.');
+    }
+    function approveTailor(){
+        const t=tailorState;
+        if(!t||identity()!==t.owner||JSON.stringify(rows)!==JSON.stringify(t.original)||t.jd!==val('job')||!$('rm-tailor-confirm').checked||pending.length){resetTailor(false);tailorStatus('The source changed. Compare again.');return;}
+        const selected=new Set([...$('rm-tailor-results').querySelectorAll('input:checked')].map(x=>x.value));
+        if(!selected.size){tailorStatus('Select at least one change, or keep the original.');return;}
+        const b=sectionBlocks(t.original);t.proposals.filter(x=>selected.has(x.id)).forEach(x=>x.apply(b));
+        tailoredRows=b.flatMap(x=>x.rows);tailorEpoch++;
+        const paper=$('rm-tailor-paper');paper.replaceChildren();
+        for(const r of tailoredRows){const el=document.createElement(r.kind==='name'?'h1':r.kind==='heading'?'h2':'p');el.textContent=(r.kind==='bullet'?'• ':'')+r.text;paper.append(el);}
+        $('rm-tailor-preview').hidden=false;$('rm-tailor-actions').hidden=true;
+        tailorStatus('Approved changes applied to a separate copy. Your original draft is unchanged.');
+    }
+    async function downloadTailor(){
+        if(!tailoredRows||!valid(tailoredRows))return;
+        const epoch=tailorEpoch, who=identity(), data=snapshot(tailoredRows);
+        $('rm-tailor-pdf').disabled=true;tailorStatus('Creating tailored PDF…');
+        try{
+            const blob=await resumeRequest('/api/resume/pdf',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({rows:data})},async r=>{if(!r.ok)throw Error('PDF generation failed.');return r.blob();});
+            if(epoch!==tailorEpoch||who!==identity())return;
+            if(!blob.type.includes('pdf'))throw Error('Server did not return a PDF.');
+            const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=(data.find(r=>r.kind==='name')?.text||'Resume').replace(/[^\p{L}\p{N}_-]+/gu,'_').slice(0,100)+'_Tailored_Resume.pdf';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+            tailorStatus('Tailored PDF downloaded. Original remains unchanged.');window.PrepProgress?.add(who,'pdf',{});
+        }catch(e){if(epoch===tailorEpoch)tailorStatus(e.message);}
+        finally{$('rm-tailor-pdf').disabled=false;}
+    }
+    function candidateFacts(){
+        if(owner!==identity()||!rows.length)return null;
+        const blocks=sectionBlocks(rows),get=heading=>blocks.find(b=>b.heading===heading)?.rows.slice(1).map(r=>r.text).join('; ')||'';
+        const contact=rows.filter(r=>r.kind==='contact').map(r=>r.text).join(' | ');
+        return {name:rows.find(r=>r.kind==='name')?.text||'',email:contact.match(/[^\s@|]+@[^\s@|]+\.[^\s@|]+/)?.[0]||'',
+            phone:contact.match(/(?:^|\|\s*)(\+?\d[\d ()-]{7,}\d)(?=\s*(?:\||$))/)?.[1]||'',education:get('Education'),experience:get('Experience'),skills:get('Skills'),
+            links:contact.match(/(?:https?:\/\/)?(?:www\.)?(?:linkedin|github)\.com\/[^\s,|;]+/gi)||[]};
+    }
+    window.PrepResume={tailorJob,candidateFacts};
+    $('rm-tailor-analyze')?.addEventListener('click',compareTailor);
+    $('rm-tailor-review-jd')?.addEventListener('click',()=>{$('rm-job')?.scrollIntoView({block:'center',behavior:'smooth'});$('rm-job')?.focus({preventScroll:true});});
+    $('rm-tailor-approve')?.addEventListener('click',approveTailor);
+    $('rm-tailor-reject')?.addEventListener('click',()=>{resetTailor(false);tailorStatus('Kept your original resume. No changes applied.');});
+    $('rm-tailor-pdf')?.addEventListener('click',downloadTailor);
+    $('rm-tailor-confirm')?.addEventListener('change',()=>resetTailor(false));
+    $('rm-job')?.addEventListener('input',()=>{if(targetJob){$('rm-tailor-confirm').checked=false;resetTailor(false);}});
+    for(const k of ['email','phone'])$('rm-'+k)?.addEventListener('input',()=>contactError());
     $('rm-mode')?.addEventListener('change', toggle);
     $('rm-form')?.addEventListener('submit', generate);
     $('rm-file')?.addEventListener('change', readFile);
@@ -537,7 +659,7 @@
             const result=await json('/api/resume/draft-fields',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({role,kind,facts:kind==='summary'?facts:{},ai_config:window.PrepAIConfig?.get?.()})});
             if (token!==generation || identity()!==currentOwner || val('role')!==role || val(kind)!==original) return;
             $('rm-'+kind).value=result.text;
-            if (kind==='job') { $('rm-job-source').textContent='AI-generated example, not a real vacancy. Use the actual job description for a reliable keyword comparison.';metrics(); }
+            if (kind==='job') { if(targetJob){$('rm-tailor-confirm').checked=false;resetTailor(false);} $('rm-job-source').textContent='AI-generated example, not a real vacancy. Use the actual job description for a reliable keyword comparison.';metrics(); }
             status('Draft ready. Review and correct before using.');
         } catch(e) {if(token===generation)status(e.message);}
         finally {if(token===generation)setBusy(false);}

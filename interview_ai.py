@@ -4,6 +4,7 @@ import json
 import os
 import zipfile
 from flask import Blueprint, jsonify, request
+from answer_review import REVIEW_SCHEMA, REVIEW_PROMPT, attach_reviews, input_items
 from ppt_ai import RECOVERABLE_AI_CODES, AIModelError, object_schema, STRING, EVALUATION_SCHEMA, model as ppt_model
 
 iv_api = Blueprint('iv_api', __name__)
@@ -323,6 +324,17 @@ def report():
         'context': d['context'],
         'history': d['history'],
     }
+    review_enabled = d.get('review_version') == 1
+    items = [{'question':x['question'], 'answer':x['answer'], 'outcome':x['outcome']} for x in d['history']]
+    if review_enabled:
+        payload['review_items'] = input_items(items)
+    def validate_review(j):
+        try:
+            result = format_evaluation(j)
+            if review_enabled: attach_reviews(j, items, result)
+            return True
+        except (ValueError, TypeError):
+            return False
     try:
         j = call_model(
             'Evaluate the entire completed practice interview only now that all questions are finished. '
@@ -331,12 +343,13 @@ def report():
             'Return JSON with score (integer 0 to 100), strengths (array of strings), weaknesses (array of strings), improved_answer (string), recommendations (array of strings). '
             'Score content relevance, correctness, reasoning and clarity only. '
             'Do not infer emotions, confidence, gaze, body posture, voice or accent from transcripts. No hiring recommendation. '
-            'State uncertainty where source material is incomplete. Fill every requested field with specific feedback. Include question-specific corrections and sample answers in improved_answer. Keep each section concise and actionable.',
+            'State uncertainty where source material is incomplete. Fill every requested field with specific feedback. Include question-specific corrections and sample answers in improved_answer. Keep each section concise and actionable.' + (REVIEW_PROMPT if review_enabled else ''),
             payload,
-            config=ai_config, schema=EVALUATION_SCHEMA, validator=valid_evaluation,
+            config=ai_config, schema=REVIEW_SCHEMA if review_enabled else EVALUATION_SCHEMA, validator=validate_review,
         )
         try:
-            return jsonify(format_evaluation(j))
+            evaluation=format_evaluation(j)
+            return jsonify(attach_reviews(j, items, evaluation) if review_enabled else evaluation)
         except ValueError as exc:
             raise AIModelError('Model returned incomplete interview feedback.', 502, 'ai_bad_response') from exc
     except AIModelError as exc:

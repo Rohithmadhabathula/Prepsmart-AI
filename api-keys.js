@@ -34,16 +34,42 @@
     let activeLevelLoop = null;
     let activeLevelCb = null;
 
-    function readJson(key, fallback) {
-        try {
-            const v = JSON.parse(localStorage.getItem(key) || 'null');
-            return v && typeof v === 'object' ? v : fallback;
-        } catch (e) {
-            return fallback;
+    let accountMode = 'pending', memory = new Map(), statusEpoch = 0, demoOwner = '';
+    const localSettingsAllowed = () => {
+        if(accountMode!=='demo')return false;
+        const who=String(window.AppState?.currentUser?.id||window.AppState?.currentUser?.email||'');
+        if(who!==demoOwner){memory.clear();demoOwner=who;}
+        return !!who;
+    };
+    const emptyAI = () => ({provider:'auto',model:'',base_url:'',api_key:''});
+    function readJson(key, fallback) { return localSettingsAllowed() ? (memory.get(key) || fallback) : fallback; }
+    function clearBrowserKeys() {
+        memory.clear(); statusEpoch++; serverStatus={ai:{configured:false,provider:'none',model:''},elevenlabs:{configured:false},did:{configured:false},heygen:{configured:false},jobs:{},images:{}};
+        for (const key of [AI_KEY, EL_KEY, DID_KEY, AVATAR_REST_KEY, JOBS_KEY, IMG_KEY, LEGACY_VOICE_KEY]) {
+            try {
+                if(key===LEGACY_VOICE_KEY){const previous=JSON.parse(localStorage.getItem(key)||'{}');const {webspeechVoiceName,rate,pitch}=previous;localStorage.setItem(key,JSON.stringify({webspeechVoiceName,rate,pitch}));}
+                else localStorage.removeItem(key);
+            } catch (_) {try{localStorage.removeItem(key);}catch(__){}}
         }
+        if (typeof AppState !== 'undefined' && AppState.voiceSettings) { AppState.voiceSettings.elevenlabsKey=''; AppState.voiceSettings.engine='webspeech'; }
+        document.querySelectorAll('#api-keys-modal input, #ppt-api-key-input, #ppt-model-input, #ppt-base-url-input, #elevenlabs-key-input').forEach(el=>el.value='');
+        closeModal(); syncPPTSettingsUI(emptyAI());
+    }
+    function setAccountMode(mode) {
+        accountMode=mode; clearBrowserKeys();
+        const disabled=mode!=='demo';
+        for (const el of document.querySelectorAll('#api-keys-btn, [data-client-ai-settings]')) {
+            el.hidden=disabled; el.style.display=disabled?'none':'';
+        }
+        const panel=document.getElementById('ppt-ai-settings');
+        if (panel) { panel.hidden=disabled; panel.style.display=disabled?'none':''; panel.open=false; }
+        const pill=document.getElementById('iv-api-pill');
+        if (pill) { pill.disabled=disabled; pill.title=disabled?'AI is managed by the administrator':'Open local AI settings'; }
+        refreshStatus();
     }
 
     function getAIConfig() {
+        if (!localSettingsAllowed()) return emptyAI();
         const saved = readJson(AI_KEY, {});
         return {
             provider: ['auto','groq','openrouter','ollama'].includes(saved.provider) ? saved.provider : 'auto',
@@ -54,13 +80,14 @@
     }
 
     function setAIConfig(cfg) {
+        if (!localSettingsAllowed()) return emptyAI();
         const clean = {
             provider: String(cfg?.provider || 'auto'),
             model: String(cfg?.model || '').trim(),
             base_url: String(cfg?.base_url || '').trim(),
             api_key: String(cfg?.api_key || '').trim()
         };
-        try { localStorage.setItem(AI_KEY, JSON.stringify(clean)); } catch (e) { }
+        if (localSettingsAllowed()) memory.set(AI_KEY, clean);
         syncPPTSettingsUI(clean);
         refreshStatus();
         return clean;
@@ -80,9 +107,10 @@
     }
 
     function getElevenLabsConfig() {
+        if (!localSettingsAllowed()) return {enabled:false,api_key:'',voice_id:''};
         const saved = readJson(EL_KEY, {});
         const legacySaved = readJson(LEGACY_VOICE_KEY, {});
-        const appKey = typeof AppState !== 'undefined' ? (AppState.voiceSettings?.elevenlabsKey || '') : '';
+        const appKey = ''; // Do not inherit another account's legacy voice credential.
         const resolved = String(saved.api_key || appKey || legacySaved.elevenlabsKey || '').trim();
         return {
             enabled: Boolean(saved.enabled || resolved),
@@ -92,12 +120,13 @@
     }
 
     function setElevenLabsConfig(cfg) {
+        if (!localSettingsAllowed()) return getElevenLabsConfig();
         const clean = {
             enabled: Boolean(cfg?.enabled || cfg?.api_key),
             api_key: String(cfg?.api_key || '').trim(),
             voice_id: String(cfg?.voice_id || '').trim()
         };
-        try { localStorage.setItem(EL_KEY, JSON.stringify(clean)); } catch (e) { }
+        if (localSettingsAllowed()) memory.set(EL_KEY, clean);
         if (typeof AppState !== 'undefined' && AppState.voiceSettings) {
             AppState.voiceSettings.elevenlabsKey = clean.api_key;
             if (clean.api_key) AppState.voiceSettings.engine = 'elevenlabs';
@@ -106,7 +135,7 @@
             const legacy = readJson(LEGACY_VOICE_KEY, {});
             legacy.elevenlabsKey = clean.api_key;
             if (clean.api_key) legacy.engine = 'elevenlabs';
-            localStorage.setItem(LEGACY_VOICE_KEY, JSON.stringify(legacy));
+            memory.set(LEGACY_VOICE_KEY, legacy);
         } catch (e) { }
         refreshStatus();
         return clean;
@@ -122,12 +151,13 @@
     }
 
     function setAvatarKeys(cfg) {
+        if (!localSettingsAllowed()) return getAvatarKeys();
         const clean = {
             did_api_key: String(cfg?.did_api_key || '').trim(),
             heygen_api_key: String(cfg?.heygen_api_key || '').trim(),
             heygen_avatar_id: String(cfg?.heygen_avatar_id || '').trim()
         };
-        try { localStorage.setItem(AVATAR_REST_KEY, JSON.stringify(clean)); } catch (e) { }
+        if (localSettingsAllowed()) memory.set(AVATAR_REST_KEY, clean);
         refreshStatus();
         return clean;
     }
@@ -142,12 +172,13 @@
     }
 
     function setJobKeys(cfg) {
+        if (!localSettingsAllowed()) return getJobKeys();
         const clean = {
             jsearch_key: String(cfg?.jsearch_key || '').trim(),
             adzuna_app_id: String(cfg?.adzuna_app_id || '').trim(),
             adzuna_app_key: String(cfg?.adzuna_app_key || '').trim()
         };
-        try { localStorage.setItem(JOBS_KEY, JSON.stringify(clean)); } catch (e) { }
+        if (localSettingsAllowed()) memory.set(JOBS_KEY, clean);
         refreshStatus();
         return clean;
     }
@@ -163,13 +194,14 @@
     }
 
     function setImageKeys(cfg) {
+        if (!localSettingsAllowed()) return getImageKeys();
         const clean = {
             google_cse_key: String(cfg?.google_cse_key || '').trim(),
             google_cse_cx: String(cfg?.google_cse_cx || '').trim(),
             serpapi_key: String(cfg?.serpapi_key || '').trim(),
             pexels_key: String(cfg?.pexels_key || '').trim()
         };
-        try { localStorage.setItem(IMG_KEY, JSON.stringify(clean)); } catch (e) { }
+        if (localSettingsAllowed()) memory.set(IMG_KEY, clean);
         refreshStatus();
         return clean;
     }
@@ -191,6 +223,7 @@
     }
 
     function setDidConfig(cfg) {
+        if (!localSettingsAllowed()) return getDidConfig();
         const rawAgents = cfg?.agents || {};
         const clean = {
             clientKey: String(cfg?.clientKey || '').trim(),
@@ -203,7 +236,7 @@
                 kavita: String(rawAgents.kavita || '').trim()
             }
         };
-        try { localStorage.setItem(DID_KEY, JSON.stringify(clean)); } catch (e) { }
+        if (localSettingsAllowed()) memory.set(DID_KEY, clean);
         refreshStatus();
         return clean;
     }
@@ -295,11 +328,12 @@
     function playElevenLabsTTS() { return false; }
 
     async function refreshStatus() {
+        const epoch=++statusEpoch;
         try {
             const res = await fetch('/api/keys/status', { cache: 'no-store' });
             const ct = res.headers.get('content-type') || '';
             if (res.ok && ct.includes('application/json')) {
-                serverStatus = await res.json();
+                const data=await res.json(); if(epoch===statusEpoch)serverStatus=data;
             }
         } catch (e) { }
         updateNavbarBadge();
@@ -491,6 +525,7 @@
     }
 
     function openModal() {
+        if (!localSettingsAllowed()) { if(typeof showToast==='function')showToast('AI providers are managed by the administrator.','info');return; }
         ensureModal();
         const ai = getAIConfig();
         const el = getElevenLabsConfig();
@@ -529,6 +564,7 @@
     }
 
     function saveFromModal() {
+        if (!localSettingsAllowed()) {closeModal();return;}
         setAIConfig({
             provider: document.getElementById('ak-provider').value,
             model: document.getElementById('ak-model').value,
@@ -570,6 +606,8 @@
     }
 
     function clearFromModal() {
+        if (!localSettingsAllowed()) return;
+        memory.clear();
         try {
             localStorage.removeItem(AI_KEY);
             localStorage.removeItem(EL_KEY);
@@ -580,7 +618,7 @@
         } catch (e) { }
         syncPPTSettingsUI(getAIConfig());
         openModal();
-        if (typeof showToast === 'function') showToast('Cleared browser-saved API keys.', 'info');
+        if (typeof showToast === 'function') showToast('Cleared session-only API settings.', 'info');
     }
 
     if (typeof window.stopAllSpeech === 'function') {
@@ -628,13 +666,15 @@
         getImageKeys,
         setImageKeys,
         getStatus: () => serverStatus,
-        refreshStatus
+        refreshStatus, setAccountMode, localSettingsAllowed, clearBrowserKeys
     };
     window.PrepVoiceTTS = playElevenLabsTTS;
     window.PrepVoiceTTSStop = stopTTS;
     window.openAPIKeysModal = openModal;
     window.closeAPIKeysModal = closeModal;
 
+    // Hide controls from the first frame; auth mode is set only after /api/auth/status succeeds.
+    setAccountMode('pending');
     document.addEventListener('DOMContentLoaded', refreshStatus);
     refreshStatus();
 })();

@@ -156,7 +156,7 @@
                     <details><summary>What is PrepSmart AI?</summary><p>A career and communication preparation workspace combining presentation creation, interview, group discussion and JAM practice, resume tools and job matching.</p></details>
                     <details><summary>Do I need a camera and microphone?</summary><p>Yes for interactive interview practice. Camera and microphone access are also used in other speaking practice modules. Device permissions depend on your browser and operating system.</p></details>
                     <details><summary>Can I use my own resume or presentation topic?</summary><p>Yes. Upload a PowerPoint for slide-by-slide preparation, create one from a topic or review a resume. Always verify generated content before using it.</p></details>
-                    <details><summary>Do I need an AI API key?</summary><p>Some AI features require a configured cloud provider. Open API Keys in the workspace to configure an authorized provider. Built-in guidance may be available when AI is offline.</p></details>
+                    <details><summary>Do I need an AI API key?</summary><p>Some AI features require a configured cloud provider. The hosted AI provider is configured by the administrator. Built-in guidance may be available when AI is offline.</p></details>
                     <details><summary>Will PrepSmart work on my phone?</summary><p>The responsive interface adapts to mobile, tablet and desktop layouts. Camera, microphone, speech and avatar availability may vary by device.</p></details>
                     <details><summary>How does Doom help me?</summary><p>Doom answers study, career preparation and PrepSmart AI questions. It offers built-in guidance and can use a configured AI provider for broader responses.</p></details>
                 </div>
@@ -1118,7 +1118,7 @@
                     <div class="ppt-gen-status" id="ppt-gen-status" role="status" aria-live="polite" hidden></div>
 
                     </div>
-                    <details class="ppt-ai-settings" id="ppt-ai-settings">
+                    <details class="ppt-ai-settings" id="ppt-ai-settings" hidden style="display:none">
                         <summary class="ppt-ai-summary">
                             <span><i class="fa-solid fa-microchip"></i> AI Model Settings</span>
                             <span class="ppt-ai-badge" id="ppt-ai-badge">Checking...</span>
@@ -1147,7 +1147,7 @@
                                     placeholder="http://127.0.0.1:11434/v1">
                             </div>
                             <div class="form-group" id="ppt-api-key-wrap" hidden>
-                                <label for="ppt-api-key-input">API Key (saved only in this browser)</label>
+                                <label for="ppt-api-key-input">API Key (local session only)</label>
                                 <input id="ppt-api-key-input" type="password" class="form-input" autocomplete="off"
                                     placeholder="Paste your API key">
                             </div>
@@ -2826,7 +2826,7 @@
 
                             <li><strong>No Hesitation:</strong> Avoid pauses longer than 2.5 seconds.</li>
 
-                            <li><strong>No Filler Words:</strong> Minimize "uh", "um", "like", "basically".</li>
+                            <li><strong>No Filler Words:</strong> Review possible hesitation tokens such as "uh" and "um"; ordinary words are not automatically fillers.</li>
 
                             <li><strong>No Redundancy:</strong> Keep introducing fresh dimensions & examples.</li>
 
@@ -2846,7 +2846,7 @@
 
                         <div class="jam-stat-box">
 
-                            <span class="stat-lbl">Filler Words</span>
+                            <span class="stat-lbl">Possible fillers</span>
 
                             <span class="stat-num text-amber" id="jam-filler-count">0</span>
 
@@ -2862,7 +2862,7 @@
 
                         <div class="jam-stat-box">
 
-                            <span class="stat-lbl">Fluency Score</span>
+                            <span class="stat-lbl">Transcript estimate</span>
 
                             <span class="stat-num text-emerald" id="jam-fluency-score">--</span>
 
@@ -2899,17 +2899,17 @@
 
                         <div class="jam-result-metrics">
 
-                            <div class="res-item">Pacing: <strong id="jam-res-pace">Optimal (135 WPM)</strong></div>
+                            <div class="res-item">Captured speech: <strong id="jam-res-pace">Not assessed</strong></div>
 
-                            <div class="res-item">Hesitations: <strong id="jam-res-pauses">1 Minor</strong></div>
+                            <div class="res-item">Possible fillers: <strong id="jam-res-pauses">Not assessed</strong></div>
 
-                            <div class="res-item">Score: <strong class="text-emerald" id="jam-res-score">91/100</strong>
+                            <div class="res-item">Transcript estimate: <strong class="text-emerald" id="jam-res-score">Not assessed</strong>
                             </div>
 
                         </div>
 
-                        <p class="jam-res-comment" id="jam-res-comment">Excellent spontaneous delivery! You navigated
-                            the topic with strong transitions and maintained enthusiasm throughout the 60 seconds.</p>
+                        <p class="jam-res-comment" id="jam-res-comment">Content analysis will be available after a completed session.</p>
+                        <div id="jam-content-review" style="white-space:pre-wrap" role="status"></div><button type="button" class="btn btn-secondary" id="jam-review-retry" hidden>Retry AI content review</button>
 
                     </div>
 
@@ -2953,10 +2953,10 @@
                         <div id="rm-create">
                             <div class="form-group"><label for="rm-name">Full name *</label><input class="form-input"
                                     id="rm-name" maxlength="150" placeholder="Your full name"></div>
-                            <div class="form-group"><label for="rm-email">Email</label><input class="form-input"
-                                    id="rm-email" type="email" maxlength="200" placeholder="name@example.com"></div>
-                            <div class="form-group"><label for="rm-phone">Phone</label><input class="form-input"
-                                    id="rm-phone" type="tel" maxlength="80"></div>
+                            <div class="form-group"><label for="rm-email">Email (email or phone required)</label><input class="form-input"
+                                    id="rm-email" aria-describedby="rm-contact-error" type="email" maxlength="200" placeholder="name@example.com"></div>
+                            <div class="form-group"><label for="rm-phone">Phone (email or phone required)</label><input class="form-input"
+                                    id="rm-phone" aria-describedby="rm-contact-error" type="tel" maxlength="80"></div><p id="rm-contact-error" role="alert" hidden></p>
                             <div class="form-group"><label for="rm-location">City / location</label><input
                                     class="form-input" id="rm-location" maxlength="150"></div>
                             <div class="form-group"><label for="rm-links">LinkedIn / GitHub / portfolio (one link per
@@ -3007,8 +3007,7 @@
                                     placeholder="Check the name, dates, section order and text before converting. Scanned PDFs require OCR first."></textarea>
                             </div>
                         </div>
-                        <div class="form-group"><label for="rm-job">Target job description (optional, for keyword
-                                coverage only)</label><textarea class="form-textarea" id="rm-job" rows="3"
+                        <div class="form-group"><label for="rm-job">Target job description (optional, for resume matching)</label><textarea class="form-textarea" id="rm-job" rows="3"
                                 maxlength="5000"
                                 placeholder="Paste a real job description for accurate matching."></textarea><button type="button" class="btn btn-secondary btn-sm" id="rm-gen-job">Generate example job description</button><p id="rm-job-source" role="status"></p>
                         </div>
@@ -3023,6 +3022,18 @@
                     <h3>Resume preview & analysis</h3>
                     <p>Check your details before exporting. No real ATS pass rate or AI-authorship percentage can be
                         guaranteed.</p>
+                    <section id="rm-tailoring" hidden class="glass-panel" style="padding:16px;margin:12px 0">
+                        <h4>Job-specific resume tailoring</h4><p id="rm-tailor-role"></p>
+                        <p>Generate or upload your resume first. Confirm that the job description matches the actual listing. No new skills, achievements or qualifications will be invented.</p>
+                        <button class="btn btn-secondary btn-sm" type="button" id="rm-tailor-review-jd">Review or paste job description</button><label class="rm-opt"><input type="checkbox" id="rm-tailor-confirm"> I confirm this is the selected job description.</label>
+                        <button class="btn btn-secondary" type="button" id="rm-tailor-analyze">Compare resume with job</button>
+                        <div id="rm-tailor-results" aria-live="polite"></div>
+                        <div id="rm-tailor-actions" hidden><button class="btn btn-primary" type="button" id="rm-tailor-approve">Approve selected changes &amp; create new copy</button>
+                            <button class="btn btn-secondary" type="button" id="rm-tailor-reject">Keep original resume</button></div>
+                        <div id="rm-tailor-preview" hidden><h4>New tailored resume (original unchanged)</h4><article class="rm-paper" id="rm-tailor-paper"></article>
+                            <button class="btn btn-primary" type="button" id="rm-tailor-pdf">Download tailored PDF</button></div>
+                        <p id="rm-tailor-status" role="status"></p>
+                    </section>
                     <div id="rm-review" hidden>
                         <div class="rm-metrics">
                             <div><strong id="rm-ats">—</strong><span>ATS readiness checklist</span></div>
@@ -3080,7 +3091,7 @@
                     <h2><i class="fa-solid fa-briefcase text-cyan"></i> Intelligent Job & Internship Matcher</h2>
 
                     <p>Searches verified jobs and internship opportunities across LinkedIn, Naukri, and top portals.
-                        Auto-refreshes every 60 seconds with 1-click application auto-fill.</p>
+                        Auto-refreshes every 60 seconds. Review matching skills, tailor your resume, and apply on the job portal.</p>
 
                 </div>
 
@@ -3239,7 +3250,7 @@
 
                         <input type="password" id="elevenlabs-key-input" class="form-input" placeholder="sk_...">
 
-                        <span class="form-hint">Stored in this browser. Use a dedicated, limited-quota key; never share it.</span>
+                        <span class="form-hint">Retired paid voice provider; browser voice is used instead.</span>
 
                     </div>
 
@@ -3358,10 +3369,9 @@
 
                 <div>
 
-                    <span class="badge bg-cyan-subtle text-cyan"><i class="fa-solid fa-wand-magic-sparkles"></i> 1-Click
-                        Auto-Fill</span>
+                    <span class="badge bg-cyan-subtle text-cyan"><i class="fa-solid fa-wand-magic-sparkles"></i> Application preparation</span>
 
-                    <h3 id="autofill-job-title">Senior Full Stack Engineer - Google</h3>
+                    <h3 id="autofill-job-title">Prepare cover letter</h3>
 
                 </div>
 
@@ -3374,9 +3384,8 @@
 
             <div class="modal-body">
 
-                <p class="modal-intro">PrepSmart AI extracted your resume information and pre-populated the application
-                    fields for <strong id="autofill-company-name">Google</strong> via <strong
-                        id="autofill-portal-name">LinkedIn</strong>.</p>
+                <p class="modal-intro">Review your details before preparing a cover letter for <strong id="autofill-company-name">Selected company</strong> via <strong
+                        id="autofill-portal-name">job portal</strong>.</p>
 
 
 
@@ -3386,7 +3395,7 @@
 
                         <label><i class="fa-regular fa-user"></i> Candidate Full Name</label>
 
-                        <input type="text" id="af-name" class="form-input" value="Rohith Madhabathula">
+                        <input type="text" id="af-name" class="form-input">
 
                     </div>
 
@@ -3394,7 +3403,7 @@
 
                         <label><i class="fa-regular fa-envelope"></i> Email Address</label>
 
-                        <input type="email" id="af-email" class="form-input" value="rohithmadhabathula001@gmail.com">
+                        <input type="email" id="af-email" class="form-input">
 
                     </div>
 
@@ -3402,7 +3411,7 @@
 
                         <label><i class="fa-solid fa-phone"></i> Contact Phone</label>
 
-                        <input type="tel" id="af-phone" class="form-input" value="+91 98765 43210">
+                        <input type="tel" id="af-phone" class="form-input">
 
                     </div>
 
@@ -3410,7 +3419,7 @@
 
                         <label><i class="fa-solid fa-location-dot"></i> Current Location</label>
 
-                        <input type="text" id="af-location" class="form-input" value="Hyderabad, India">
+                        <input type="text" id="af-location" class="form-input">
 
                     </div>
 
@@ -3418,8 +3427,7 @@
 
                         <label><i class="fa-brands fa-linkedin"></i> LinkedIn Profile URL</label>
 
-                        <input type="url" id="af-linkedin" class="form-input"
-                            value="https://linkedin.com/in/rohith-madhabathula">
+                        <input type="url" id="af-linkedin" class="form-input">
 
                     </div>
 
@@ -3427,7 +3435,7 @@
 
                         <label><i class="fa-brands fa-github"></i> GitHub / Portfolio URL</label>
 
-                        <input type="url" id="af-github" class="form-input" value="https://github.com/rohith-m">
+                        <input type="url" id="af-github" class="form-input">
 
                     </div>
 
@@ -3435,8 +3443,7 @@
 
                         <label><i class="fa-solid fa-graduation-cap"></i> Highest Education & College</label>
 
-                        <input type="text" id="af-education" class="form-input"
-                            value="B.Tech Computer Science & Engineering (GPA 8.9)">
+                        <input type="text" id="af-education" class="form-input">
 
                     </div>
 
@@ -3444,16 +3451,15 @@
 
                         <label><i class="fa-solid fa-briefcase"></i> Experience / Standing</label>
 
-                        <input type="text" id="af-exp" class="form-input" value="1 - 3 Years / Engineering Graduate">
+                        <input type="text" id="af-exp" class="form-input">
 
                     </div>
 
                     <div class="form-group full-width-span">
 
-                        <label><i class="fa-solid fa-code"></i> Matching Relevant Skills</label>
+                        <label><i class="fa-solid fa-code"></i> Your actual skills (review relevance)</label>
 
-                        <input type="text" id="af-skills" class="form-input"
-                            value="Python, JavaScript, React, REST APIs, Microservices, Cloud Architecture">
+                        <input type="text" id="af-skills" class="form-input">
 
                     </div>
 
@@ -3465,15 +3471,14 @@
 
                     <div class="label-with-action">
 
-                        <label><i class="fa-solid fa-envelope-open-text"></i> Tailored Cover Letter (ATS & AI-Free Human
-                            Written):</label>
+                        <label><i class="fa-solid fa-envelope-open-text"></i> Cover letter draft (review and edit):</label>
 
                         <button class="btn-link" onclick="regenerateCoverLetter()"><i class="fa-solid fa-rotate"></i>
                             Regenerate Letter</button>
 
                     </div>
 
-                    <textarea id="af-coverletter" class="form-textarea" rows="6"></textarea>
+                    <textarea id="af-coverletter" class="form-textarea" rows="6"></textarea><p id="af-status" role="status" aria-live="polite"></p>
 
                 </div>
 
@@ -3483,8 +3488,7 @@
 
                     <i class="fa-solid fa-circle-check text-emerald"></i>
 
-                    <span>All application fields accurately populated and verified against candidate database. Zero
-                        mistakes guarantee.</span>
+                    <span>Check all details before copying. PrepSmart does not submit applications or guarantee employment.</span>
 
                 </div>
 
@@ -3496,9 +3500,9 @@
 
                 <button class="btn btn-secondary" onclick="closeAutoFillModal()">Cancel</button>
 
-                <button class="btn btn-primary btn-glow" onclick="submitAutoFilledApplication()">
+                <button class="btn btn-primary btn-glow" id="af-submit" onclick="submitAutoFilledApplication()">
 
-                    <i class="fa-solid fa-paper-plane"></i> Submit Application & Save Record
+                    <i class="fa-solid fa-paper-plane"></i> Copy cover letter &amp; open job listing
 
                 </button>
 
@@ -3968,6 +3972,7 @@
     <script src="resume-upgrade.js"></script>
     <script src="jobs-upgrade.js"></script>
     <script src="dashboard-progress.js"></script>
+    <script src="answer-review.js"></script>
     <script src="doom.js"></script>
     <script src="interface.js"></script>
     <script src="deck-reader.js"></script>
