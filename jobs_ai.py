@@ -34,7 +34,7 @@ _SKILL_VOCAB = [
     'Azure', 'GCP', 'Git', 'Linux', 'REST APIs', 'GraphQL', 'Microservices',
     'System Design', 'Machine Learning', 'Deep Learning', 'PyTorch', 'TensorFlow',
     'NLP', 'LLM', 'Generative AI', 'Data Structures', 'Algorithms', 'Figma',
-    'UI/UX', 'Design Thinking', 'HTML', 'CSS', 'Tailwind', 'Angular', 'Vue',
+    'UI/UX', 'Product Discovery', 'HTML', 'CSS', 'Tailwind', 'Angular', 'Vue',
     'Spring Boot', 'Spark', 'Kafka', 'CI/CD', 'DevOps', 'QA Testing', 'Cybersecurity',
 ]
 

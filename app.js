@@ -299,7 +299,7 @@ LinkedIn: linkedin.com/in/rohith-madhabathula | GitHub: github.com/rohith-m
 
 EXECUTIVE SUMMARY
 
-Full-Stack Software Engineer & Technical Architect with extensive experience designing distributed microservices, low-latency WebSocket communication pipelines, and conversational AI solutions. Proven record applying Design Thinking methodologies to reduce latency and build scalable web platforms with sub-200ms API response times.
+Full-Stack Software Engineer & Technical Architect with extensive experience designing distributed microservices, low-latency WebSocket communication pipelines, and conversational AI solutions. Proven record applying performance engineering practices to reduce latency and build scalable web platforms with sub-200ms API response times.
 
 TECHNICAL PROFICIENCIES
 
@@ -325,7 +325,7 @@ Software Engineering & Cloud Intern | Cloud Solutions Lab (Jan 2025 — Present)
 
 - Implemented CI/CD pipelines with Docker and GitHub Actions, slashing deployment cycle duration from 22 minutes to 4.5 minutes.
 
-- Led technical design sprints translating user empathy research into low-latency production UI components.
+- Led technical design sprints translating customer research into low-latency production UI components.
 
 FEATURED PROJECTS
 
@@ -361,7 +361,7 @@ Core Coursework: Distributed Systems, Cloud Computing, Database Management Syste
 
             githubUrl: "https://github.com/rohith-m",
 
-            summary: "Full-Stack Software Engineer with proven hands-on experience developing low-latency web applications, distributed microservices, and applied AI systems. Adept at translating human-centered design thinking methodologies into scalable production architectures with sub-200ms API response times. Experienced in Python, JavaScript/TypeScript, modern frontend ecosystems, and automated CI/CD delivery pipelines.",
+            summary: "Full-Stack Software Engineer with proven hands-on experience developing low-latency web applications, distributed microservices, and applied AI systems. Adept at translating user requirements into scalable production architectures with sub-200ms API response times. Experienced in Python, JavaScript/TypeScript, modern frontend ecosystems, and automated CI/CD delivery pipelines.",
 
             skills: {
 
@@ -375,7 +375,7 @@ Core Coursework: Distributed Systems, Cloud Computing, Database Management Syste
 
                 ai: "Web Speech API, ElevenLabs TTS, OpenCV.js, Applied Machine Learning Models",
 
-                disciplines: "System Architecture, Design Thinking, Agile Prototyping, Performance Optimization"
+                disciplines: "System Architecture, Agile Development, Performance Optimization"
 
             },
 
@@ -429,7 +429,7 @@ Core Coursework: Distributed Systems, Cloud Computing, Database Management Syste
 
                 {
 
-                    title: "Smart Waste Management System (Design Thinking Lab)",
+                    title: "Smart Waste Management System",
 
                     techStack: "Edge AI, MobileNetV3, IoT Sensors, Microservices",
 
@@ -583,7 +583,7 @@ Core Coursework: Distributed Systems, Cloud Computing, Database Management Syste
 
                 exp: '1 - 3 Years',
 
-                skills: ['React', 'JavaScript', 'Design Thinking', 'Performance Tuning'],
+                skills: ['React', 'JavaScript', 'Web Development', 'Performance Tuning'],
 
                 missing: ['Webpack Custom Plugins']
 
@@ -991,7 +991,7 @@ Relevant Coursework: Constitutional Frameworks, Public Financial Management, Adm
 
         email: 'vikramaditya.rao@prepsmart.ai',
 
-        domain: 'Senior Product Manager & Design Thinking Lead',
+        domain: 'Senior Product Manager & Product Strategy Lead',
 
         targetRole: 'Director of Product Management',
 
@@ -1033,17 +1033,17 @@ Relevant Coursework: Constitutional Frameworks, Public Financial Management, Adm
 
             pressure: 89,
 
-            tipHeading: 'Product Leadership & Design Thinking Recommendation:',
+            tipHeading: 'Product Leadership Recommendation:',
 
-            tip: 'Outstanding product empathy and customer journey mapping. When answering pricing elasticity questions, back up qualitative hunches with unit economics metrics.'
+            tip: 'Outstanding customer insight and journey mapping. When answering pricing elasticity questions, back up qualitative hunches with unit economics metrics.'
 
         },
 
         recentActivities: [
 
-            { icon: 'icon-purple', iconClass: 'fa-headset', title: 'Product Manager Mock: Design Thinking Product Teardown', meta: 'Today, 02:15 PM • Senior Corporate Interviewer Vikram', score: '91% Score' },
+            { icon: 'icon-purple', iconClass: 'fa-headset', title: 'Product Manager Mock: Product Strategy Review', meta: 'Today, 02:15 PM • Senior Corporate Interviewer Vikram', score: '91% Score' },
 
-            { icon: 'icon-indigo', iconClass: 'fa-file-powerpoint', title: 'AI PPT: Fintech B2B Retention Funnel Strategy', meta: 'Yesterday • 10 Slides with Design Thinking Stages', score: 'Saved' },
+            { icon: 'icon-indigo', iconClass: 'fa-file-powerpoint', title: 'AI PPT: Fintech B2B Retention Funnel Strategy', meta: 'Yesterday • 10 Slides', score: 'Saved' },
 
             { icon: 'icon-amber', iconClass: 'fa-users-viewfinder', title: 'Group Discussion: AI Monetization vs User Privacy in Super-Apps', meta: '2 days ago • Raised 4 Arguments', score: 'Praise' },
 
@@ -1053,7 +1053,7 @@ Relevant Coursework: Constitutional Frameworks, Public Financial Management, Adm
 
         rawResumeText: `VIKRAMADITYA RAO
 
-Lead Product Manager & Design Thinking Strategist
+Lead Product Manager & Product Strategist
 
 vikramaditya.rao@prepsmart.ai | +91 97112 34567 | Bangalore, India
 
@@ -1061,13 +1061,13 @@ LinkedIn: linkedin.com/in/vikramaditya-rao-pm
 
 EXECUTIVE PRODUCT SUMMARY
 
-Accomplished Product Manager with 4+ years spearheading user-first consumer & fintech digital products. Expert in Design Thinking workshops, Jobs-To-Be-Done (JTBD) frameworks, A/B testing at scale, and cross-functional team orchestration from 0 to 1 and 1 to 100.
+Accomplished Product Manager with 4+ years spearheading user-first consumer & fintech digital products. Expert in product discovery workshops, Jobs-To-Be-Done (JTBD) frameworks, A/B testing at scale, and cross-functional team orchestration from 0 to 1 and 1 to 100.
 
 PRODUCT COMPETENCIES
 
 Product Strategy: Product Vision, Go-To-Market (GTM), Pricing Strategy, Unit Economics
 
-Design Thinking: User Empathy Interviews, Journey Mapping, Rapid Paper Prototyping, Usability Testing
+Product Discovery: Customer Interviews, Journey Mapping, Product Validation, Usability Testing
 
 Data & Experimentation: A/B Experiment Design, Mixpanel, Amplitude, SQL, Cohort Retention Analysis
 
@@ -1079,7 +1079,7 @@ Senior Product Manager | FinScale Payments Labs (Mar 2023 — Present)
 
 - Redesigned the multi-merchant checkout conversion funnel, driving a 22.4% lift in successful transactions and reducing cart abandonment by 18%.
 
-- Conducted 50+ in-depth user empathy interviews, uncovering key onboarding friction points and streamlining KYC verification time from 48 hours to 90 seconds.
+- Conducted 50+ in-depth customer interviews, uncovering key onboarding friction points and streamlining KYC verification time from 48 hours to 90 seconds.
 
 - Managed cross-functional squad of 14 engineers, 2 UX designers, and 3 data scientists, shipping 8 major quarterly product iterations.
 
@@ -1087,7 +1087,7 @@ KEY PRODUCT INITIATIVES
 
 AI-Powered Personal Finance Coach (Nov 2024 — Present)
 
-- Prototyped and validated a smart expense categorizer for Tier-2 Indian city users with 87% weekly engagement retention.
+- Developed and validated a smart expense categorizer for Tier-2 Indian city users with 87% weekly engagement retention.
 
 - Conducted rigorous A/B experiments on notification trigger copy, increasing daily active opens by 31%.
 
@@ -1097,13 +1097,13 @@ Bachelor of Engineering + Minor in Product Design (2019 — 2023)
 
 BITS Pilani / IIT Affiliate | GPA: 8.7 / 10.0
 
-Coursework: Human-Computer Interaction, Design Thinking, Business Statistics, Software Architecture`,
+Coursework: Human-Computer Interaction, Product Management, Business Statistics, Software Architecture`,
 
         executiveResume: {
 
             name: "VIKRAMADITYA RAO",
 
-            title: "Lead Product Manager & Design Thinking Strategist",
+            title: "Lead Product Manager & Product Strategist",
 
             email: "vikramaditya.rao@prepsmart.ai",
 
@@ -1115,7 +1115,7 @@ Coursework: Human-Computer Interaction, Design Thinking, Business Statistics, So
 
             githubUrl: "https://github.com/vikram-product",
 
-            summary: "Accomplished Product Manager with 4+ years spearheading user-first consumer & fintech digital products. Expert in Design Thinking workshops, Jobs-To-Be-Done (JTBD) frameworks, A/B testing at scale, and cross-functional team orchestration from 0 to 1 and 1 to 100.",
+            summary: "Accomplished Product Manager with 4+ years spearheading user-first consumer & fintech digital products. Expert in product discovery workshops, Jobs-To-Be-Done (JTBD) frameworks, A/B testing at scale, and cross-functional team orchestration from 0 to 1 and 1 to 100.",
 
             skills: {
 
@@ -1147,7 +1147,7 @@ Coursework: Human-Computer Interaction, Design Thinking, Business Statistics, So
 
                         "Redesigned the multi-merchant checkout conversion funnel, driving a 22.4% lift in successful transactions and reducing cart abandonment by 18%.",
 
-                        "Conducted 50+ in-depth user empathy interviews, uncovering key onboarding friction points and streamlining KYC verification time from 48 hours to 90 seconds.",
+                        "Conducted 50+ in-depth customer interviews, uncovering key onboarding friction points and streamlining KYC verification time from 48 hours to 90 seconds.",
 
                         "Managed cross-functional squad of 14 engineers, 2 UX designers, and 3 data scientists, shipping 8 major quarterly product iterations."
 
@@ -1163,13 +1163,13 @@ Coursework: Human-Computer Interaction, Design Thinking, Business Statistics, So
 
                     title: "AI-Powered Personal Finance Coach",
 
-                    techStack: "Design Thinking, LLM Assistant, Conversational UX",
+                    techStack: "Product Discovery, LLM Assistant, Conversational UX",
 
                     dates: "Nov 2024 — Present",
 
                     bullets: [
 
-                        "Prototyped and validated a smart expense categorizer for Tier-2 Indian city users with 87% weekly engagement retention.",
+                        "Developed and validated a smart expense categorizer for Tier-2 Indian city users with 87% weekly engagement retention.",
 
                         "Conducted rigorous A/B experiments on notification trigger copy, increasing daily active opens by 31%."
 
@@ -1191,7 +1191,7 @@ Coursework: Human-Computer Interaction, Design Thinking, Business Statistics, So
 
                     gpa: "8.7 / 10.0",
 
-                    coursework: "Product Management, Human-Computer Interaction, Design Thinking, Business Statistics"
+                    coursework: "Product Management, Human-Computer Interaction, Product Analytics, Business Statistics"
 
                 }
 
@@ -1219,7 +1219,7 @@ Coursework: Human-Computer Interaction, Design Thinking, Business Statistics, So
 
                 exp: '3 - 5 Years',
 
-                skills: ['Product Strategy', 'Design Thinking', 'SQL', 'A/B Testing', 'Fintech APIs'],
+                skills: ['Product Strategy', 'Customer Research', 'SQL', 'A/B Testing', 'Fintech APIs'],
 
                 missing: ['PCI-DSS Compliance']
 
@@ -1243,7 +1243,7 @@ Coursework: Human-Computer Interaction, Design Thinking, Business Statistics, So
 
                 exp: '2 - 4 Years',
 
-                skills: ['User Empathy', 'PRD Authoring', 'Cohort Retention', 'Design Sprints'],
+                skills: ['Customer Research', 'PRD Authoring', 'Cohort Retention', 'Product Planning'],
 
                 missing: ['Supply Chain Logistics']
 
@@ -1267,7 +1267,7 @@ Coursework: Human-Computer Interaction, Design Thinking, Business Statistics, So
 
                 exp: '2 - 4 Years',
 
-                skills: ['Growth Loops', 'Funnel Optimization', 'Amplitude', 'Design Thinking'],
+                skills: ['Growth Loops', 'Funnel Optimization', 'Amplitude', 'Product Analytics'],
 
                 missing: ['Hyperlocal Geofencing']
 
@@ -1315,7 +1315,7 @@ Coursework: Human-Computer Interaction, Design Thinking, Business Statistics, So
 
                 exp: '3 - 5 Years',
 
-                skills: ['Developer Tooling', 'Design Thinking', 'API Product Management', 'Jira Ecosystem'],
+                skills: ['Developer Tooling', 'Product Discovery', 'API Product Management', 'Jira Ecosystem'],
 
                 missing: ['Enterprise SAML SSO']
 
@@ -1497,7 +1497,7 @@ Motivated candidate specialized in ${fallbackDomain}. Experienced in modern indu
 
 CORE SKILLS
 
-Domain Expertise: ${fallbackDomain}, Strategic Thinking, Agile Prototyping
+Domain Expertise: ${fallbackDomain}, Strategic Analysis, Agile Development
 
 Communication: Professional Articulation, Stakeholder Engagement, Team Collaboration
 
@@ -1539,7 +1539,7 @@ Academic Performance: High Distinction`,
 
                 ai: "AI Integration, Voice Telemetry, Prompt Engineering",
 
-                disciplines: fallbackDomain + ", Problem Synthesis, Design Thinking"
+                disciplines: fallbackDomain + ", Problem Analysis, Solution Planning"
 
             },
 
@@ -1581,7 +1581,7 @@ Academic Performance: High Distinction`,
 
                         "Engaged in real-time AI mock interview simulations and communication gap analysis.",
 
-                        "Developed structured slide decks with Design Thinking stage frameworks."
+                        "Developed structured slide decks with clear goals, evidence and recommendations."
 
                     ]
 
@@ -2871,7 +2871,7 @@ const PERSONA_VOICE_CONFIGS = {
 
         name: 'Ananya Sen',
 
-        role: 'Human Empathy & Design Thinking',
+        role: 'Product Research & Communication',
 
         gender: 'female',
 
@@ -3411,13 +3411,13 @@ const SamplePPTDecks = {
 
         title: "Smart Urban Waste Management & Circular Economy",
 
-        badge: "8 Slides • Design Thinking Framework",
+        badge: "8 Slides • Illustrative sample",
 
         slides: [
 
             {
 
-                stage: "STAGE 1: EMPATHIZE",
+                stage: "CONTEXT & RESEARCH",
 
                 title: "Understanding Citizen Waste Segregation Habits",
 
@@ -3431,17 +3431,17 @@ const SamplePPTDecks = {
 
                 ],
 
-                takeaway: "Empathy Insight: Citizens desire segregation, but lack clear immediate feedback on compliance.",
+                takeaway: "Key Finding: Citizens desire segregation, but lack clear immediate feedback on compliance.",
 
-                notes: "Good morning esteemed professors and panel members. In our first Empathize stage, our team stepped onto the ground to observe how citizens interact with municipal waste collection. We found that the breakdown occurs right at the kitchen doorstep."
+                notes: "Good morning. This sample explores how households interact with municipal waste collection and why sorting at the source matters. The figures in the sample are illustrative."
 
             },
 
             {
 
-                stage: "STAGE 2: DEFINE",
+                stage: "CHALLENGE & OBJECTIVES",
 
-                title: "Synthesizing the Core Problem Statement",
+                title: "Waste Management Challenges & Objectives",
 
                 bullets: [
 
@@ -3453,17 +3453,17 @@ const SamplePPTDecks = {
 
                 ],
 
-                takeaway: "Point-of-View: How might we make at-source waste segregation as effortless as tapping a smartphone?",
+                takeaway: "Objective: Simplify at-source waste segregation through accessible technology and immediate feedback.",
 
-                notes: "Moving to the Define stage, we distilled our field observations into an actionable Point of View. The critical bottleneck is not truck logistics; it is the absence of verification when the bag leaves the kitchen."
+                notes: "The example identifies the main operational challenge. The critical bottleneck is not truck logistics; it is the absence of verification when the bag leaves the kitchen."
 
             },
 
             {
 
-                stage: "STAGE 3: IDEATE",
+                stage: "SOLUTION APPROACH",
 
-                title: "Brainstorming AI Vision & Smart Bin Topologies",
+                title: "AI Vision & Smart Bin Solutions",
 
                 bullets: [
 
@@ -3471,21 +3471,21 @@ const SamplePPTDecks = {
 
                     "Concept B: Green Credit micro-token rewards deposited into citizen utility wallets for clean compost deposits.",
 
-                    "Selected Idea: 'SmartSort AI' — an edge camera module identifying recyclables with 97% accuracy in 0.3 seconds."
+                    "Selected Approach: 'SmartSort AI' — an edge camera module identifying recyclables with 97% accuracy in 0.3 seconds."
 
                 ],
 
-                takeaway: "Ideation Matrix: Selected edge AI optical classification for high reliability with zero cloud latency.",
+                takeaway: "Approach Selection: Selected edge AI optical classification for high reliability with zero cloud latency.",
 
-                notes: "During Ideation, we diverged into automated sorting arms, chemical sensors, and vision models. We converged on Edge AI because it delivers real-time validation without requiring expensive robotic conveyor hardware."
+                notes: "We compared automated sorting arms, chemical sensors, and vision models. We selected edge AI because it delivers real-time validation without requiring expensive robotic conveyor hardware."
 
             },
 
             {
 
-                stage: "STAGE 4: PROTOTYPE",
+                stage: "IMPLEMENTATION",
 
-                title: "System Architecture & Hardware Prototype",
+                title: "System Architecture & Hardware Implementation",
 
                 bullets: [
 
@@ -3497,15 +3497,15 @@ const SamplePPTDecks = {
 
                 ],
 
-                takeaway: "Prototype Milestone: Bill of Materials engineered under $45 per community bin installation.",
+                takeaway: "Implementation Target: Bill of Materials engineered under $45 per community bin installation.",
 
-                notes: "For our Prototype, we constructed a physical scale model. Using a MobileNet architecture, the unit detects plastics, paper, and food waste instantly, flipping the servo flap within 300 milliseconds."
+                notes: "This sample implementation uses a physical scale model. Using a MobileNet architecture, the unit detects plastics, paper, and food waste instantly, flipping the servo flap within 300 milliseconds."
 
             },
 
             {
 
-                stage: "STAGE 5: TEST",
+                stage: "EVALUATION",
 
                 title: "Pilot Testing & User Validation Metrics",
 
@@ -3521,7 +3521,7 @@ const SamplePPTDecks = {
 
                 takeaway: "Validation Outcome: 88% voluntary segregation achieved, reducing municipal truck sorting delays by 70%.",
 
-                notes: "In the Test stage, we deployed the prototype in student dormitories. Over 1,200 trash deposits, segregation compliance more than doubled, proving that positive feedback drives civic behavioral change."
+                notes: "In this illustrative pilot, the system is deployed in student dormitories. Over 1,200 trash deposits, segregation compliance more than doubled, proving that positive feedback drives civic behavioral change."
 
             },
 
@@ -3573,13 +3573,13 @@ const SamplePPTDecks = {
 
                 stage: "CONCLUSION",
 
-                title: "Key Takeaways & Design Thinking Synthesis",
+                title: "Key Takeaways & Recommendations",
 
                 bullets: [
 
                     "Human-Centricity First: Technological sophistication only succeeds when user behavioral friction is eliminated.",
 
-                    "Validated Design: Complete pipeline from user interviews to working prototype validated in 4 weeks.",
+                    "Validated Design: Complete pipeline from user interviews to working system evaluated in 4 weeks.",
 
                     "Thank you for your time. We are now open for panel questions and feedback."
 
@@ -3587,7 +3587,7 @@ const SamplePPTDecks = {
 
                 takeaway: "Core Philosophy: Smart cities are built by empowering citizen habits with intuitive technology.",
 
-                notes: "To conclude, our Design Thinking journey proved that solving civic challenges begins with empathy. We thank the evaluation panel and welcome your questions."
+                notes: "To conclude, the proposed solution combines practical engineering and citizen participation. Thank you; we welcome your questions."
 
             }
 
@@ -3599,9 +3599,9 @@ const SamplePPTDecks = {
 
 function loadSamplePPTTopic() {
 
-    document.getElementById('ppt-topic-input').value = "Design Thinking for Smart Urban Waste Management";
+    document.getElementById('ppt-topic-input').value = "Smart Urban Waste Management";
 
-    document.getElementById('ppt-notes-input').value = "Focus on civic participation, edge AI computer vision bins, municipal cost savings, and 5 stages of Design Thinking.";
+    document.getElementById('ppt-notes-input').value = "Focus on civic participation, edge AI computer vision bins, municipal cost savings, plus implementation and evaluation considerations.";
 
     AppState.currentDeck = SamplePPTDecks.waste;
 
@@ -3609,7 +3609,7 @@ function loadSamplePPTTopic() {
 
     renderCurrentSlide();
 
-    showToast('Loaded sample Design Thinking PPT topic!', 'info');
+    showToast('Loaded sample presentation topic.', 'info');
 
 }
 
@@ -3673,9 +3673,9 @@ function generateAIDeck() {
 
     const steps = [
 
-        { pct: 25, txt: `Synthesizing Problem Space & Empathy Research for "${topic}"...` },
+        { pct: 25, txt: `Organizing presentation content for "${topic}"...` },
 
-        { pct: 55, txt: `Structuring ${framework} stages & slide typography...` },
+        { pct: 55, txt: `Structuring presentation sections & slide typography...` },
 
         { pct: 85, txt: `Formulating bullet points, quantifiable metrics & speaker notes...` },
 
@@ -3723,9 +3723,9 @@ function buildDynamicDeck(topic, framework, count) {
 
         {
 
-            stage: "STAGE 1: EMPATHIZE",
+            stage: "CONTEXT & RESEARCH",
 
-            title: `User Discovery & Research: ${topic}`,
+            title: `Introduction & Context: ${topic}`,
 
             bullets: [
 
@@ -3737,39 +3737,39 @@ function buildDynamicDeck(topic, framework, count) {
 
             ],
 
-            takeaway: `Empathy Foundation: Solutions must respect user mental models without steep learning curves.`,
+            takeaway: `Key Consideration: Solutions must respect user mental models without steep learning curves.`,
 
-            notes: `Good morning. We begin with Empathy. When investigating ${topic}, we focused on observing actual user behavior rather than theoretical assumptions.`
+            notes: `Good morning. We begin by introducing ${topic}, its context, and the needs it addresses.`
 
         },
 
         {
 
-            stage: "STAGE 2: DEFINE",
+            stage: "CHALLENGE & OBJECTIVES",
 
-            title: `Framing the Core Design Challenge`,
+            title: `Key Challenges & Objectives`,
 
             bullets: [
 
-                `Point of View: Users need an intuitive system to eliminate workflow delays during peak usage.`,
+                `Key Requirement: Users need an intuitive system to eliminate workflow delays during peak usage.`,
 
                 `Identified bottleneck in data handoffs and lack of real-time diagnostic visibility.`,
 
-                `How Might We: Enable instantaneous decision-making without manual intervention?`
+                `Objective: Enable timely decision-making and reduce unnecessary manual intervention.`
 
             ],
 
             takeaway: `Design Directive: Transform complex operational friction into 1-click simplicity.`,
 
-            notes: `In our Define phase, we framed our actionable 'How Might We' question to target the exact root cause of user frustration.`
+            notes: `This section describes the challenge, its root causes, and the intended outcome.`
 
         },
 
         {
 
-            stage: "STAGE 3: IDEATE",
+            stage: "SOLUTION APPROACH",
 
-            title: `Solution Brainstorming & Architecture Selection`,
+            title: `Solution Options & Architecture Selection`,
 
             bullets: [
 
@@ -3781,21 +3781,21 @@ function buildDynamicDeck(topic, framework, count) {
 
             ],
 
-            takeaway: `Ideation Consensus: Prioritize responsive user experience and verified reliability.`,
+            takeaway: `Recommended Approach: Prioritize responsive user experience and verified reliability.`,
 
-            notes: `During Ideation, our team evaluated trade-offs between computational overhead and user satisfaction, settling on an agile, modular architecture.`
+            notes: `When comparing approaches, our team evaluated trade-offs between computational overhead and user satisfaction, settling on an agile, modular architecture.`
 
         },
 
         {
 
-            stage: "STAGE 4: PROTOTYPE",
+            stage: "IMPLEMENTATION",
 
-            title: `Prototype Implementation & User Flow`,
+            title: `Implementation & User Flow`,
 
             bullets: [
 
-                `Built an interactive prototype demonstrating the primary user journey end-to-end.`,
+                `Built an interactive system demonstrating the primary user journey end-to-end.`,
 
                 `Implemented automated error mitigation and contextual recommendation cards.`,
 
@@ -3803,15 +3803,15 @@ function buildDynamicDeck(topic, framework, count) {
 
             ],
 
-            takeaway: `Prototype Benchmark: Reduced average user interaction steps from 8 down to 2.`,
+            takeaway: `Implementation Benchmark: Reduced average user interaction steps from 8 down to 2.`,
 
-            notes: `Here is our Prototype. Notice how the user journey is streamlined into a seamless two-step flow with immediate visual validation.`
+            notes: `Here is the proposed implementation. Notice how the user journey is streamlined into a seamless two-step flow with immediate visual validation.`
 
         },
 
         {
 
-            stage: "STAGE 5: TEST",
+            stage: "EVALUATION",
 
             title: `Field Testing & Validation Results`,
 
@@ -3861,7 +3861,7 @@ function buildDynamicDeck(topic, framework, count) {
 
             bullets: [
 
-                `Design Thinking successfully guided the transformation from ambiguous problem to validated solution.`,
+                `The presentation connects the key challenge with a proposed solution and evaluation criteria.`,
 
                 `Proven outcomes: High user satisfaction, streamlined efficiency, and verified technical feasibility.`,
 
@@ -3869,9 +3869,9 @@ function buildDynamicDeck(topic, framework, count) {
 
             ],
 
-            takeaway: `Final Takeaway: Empathy and continuous iterative prototyping produce durable innovation.`,
+            takeaway: `Final Takeaway: Clear objectives, evidence, and continuous improvement support sustainable outcomes.`,
 
-            notes: `In conclusion, this project illustrates the power of Design Thinking in delivering human-centered technology. We now invite your feedback.`
+            notes: `In conclusion, this presentation summarizes the approach, key considerations, and next steps. We welcome your feedback.`
 
         }
 
@@ -4199,7 +4199,7 @@ function downloadNativePPTX() {
 
         });
 
-        titleSlide.addText(deck.badge || 'DESIGN THINKING INNOVATION DECK', {
+        titleSlide.addText(deck.badge || 'PREPSMART AI PRESENTATION', {
 
             x: 0.8, y: 1.2, w: 4.2, h: 0.45,
 
@@ -4223,7 +4223,7 @@ function downloadNativePPTX() {
 
         // Subtitle
 
-        titleSlide.addText('Comprehensive Architecture, Empirical Empathy Findings & Implementation Roadmap', {
+        titleSlide.addText('Presentation overview, key findings & next steps', {
 
             x: 0.8, y: 3.7, w: 11.5, h: 0.6,
 
@@ -4435,7 +4435,7 @@ function downloadNativePPTX() {
 
         finalSlide.addText([
 
-            { text: '• Design Thinking methodology grounded this technical architecture in verified user empathy.\n', options: { fontSize: 16, color: 'E2E8F0', lineSpacing: 28 } },
+            { text: '• Summarize the main findings and their implications.\n', options: { fontSize: 16, color: 'E2E8F0', lineSpacing: 28 } },
 
             { text: '• Empirical metrics confirm substantial efficiency gains, cost reductions, and user satisfaction.\n', options: { fontSize: 16, color: 'E2E8F0', lineSpacing: 28 } },
 
@@ -4511,7 +4511,7 @@ function downloadPPTFile() {
 
     <h1>${deck.title}</h1>
 
-    <p style="color: #94a3b8;">${deck.badge} | Generated by PrepSmart AI (Design Thinking Suite)</p>
+    <p style="color: #94a3b8;">${deck.badge} | Generated by PrepSmart AI</p>
 
     ${deck.slides.map((s, idx) => `
 
@@ -6417,7 +6417,7 @@ function calculateInterviewScorecard() {
 
         'tech': `"Technical Evaluator ${personaName} observed strong fundamentals in distributed systems, concurrency paradigms, and database scaling architectures."`,
 
-        'design': `"Innovation Lead ${personaName} appreciated your user empathy framing, iterative mindset, and clarity on translating ambiguous problems into testable hypotheses."`
+        'design': `"Innovation Lead ${personaName} appreciated your customer research, analytical thinking, and clarity on translating ambiguous problems into testable hypotheses."`
 
     };
 
@@ -6477,7 +6477,7 @@ const GDDialogueScript = [
 
         name: 'Priya Iyer',
 
-        text: "I'd like to initiate this discussion with concrete data. According to NASSCOM reports, generative AI is accelerating developer velocity by 30%, but rather than displacing engineers, it is shifting demand towards system architects who understand problem definitions and Design Thinking."
+        text: "I'd like to initiate this discussion with concrete data. According to NASSCOM reports, generative AI is accelerating developer velocity by 30%, but rather than displacing engineers, it is shifting demand towards system architects who understand business requirements and practical solution design."
 
     },
 
@@ -6753,7 +6753,7 @@ function submitGDArgument() {
 
         setPeerSpeaking('priya', true);
 
-        const reply = "That is a well-articulated point by Rohith. Balancing technical scalability with user-centric empathy is indeed what separates sustainable engineering from unguided automation.";
+        const reply = "That is a well-articulated point by Rohith. Balancing technical scalability with customer needs is indeed what separates sustainable engineering from unguided automation.";
 
         appendGDMessage('priya', 'Priya Iyer', reply);
 
@@ -7266,7 +7266,7 @@ Frameworks & Libraries: React.js, Next.js, Node.js, Express, Flask, Fastify, Tai
 
 Databases & Cloud: PostgreSQL, MongoDB, Redis, AWS (S3, EC2), Docker, Git
 
-Disciplines: Full-Stack Development, RESTful Microservices, Design Thinking, CI/CD
+Disciplines: Full-Stack Development, RESTful Microservices, System Design, CI/CD
 
 EXPERIENCE
 
@@ -8211,7 +8211,7 @@ const JobsDatabase = [
 
         type: 'job',
 
-        title: 'Design Thinking & AI Innovation Consultant',
+        title: 'AI Solutions & Innovation Consultant',
 
         company: 'Tata Consultancy Services (TCS)',
 
@@ -8225,7 +8225,7 @@ const JobsDatabase = [
 
         exp: 'Fresher / Campus Graduate',
 
-        skills: ['Design Thinking', 'Python', 'UX Research', 'Agile Prototyping'],
+        skills: ['AI Solutions', 'Python', 'UX Research', 'Agile Development'],
 
         missing: ['Jira Admin']
 
@@ -8355,9 +8355,9 @@ const JobsDatabase = [
 
         salary: 'Stipend: ₹50,000 / month',
 
-        exp: 'Duration: 4 Months • User Empathy & Prototyping',
+        exp: 'Duration: 4 Months • Product Research & UX Design',
 
-        skills: ['Design Thinking', 'Figma', 'User Research', 'Rapid Wireframing'],
+        skills: ['UX Design', 'Figma', 'User Research', 'Rapid Wireframing'],
 
         missing: ['Design System Tokens']
 

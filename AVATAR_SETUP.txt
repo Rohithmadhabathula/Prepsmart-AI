@@ -13,7 +13,7 @@ SETUP (Windows PowerShell)
 2. Create an origin-restricted CLIENT key, allowing http://127.0.0.1:5050 and/or
    http://localhost:5050. Follow https://docs.d-id.com/docs/agent-session-quickstart
    and https://docs.d-id.com/docs/api-keys. Use a CLIENT key, NOT your private API key.
-3. Open PowerShell in the extracted 'dt project' folder. Set the following variables in
+3. Open PowerShell in the extracted PrepSmart AI project folder. Set the following variables in
    that terminal, replacing placeholders with your actual client key and agent IDs:
 
    $env:PREPSMART_AVATAR_ENABLED = '1'

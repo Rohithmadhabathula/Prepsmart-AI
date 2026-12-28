@@ -850,7 +850,7 @@ def generate():
         '"bullets":["point 1","point 2","point 3"],"takeaway":"main message","notes":"natural spoken explanation and transition",'
         '"image_query":"2-4 concrete visual photograph keywords anchored directly to the main deck topic (real physical scenes, equipment, environments, or people representing this slide; avoid abstract buzzwords like synergy, roadmap, overview)"}]}. '
         f'Generate EXACTLY {count} slides total, including Slide 1 (introduction/overview) and the final slide (conclusion). '
-        'Do NOT force unrelated frameworks (such as Design Thinking stages) unless the topic or notes ask for them. '
+        'Organize each deck around the requested topic, audience, and key points; do not impose unrelated presentation frameworks. '
         'Cover and prioritize all supplied key points; preserve supplied facts, distinguish assumptions, and never invent research, statistics, surveys, or citations. '
         'Each slide needs 3–4 specific, explanatory bullets with examples or mechanisms when relevant (<=200 chars each; avoid vague overview filler), unique title (<=120 chars), stage (<=50 chars), takeaway (<=200 chars), spoken notes (<=1200 chars), and a distinct image_query (2-4 concrete visual keywords).'
     )
