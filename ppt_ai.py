@@ -792,22 +792,26 @@ def build_outline_deck(topic, audience, count, notes=''):
     return {'slides': slides[:count]}
 
 
-@ppt_api.get('/api/ppt/status')
-def status():
+def runtime_status():
     cfg = _env_config()
     ollama_running, ollama_models = (False, [])
     if _is_local_ollama(cfg['base_url']) and not os.environ.get('VERCEL'):
         ollama_running, ollama_models = probe_ollama(cfg['base_url'])
     configured = bool(cfg['api_key']) or (ollama_running and bool(ollama_models))
     active_model = _pick_ollama_model(cfg['model'], ollama_models) if ollama_running and ollama_models else cfg['model']
-    return jsonify({
+    return {
         'configured': configured,
         'provider': cfg['provider'] if configured else 'none',
         'model': active_model,
         'env_configured': cfg['source'] == 'env',
         'ollama_running': ollama_running,
         'ollama_models': ollama_models,
-    })
+    }
+
+
+@ppt_api.get('/api/ppt/status')
+def status():
+    return jsonify(runtime_status())
 
 
 @ppt_api.post('/api/ppt/generate')

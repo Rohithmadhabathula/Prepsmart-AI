@@ -202,36 +202,16 @@ function saveAccountToDB(email, account) {
 }
 
 function loadSavedSettings() {
-
-    const saved = localStorage.getItem('prepsmart_dt_voice_settings');
-
-    if (saved) {
-
-        try {
-
-            AppState.voiceSettings = { ...AppState.voiceSettings, ...JSON.parse(saved) };
-
-            if (AppState.voiceSettings.engine === 'elevenlabs') {
-
-                document.getElementById('engine-mode-select').value = 'elevenlabs';
-
-                document.getElementById('elevenlabs-key-input').value = AppState.voiceSettings.elevenlabsKey || '';
-
-                document.getElementById('elevenlabs-voice-select').value = AppState.voiceSettings.elevenlabsVoiceId || 'pNInz6obpgDQGcFmaJgB';
-
-                toggleEngineMode('elevenlabs');
-
-            }
-
-        } catch (e) {
-
-            console.error('Error loading voice settings', e);
-
-        }
-
-    }
-
+    // Migrate only non-sensitive browser preferences; never load legacy keys.
+    try {
+        const saved=JSON.parse(localStorage.getItem('prepsmart_dt_voice_settings')||'{}');
+        if(typeof saved.webspeechVoiceName==='string')AppState.voiceSettings.webspeechVoiceName=saved.webspeechVoiceName;
+        if(Number.isFinite(saved.rate))AppState.voiceSettings.rate=saved.rate;
+        if(Number.isFinite(saved.pitch))AppState.voiceSettings.pitch=saved.pitch;
+    }catch(_){}
+    AppState.voiceSettings.engine='webspeech';AppState.voiceSettings.elevenlabsKey='';
 }
+
 
 // ==========================================================================
 
@@ -2759,34 +2739,15 @@ function toggleEngineMode(mode) {
 }
 
 function saveVoiceSettings() {
-
-    const mode = document.getElementById('engine-mode-select').value;
-
-    AppState.voiceSettings.engine = mode;
-
-    if (mode === 'elevenlabs') {
-
-        AppState.voiceSettings.elevenlabsKey = document.getElementById('elevenlabs-key-input').value.trim();
-
-        AppState.voiceSettings.elevenlabsVoiceId = document.getElementById('elevenlabs-voice-select').value;
-
-    } else {
-
-        AppState.voiceSettings.webspeechVoiceName = document.getElementById('webspeech-voice-select').value;
-
-        AppState.voiceSettings.rate = parseFloat(document.getElementById('voice-rate-slider').value);
-
-        AppState.voiceSettings.pitch = parseFloat(document.getElementById('voice-pitch-slider').value);
-
-    }
-
-    localStorage.setItem('prepsmart_dt_voice_settings', JSON.stringify(AppState.voiceSettings));
-
-    showToast('Voice preferences updated!', 'success');
-
-    closeVoiceSettingsModal();
-
+    AppState.voiceSettings.engine='webspeech';AppState.voiceSettings.elevenlabsKey='';
+    AppState.voiceSettings.webspeechVoiceName=document.getElementById('webspeech-voice-select').value;
+    AppState.voiceSettings.rate=parseFloat(document.getElementById('voice-rate-slider').value);
+    AppState.voiceSettings.pitch=parseFloat(document.getElementById('voice-pitch-slider').value);
+    const {webspeechVoiceName,rate,pitch}=AppState.voiceSettings;
+    try{localStorage.setItem('prepsmart_dt_voice_settings',JSON.stringify({webspeechVoiceName,rate,pitch}));}catch(_){}
+    showToast('Voice preferences updated!', 'success');closeVoiceSettingsModal();
 }
+
 
 // ==========================================================================
 
@@ -6926,6 +6887,7 @@ function spinNewJAMTopic() {
 }
 
 async function startJAMChallenge() {
+    window.PrepAnswerReview?.resetJam();
     if (window.PrepStudy?.blocked('jam')) return;
     if(AppState.isJAMActive)return;
     if(!navigator.mediaDevices?.getUserMedia){showToast('Camera and microphone require HTTPS and browser permission.','warn');return;}
@@ -7049,6 +7011,8 @@ async function startJAMChallenge() {
 
 }
 
+function jamCountFillers(text) { return (String(text||'').match(/\b(?:um+|uh+|erm+|hmm+)\b/gi)||[]).length; }
+
 let jamCloudController = null;
 function resetJAMCloud() {
     jamCloudController?.abort(); jamCloudController=null;
@@ -7070,7 +7034,7 @@ async function recordJAMCloud() {
         AppState.jamTranscript=jamFinalTranscript;
         document.getElementById('jam-transcript-box').innerText=jamFinalTranscript;
         const words=jamFinalTranscript.split(/\s+/).filter(Boolean).length;
-        const fillers=(jamFinalTranscript.match(/\b(um|uh|like|actually|basically|you know|literally)\b/gi)||[]).length;
+        const fillers=jamCountFillers(jamFinalTranscript);
         document.getElementById('jam-word-count').innerText=words;
         document.getElementById('jam-filler-count').innerText=fillers;
         document.getElementById('jam-fluency-score').innerText=words?Math.max(50,Math.min(98,96-fillers*4+(words>35?3:0)))+'%':'--';
@@ -7139,7 +7103,7 @@ function startJAMSpeechRecognition() {
 
         if (transcriptBox) transcriptBox.innerText = text;
 
-        const fillers = (text.match(/\b(um|uh|like|actually|basically|you know|literally)\b/gi) || []).length;
+        const fillers = jamCountFillers(text);
 
         const words = text ? text.split(/\s+/).filter(w => w.length > 0).length : 0;
 
@@ -7155,7 +7119,7 @@ function startJAMSpeechRecognition() {
 
         const fluency = words === 0 ? 0 : Math.max(50, Math.min(98, Math.round(96 - (fillers * 4) + (words > 35 ? 3 : 0))));
 
-        if (fluEl) fluEl.innerText = `${fluency}%`;
+        if (fluEl) fluEl.innerText = `${fluency}% (estimate)`;
 
     };
 
@@ -7182,6 +7146,8 @@ function startJAMSpeechRecognition() {
 }
 
 function finishJAMChallenge() {
+    if(!AppState.isJAMActive)return;
+    const reviewTopic=jamSelectedTopic, reviewTranscript=AppState.jamTranscript||jamFinalTranscript;
     resetJAMCloud();
 
     jamSelectedTopic=null;
@@ -7223,18 +7189,20 @@ function finishJAMChallenge() {
 
     document.getElementById('jam-res-score').innerText = words === 0 ? 'No speech' : `${score}/100`;
 
-    document.getElementById('jam-res-pace').innerText = words === 0 ? '0 Words captured' : `${Math.round(words)} Words (${words >= 85 ? 'Optimal Dynamic' : 'Steady'})`;
+    document.getElementById('jam-res-pace').innerText = words === 0 ? '0 Words captured' : `${Math.round(words)} words captured` + (Number.isFinite(AppState.jamTimeRemaining) && 60-AppState.jamTimeRemaining>=3 ? ` (${Math.round(words*60/(60-AppState.jamTimeRemaining))} words/min over session)` : '');
 
     document.getElementById('jam-res-pauses').innerText = words ? `${fillers} Fillers` : 'Not measured';
     document.getElementById('jam-res-comment').innerText = words === 0
         ? 'No speech was captured. Check microphone permissions and browser speech recognition. Content and delivery cannot be assessed.'
-        : 'Transcript-based practice estimate only. '+(words<20?'Try developing your idea with an example. ':'')+(fillers?'Replace repeated fillers with short pauses. ':'')+'Review the transcript for recognition errors. This does not measure content accuracy or confidence.';
+        : 'Transcript-based practice estimate only. '+(words<20?'Try developing your idea with an example. ':'')+(fillers?'Review possible fillers in the transcript. ':'')+'Review the transcript for recognition errors. This does not measure content accuracy or confidence.';
     const video=document.getElementById('jam-user-video'); if(video)video.srcObject=null;
     evalBox.scrollIntoView({ behavior: 'smooth' });
+    window.PrepAnswerReview?.jam(reviewTopic,reviewTranscript);
 
 }
 
 function cancelJAMChallenge() {
+    window.PrepAnswerReview?.resetJam();
     resetJAMCloud();
 
     stopAllSpeech(); jamSelectedTopic=null;
@@ -8734,79 +8702,7 @@ function refreshJobMatches(silent = false) {
 }
 
 function openAutoFillModal(jobId) {
-
-    const job = AppState.jobsList.find(j => j.id === jobId) || JobsDatabase.find(j => j.id === jobId);
-
-    if (!job) return;
-
-    AppState.selectedJobForAutoFill = job;
-
-    document.getElementById('autofill-job-title').innerText = `${job.title} — ${job.company}`;
-
-    document.getElementById('autofill-company-name').innerText = job.company;
-
-    document.getElementById('autofill-portal-name').innerText = job.portal;
-
-    const activeData = AppState.currentUserData || (AppState.currentUser ? getOrCreateUserData(AppState.currentUser.email) : USER_PROFILES_DB['rohith']);
-
-    const exec = activeData.executiveResume || {};
-
-    // 1. Accurately populate candidate identity fields with 100% precision
-
-    const nameEl = document.getElementById('af-name');
-
-    const emailEl = document.getElementById('af-email');
-
-    const phoneEl = document.getElementById('af-phone');
-
-    const locEl = document.getElementById('af-location');
-
-    const linkedinEl = document.getElementById('af-linkedin');
-
-    const githubEl = document.getElementById('af-github');
-
-    const eduEl = document.getElementById('af-education');
-
-    const skillsEl = document.getElementById('af-skills');
-
-    if (nameEl) nameEl.value = activeData.name || 'Rohith Madhabathula';
-
-    if (emailEl) emailEl.value = activeData.email || 'rohithmadhabathula001@gmail.com';
-
-    if (phoneEl) phoneEl.value = exec.phone || '+91 98765 43210';
-
-    if (locEl) locEl.value = exec.location || 'Hyderabad, India';
-
-    if (linkedinEl) linkedinEl.value = exec.linkedinUrl || 'https://linkedin.com/in/rohith-madhabathula';
-
-    if (githubEl) githubEl.value = exec.githubUrl || 'https://github.com/rohith-m';
-
-    if (eduEl) {
-
-        eduEl.value = (exec.education && exec.education[0])
-
-            ? `${exec.education[0].degree} — ${exec.education[0].institution} (${exec.education[0].year}) | GPA: ${exec.education[0].gpa}`
-
-            : 'B.Tech in Computer Science & Engineering (2022 — 2026) | GPA: 8.9 / 10.0';
-
-    }
-
-    if (skillsEl) {
-
-        // Highlight matching skills with this specific job
-
-        const matched = job.skills.join(', ');
-
-        skillsEl.value = `${matched}, System Architecture, REST APIs`;
-
-    }
-
-    // 2. Generate customized, professional cover letter
-
-    generateTailoredCoverLetter(job);
-
-    document.getElementById('autofill-modal').style.display = 'flex';
-
+    showToast('Live job preparation is not available yet. Retry opening the job listing.','warn');
 }
 
 function closeAutoFillModal() {
@@ -8816,39 +8712,7 @@ function closeAutoFillModal() {
 }
 
 function generateTailoredCoverLetter(job) {
-
-    const activeData = AppState.currentUserData || (AppState.currentUser ? getOrCreateUserData(AppState.currentUser.email) : USER_PROFILES_DB['rohith']);
-
-    const candidateName = activeData.name || 'Candidate';
-
-    const candidateEmail = activeData.email || 'candidate@prepsmart.ai';
-
-    const candidateDomain = activeData.domain || 'Design Thinking & Applied AI';
-
-    const exec = activeData.executiveResume || {};
-
-    const candidatePhone = exec.phone || '+91 98765 43210';
-
-    const isInternship = job.type === 'internship';
-
-    const roleCategory = isInternship ? 'internship opportunity' : 'position';
-
-    const letter = `Dear Hiring Team at ${job.company},
-
-I am writing to express my enthusiastic application for the ${job.title} ${roleCategory} through ${job.portal}. With deep hands-on expertise in ${candidateDomain} and rigorous problem-solving methodologies, I am confident in creating immediate, measurable impact for ${job.company}.
-
-My technical portfolio includes architecting low-latency microservices, automating end-to-end workflows, and engineering applied AI solutions with verified 99% accuracy benchmarks. My core proficiencies in ${job.skills.slice(0, 3).join(', ')} align directly with the technical requirements of this role. In previous projects, I demonstrated a 34% boost in operational throughput and built fault-tolerant architectures under tight milestones.
-
-I welcome the opportunity to discuss how my technical acumen, empathy-driven approach, and dedication can support ${job.company}'s upcoming growth initiatives.
-
-Sincerely,
-
-${candidateName}
-
-${candidateEmail} | ${candidatePhone}`;
-
-    document.getElementById('af-coverletter').value = letter;
-
+    document.getElementById('af-coverletter').value='Dear Hiring Team,\n\nI am interested in the '+job.title+' opportunity.\n\nSincerely,\n'+(AppState.currentUser?.name||'');
 }
 
 function regenerateCoverLetter() {
@@ -8862,45 +8726,7 @@ function regenerateCoverLetter() {
 }
 
 function submitAutoFilledApplication() {
-
-    if (!AppState.selectedJobForAutoFill) return;
-
-    const job = AppState.selectedJobForAutoFill;
-
-    closeAutoFillModal();
-
-    showToast(`Application successfully auto-filled & dispatched to ${job.company} via ${job.portal}!`, 'success');
-
-    // Add entry to recent sessions
-
-    const recentList = document.getElementById('dash-recent-list');
-
-    if (recentList) {
-
-        const item = document.createElement('div');
-
-        item.className = 'session-log-row';
-
-        item.innerHTML = `
-
-            <div class="session-log-icon icon-cyan"><i class="fa-solid fa-briefcase"></i></div>
-
-            <div class="session-log-details">
-
-                <h5>Application Dispatched: ${job.company}</h5>
-
-                <span>Just now • ${job.title}</span>
-
-            </div>
-
-            <div class="session-log-score text-emerald">Submitted</div>
-
-        `;
-
-        recentList.insertBefore(item, recentList.firstChild);
-
-    }
-
+    showToast('Application preparation is unavailable. Open the job listing directly.','warn');
 }
 
 // ==========================================================================

@@ -25,6 +25,7 @@
     function hideAdmin(){const dialog=$('ps-admin-dialog');if(dialog?.open)dialog.close();$('ps-admin-button').hidden=true;}
     function signedOut() {
         account=null;profileData=null;hideAdmin();clearUserNotices();
+        window.PrepAIConfig?.clearBrowserKeys?.(); window.PrepJobs?.clearAccount?.();
         window.PrepDeck?.clear();
         $('ps-feedback-button').hidden=true;
         if($('ps-feedback-dialog').open)$('ps-feedback-dialog').close();
@@ -33,7 +34,7 @@
         list.replaceChildren(); $('ps-admin-log').replaceChildren(); users=[]; loadId++;
         $('ps-admin-search').value=''; $('ps-admin-filter').value='';
         window.PrepAvatar?.clearConfig?.();
-        AppState.currentUser=null;AppState.currentUserData=null;
+        AppState.currentUser=null;AppState.currentUserData=null;window.PrepDoom?.accountChanged?.();window.rmAccountChanged?.();
         AppState.jobsList=[];AppState.currentDeck=null;AppState.currentUserResumeData=null;
         updateNavUserPill();navigateTo('login');
     }
@@ -48,7 +49,9 @@
         if(!u||typeof u.id!=='string'||typeof u.email!=='string')throw Error('Invalid account response.');
         account={...u,paused:u.paused||account?.paused||[]};profileData=profileFor(u);
         $('ps-feedback-button').hidden=false;
+        const changed=AppState.currentUser?.id!==u.id;
         AppState.currentUser={id:u.id,name:u.name,email:u.email,domain:u.domain,role:u.role};
+        if(changed)window.PrepJobs?.clearAccount?.(); window.PrepDoom?.accountChanged?.();
         AppState.jobsList=[];if($('dash-recent-list'))$('dash-recent-list').replaceChildren();
         updateNavUserPill();applyUserDataToUI(profileData);
         if(u.access==='full'||u.role==='admin'){window.PrepAvatar?.refreshConfig?.();window.PrepAIConfig?.refreshStatus?.();}
@@ -60,7 +63,7 @@
         try {
             const s=await request('auth/status');
             if(!['demo','server'].includes(s.mode))throw Error('Invalid account mode.');
-            mode=s.mode;
+            mode=s.mode; window.PrepAIConfig?.setAccountMode?.(mode);
             if(mode==='server'){
                 $('reg-password').minLength=12;$('reg-password').placeholder='At least 12 characters';
                 $('api-keys-btn').hidden=true;
@@ -97,7 +100,7 @@
     submitRegister=()=>auth('register');
     quickLoginAs=async function(...args){if(await ready==='demo')return legacy.quickLoginAs(...args);message('Sign in using your account.');};
     handleLogout=async function(){
-        if(await ready==='demo'){window.PrepDeck?.clear();return legacy.handleLogout();}
+        if(await ready==='demo'){window.PrepDeck?.clear();window.PrepAIConfig?.clearBrowserKeys?.();window.PrepJobs?.clearAccount?.();return legacy.handleLogout();}
         try{await request('auth/logout',{});operation++;signedOut();showToast('Signed out.','success');}
         catch(e){showToast('Sign out could not be confirmed. Try again.','warn');}
     };
@@ -126,7 +129,7 @@
     const adminButton=$('ps-admin-button'), dialog=$('ps-admin-dialog'), list=$('ps-admin-users'), adminStatus=$('ps-admin-status');
     const cell=(parent,text)=>{const e=document.createElement('td');e.textContent=String(text);parent.append(e);return e;};
     let users=[],loadId=0;
-    const actions={pause_module:'Paused module',resume_module:'Resumed module',resolve:'Resolved feedback',reopen:'Reopened feedback',disable:'Disable', enable:'Enable',sign_out:'Sign out everywhere',reset_details:'Reset study details'};
+    const actions={pause_module:'Paused module',resume_module:'Resumed module',resolve:'Resolved feedback',reopen:'Reopened feedback',disable:'Disable', enable:'Enable',sign_out:'Sign out everywhere',reset_details:'Reset study details',announcement_saved:'Announcement saved',announcement_deleted:'Announcement deleted'};
     const filter=$('ps-admin-filter'), search=$('ps-admin-search');
     function renderUsers(){
         const query=search.value.trim().toLowerCase();
@@ -211,8 +214,8 @@
                 {module,enabled:paused},(paused?'Resume ':'Pause ')+name+' for all accounts?');
         }
         $('ps-services').textContent=[data.database?data.database+' connected':'',
-            ...Object.entries(data.services||{}).map(([name,configured])=>name+(configured?' key set':' key missing')),
-            'Key presence does not confirm service availability.'].filter(Boolean).join(' · ');
+            ...Object.entries(data.service_details||data.services||{}).map(([name,value])=>name+': '+(typeof value==='boolean'?(value?'configured':'not configured'):value)),
+            'Configuration does not confirm live service availability.'].filter(Boolean).join(' · ');
         for(const entry of data.feedback||[]){
             control(inbox,entry.name+' · '+new Date(entry.created*1000).toLocaleString()+(entry.resolved?' · Resolved':''),entry.body,
                 entry.resolved?'Reopen':'Mark resolved','admin/feedback',{id:entry.id,resolved:!entry.resolved});
@@ -230,7 +233,7 @@
             users=j.users;log.replaceChildren();renderUsers();renderOverview(j);renderAcademics();
             for(const entry of j.events||[]){
                 const li=document.createElement('li');
-                li.textContent=[new Date(entry.created*1000).toLocaleString(),entry.actor,actions[entry.action],entry.target].join(' · ');
+                li.textContent=[new Date(entry.created*1000).toLocaleString(),entry.actor,actions[entry.action]||('Action: '+String(entry.action||'unknown')),entry.target].join(' · ');
                 log.append(li);
             }
             if(!log.children.length)log.textContent='No recent changes.';
@@ -308,7 +311,7 @@
         const started=performance.now();
         try{
             const data=await request('admin/users');
-            healthResult.textContent='Administrative API responded in '+Math.round(performance.now()-started)+' ms. Database: '+(data.database||'not reported')+'. '+Object.entries(data.services||{}).map(([name,configured])=>name+': '+(configured?'configured':'not configured')).join(' · ')+'. External provider availability is not verified.';
+            healthResult.textContent='Administrative API responded in '+Math.round(performance.now()-started)+' ms. Database: '+(data.database||'not reported')+'. '+Object.entries(data.service_details||data.services||{}).map(([name,value])=>name+': '+(typeof value==='boolean'?(value?'configured':'not configured'):value)).join(' · ')+'. External provider availability is not verified.';
         }catch(e){healthResult.textContent='Check failed: '+e.message;}
         finally{healthButton.disabled=false;}
     };

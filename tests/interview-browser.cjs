@@ -24,7 +24,7 @@ const assert=require('node:assert/strict');
    if(u.includes('unpkg.com/@mediapipe/tasks-vision')&&u.endsWith('/vision_bundle.mjs')){fallbackLoaded++;return route.fulfill({contentType:'application/javascript',headers:{'access-control-allow-origin':'*'},body:visionFixture});}
    if(u===base+'/api/auth/status')return route.fulfill({json:{mode:'demo'}});
    if(u.startsWith(base+'/api/interview/next'))return route.fulfill({json:{question:'Practice question '+(++question),fallback:false}});
-   if(u.startsWith(base+'/api/interview/report')){submitted=route.request().postDataJSON().history; return route.fulfill(reportFailure?{status:503,json:{error:'Simulated offline provider'}}:{json:{score:84,feedback:'Use more examples.'}});}
+   if(u.startsWith(base+'/api/interview/report')){const d=route.request().postDataJSON();assert.equal(d.review_version,1);submitted=d.history; return route.fulfill(reportFailure?{status:503,json:{error:'Simulated offline provider'}}:{json:{score:84,feedback:'Use more examples.',reviews:submitted.map((t,i)=>({index:i+1,question:t.question,answer:t.answer,verdict:t.answer?'partially_correct':'not_answered',explanation:'Fixture rationale.',improved_answer:'A more specific example.',next_step:'Practise another example.'}))}});}
    if(u.startsWith(base+'/api/'))return route.fulfill({status:503,json:{error:'Offline browser fixture'}});
    return u.startsWith(base)?route.continue():route.abort();
   });
@@ -79,6 +79,7 @@ const assert=require('node:assert/strict');
   }
   await page.locator('#iv-results').waitFor({state:'visible'});
   await page.waitForFunction(()=>document.querySelector('#iv-ai').textContent.includes('84/100'));
+  assert.match(await page.locator('#iv-ai').innerText(),/Answer-by-answer content review[\s\S]*Partially correct[\s\S]*A more specific example/);
   assert.match(await page.locator('#iv-local').innerText(),/Candidate response 3/);
   assert.equal(submitted.length,3);assert.equal(submitted[0].answer,'Spoken microphone answer');
   assert.equal(await page.locator('#iv-arena').isVisible(),false);

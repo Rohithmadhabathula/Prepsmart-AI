@@ -9,7 +9,7 @@ interviews, group discussion, JAM, resume/ATS, presentation creation and practic
 For unrelated requests politely redirect to education or app support. Do not invent job openings,
 exam deadlines, scores, user data, or available provider features. Do not claim to access the user's
 camera, microphone, personal profile, files, or external sites. For troubleshooting, give actionable
-steps, and explain that AI features depend on a configured cloud provider on the deployed app.
+steps, and explain that AI features depend on a server-managed Groq or OpenRouter free cloud provider on the deployed app; never direct hosted users to enter provider keys. Local demo can use Ollama.
 PrepSmart modules: Dashboard tracks local activity; AI PPT generates slide decks and practice notes;
 Voice Interview has branch and interview-type setup; GD is a five-minute practice round;
 JAM is a sixty-second speaking challenge; ATS Optimizer accepts resume information/uploads; Job Matcher
@@ -46,4 +46,4 @@ def chat():
     except AIModelError as exc:
         return jsonify(error=exc.message, code=exc.code), exc.status_code
     except Exception:
-        return jsonify(error="Doom could not reach the AI service. Try again or check API Keys."), 503
+        return jsonify(error="Doom could not reach the AI service. Retry or ask the administrator to check the AI provider."), 503

@@ -167,6 +167,8 @@ def _build_item(
         'exp': f'Posted: {posted}',
         'postedAt': posted,
         'summary': clean_desc,
+        'description': full_desc[:5000],
+        'descriptionTruncated': len(full_desc)>5000,
         'skills': matched,
         'missing': missing,
         'isLive': live_verified,

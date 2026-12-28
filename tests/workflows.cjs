@@ -54,7 +54,7 @@ async function interview(){
 async function jobs(){
  const src=read('jobs-upgrade.js'),{node}=dom(),pending=[],banners=[];
  const c=base({$:node,AppState:{},window:{},collectCandidateSkills:()=>[],renderBanner:s=>banners.push(s),applyLocalFilters(){},fetch:()=>new Promise(resolve=>pending.push(resolve))});
- vm.createContext(c);vm.runInContext('let liveFetchController=null,hasFetchedOnce=false,lastSources=[],lastPortalLinks={},lastSyncedAt="";'+extract(src,'    async function fetchLiveJobs','    // Populate modal'),c);
+ vm.createContext(c);vm.runInContext('let liveFetchController=null,hasFetchedOnce=false,lastSources=[],lastPortalLinks={},lastSyncedAt="";'+extract(src,'    async function fetchLiveJobs','    let accountGeneration'),c);
  const first=c.fetchLiveJobs(true),second=c.fetchLiveJobs(true);
  pending[1](response({jobs:[{title:'Newest result'}]}));await second;
  pending[0](response({jobs:[{title:'Stale result'}]}));await first;
@@ -66,18 +66,18 @@ async function jobs(){
 async function resume(){
  const src=read('resume-upgrade.js'),{node,document}=dom();let status='';
  node('rm-diff').querySelectorAll=()=>[{dataset:{edit:'0'}}];node('rm-applied-changes').hidden=true;
- const c=base({$:node,document,valid:()=>true,status:s=>status=s,cancelProposals(){},draw(){},window:{}});
+ const c=base({$:node,document,valid:()=>true,status:s=>status=s,cancelProposals(){},resetTailor(){},draw(){},window:{}});
  vm.createContext(c);vm.runInContext('let rows=[{kind:"text",text:"Original summary"}],pending=[{index:0,text:"Updated summary"}],aiAccepted=0;'+extract(src,'    function accept()','    function exportReady()')+';globalThis.getRows=()=>rows;',c);
  c.accept();assert.equal(c.getRows()[0].text,'Updated summary');assert.match(node('rm-applied-changes').children.at(-1).textContent,/Before: Original summary\nAfter: Updated summary/);assert.match(status,/applied/);
  console.log('PASS resume: accepted change reaches draft and audit');
 }
 async function jam(){
  const src=read('app.js'),{node,document}=dom();let stopped=0;
- const c=base({document,AppState:{isJAMActive:true},resetJAMCloud(){},stopJAMSpeechRecognition(){},jamSelectedTopic:'Test',jamWebcamStream:{getTracks:()=>[{stop(){stopped++}}]}});
+ const c=base({document,window:{},AppState:{isJAMActive:true},resetJAMCloud(){},stopJAMSpeechRecognition(){},jamSelectedTopic:'Test',jamFinalTranscript:'',jamWebcamStream:{getTracks:()=>[{stop(){stopped++}}]}});
  vm.createContext(c);vm.runInContext(extract(src,'function finishJAMChallenge()','function cancelJAMChallenge()'),c);
  node('jam-filler-count').innerText='0';node('jam-word-count').innerText='0';c.finishJAMChallenge();
  assert.equal(node('jam-evaluation-box').style.display,'block');assert.equal(node('jam-res-score').innerText,'No speech');assert.equal(stopped,1);assert.match(node('jam-res-comment').innerText,/No speech was captured/);
- node('jam-filler-count').innerText='3';node('jam-word-count').innerText='50';c.finishJAMChallenge();assert.match(node('jam-res-pauses').innerText,/3 Fillers/);
+ c.AppState.isJAMActive=true;c.jamSelectedTopic='Test 2';node('jam-filler-count').innerText='3';node('jam-word-count').innerText='50';c.finishJAMChallenge();assert.match(node('jam-res-pauses').innerText,/3 Fillers/);
  console.log('PASS JAM: zero speech, filler result, media release');
 }
 async function ppt(){
@@ -100,7 +100,7 @@ async function gd(){
 }
 async function doom(){
  const src=read('doom.js'),{node}=dom(),messages=[];
- const c=base({currentOwner:()=> 'a',reset(){},add:(role,msg)=>messages.push({role,msg}),input:node('input'),send:node('send'),status:node('status'),window:{},fetch:async()=>response({error:'Offline'},false)});
+ const c=base({persist(){},currentOwner:()=> 'a',reset(){},add:(role,msg)=>messages.push({role,msg}),input:node('input'),send:node('send'),status:node('status'),window:{},fetch:async()=>response({error:'Offline'},false)});
  vm.createContext(c);vm.runInContext('let owner="a",generation=0,history=[],busy=false,controller=null;'+extract(src,'    const guide = [','    launch.addEventListener'),c);
  await c.ask('GATE 2027 syllabus');assert.match(messages.at(-1).msg,/cannot verify/i);assert.equal(c.send.disabled,false);
  console.log('PASS Doom: unavailable current academic facts reported honestly');

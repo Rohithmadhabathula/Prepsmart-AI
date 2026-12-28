@@ -54,6 +54,8 @@ from interview_ai import iv_api
 app.register_blueprint(iv_api)
 from gd_ai import gd_api
 app.register_blueprint(gd_api)
+from answer_review import review_api
+app.register_blueprint(review_api)
 from resume_ai import resume_api
 app.register_blueprint(resume_api)
 from jobs_ai import jobs_api
@@ -146,22 +148,9 @@ def avatar_config():
 
 @app.route('/api/keys/status', methods=['GET'])
 def keys_status():
-    from ppt_ai import _env_config, _is_local_ollama, _pick_ollama_model, probe_ollama
-    cfg = _env_config()
-    ollama_running, ollama_models = (False, [])
-    if _is_local_ollama(cfg['base_url']) and not os.environ.get('VERCEL'):
-        ollama_running, ollama_models = probe_ollama(cfg['base_url'])
-    ai_ready = bool(cfg['api_key']) or (ollama_running and bool(ollama_models))
-    active_model = _pick_ollama_model(cfg['model'], ollama_models) if ollama_running and ollama_models else cfg['model']
+    from ppt_ai import runtime_status
     res = jsonify({
-        'ai': {
-            'configured': ai_ready,
-            'provider': cfg['provider'] if ai_ready else 'none',
-            'model': active_model,
-            'env_configured': cfg['source'] == 'env',
-            'ollama_running': ollama_running,
-            'ollama_models': ollama_models,
-        },
+        'ai': runtime_status(),
         'elevenlabs': {'configured': False},
         'did': {'configured': False, 'agents': [], 'api_key_configured': False},
         'heygen': {'configured': False},
